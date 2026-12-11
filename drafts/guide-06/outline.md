@@ -82,6 +82,6 @@ Keep out (public repo): anything in the schedule tab that is not a training prin
 - Sources as listed above, with dates. Not medical advice.
 
 ## Open questions for Vitto
-- Overlap with Guide 5 (habits 02, 03 and 07 already use the same principles). Proposal: Guide 6 is about the calendar (weeks and days); Guide 5 stays about behaviour. Trim Guide 5 or merge?
+- Overlap with Guide 5: decided 11 Dec 2026. Guide 5 = why, Guide 6 = how. Guide 5 keeps short versions of habits 02, 03 and 07 and points ahead; Guide 6 owns the week-by-week plan, the full D-Day routine with times (night before, morning by match time, rest in gaps of 2 hours or more) and the PadelHQ event picks.
 - Which events to name in chapter 01: only PBPI-tiered ones, or the full Silver-and-up list?
 - Is "13:00-15:00" true for most Indonesian tournaments, or only the ones Vitto plays?

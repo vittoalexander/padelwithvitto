@@ -73,7 +73,8 @@ Sheet "PadelHQ Events", tab Events. Every change (old -> new):
 - F56 Sirkuit Indonesia Open 2027 Level: "Open: men's and women's doubles" -> "Gold/Open: yes. Open men's and women's doubles (the national circuit's top draws)". T56 Notes: "checked again 11 Dec 2026: its tournament list shows 14 events, all finished".
 - F58 FIP Beyond B3 Level -> "Gold/Open: not listed. Amateur draws on FIP's amateur tour; category list not read yet". T58 Notes: added that the FIP page showed a bot check.
 - F59 Aloy Padel Cup 2 Level -> "Gold: no Gold category. Top level is Men's and Women's Bronze and Above, which Gold pairs may enter. ...". T59 Notes: added "Gold check 11 Dec 2026: Alfred lists 7 categories; none is Gold or Open."
-- No rows added (nothing new met the Silver-and-up rule) and no rows deleted. IPL rows left as they are (team league, Level already says "Club teams").
+- No rows added (nothing new met the Silver-and-up rule).
+- After the run, Vitto decided (11 Dec): row 59 Aloy Padel Cup 2 deleted (top category "Bronze and Above", below the Silver rule); FIP Beyond B3 kept (now the last row, 58) until its categories can be read. Feed after: 49 rows, 45 dated (the 4 TBC rows have none). New rows now go below row 58, copying row 57's format. IPL rows left as they are (team league, Level already says "Club teams").
 
 Checked and left out (below the Silver-and-up rule):
 - Ardor Grand Opening Tournament, 15-17 Jan 2027, ARDOR by Grandeur Sports, Mojokerto (not Surabaya): 6 categories, top is Bronze Open. No Gold. No prize listed. Entry Rp 600,000-800,000.
@@ -125,5 +126,6 @@ Drafts (unlinked, noindex):
 - Sheets: Padel Benchmark Lab (findings), Padel Match Charting, Vitto's Padel Match Charting.
 
 ## Next step
+- Decided 11 Dec: Guide 4 keeps 1.4 as the headline line to clear; chapter 05 now says the 1:1 average is just the scoreboard (a winner and an error are one point each), not a finding. Guide 5 = why, Guide 6 = how: Guide 5 trimmed (habit 07 keeps the ideas, not the timed D-Day routine) and points ahead to Guide 6.
 - Vitto: read the three drafts (live but unlinked at /drafts/guide-04/, /drafts/guide-05/, /drafts/guide-06/outline.md), answer the open decisions (borderline rows, Guide 4's 1.0 vs 1.4 framing, Guide 5/6 overlap), then rewrite and approve.
 - Vitto runs the four sync lines above when he is back on the Mac.
