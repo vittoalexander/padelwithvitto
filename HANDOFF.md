@@ -1,6 +1,6 @@
 # Handoff: padelwithvitto
 
-Updated 11 Dec 2026.
+Updated 11 Dec 2026 (second unattended run, see "Log 11 Dec 2026, run 2").
 
 ## Goal
 - Keep the padelwithvitto sites (landing, Padel 101, Why a padel shot breaks, Road to Pro, Guide 3) correct and live.
@@ -46,6 +46,7 @@ Updated 11 Dec 2026.
 - PBPI court streams, automatic (11 Dec, live on main): each PBPI tournament page carries a "streams" list (court, day, YouTube link). The API reads it at /v1/streams?provider=pbpi&id=46 (remembered 5 min; a number is matched to its page through the tournaments list, remembered 1 h). The page asks every 5 min and gives every court a "Court stream" button and every match on it a Watch button. Streams typed on the sheet's Matches tab still win. Only court, day and link are passed on (the raw entries also hold venue staff emails and phone numbers). /api/courts-live is still empty everywhere, so it is not used. Checked on Medan (43): 19 streams, 26 Watch buttons on 27 Sep, no console errors.
 - Scoring ID can be the page link (11 Dec, live on main): paste https://www.pbpi.or.id/en/tournaments/<name> or https://www.alfredforpadel.com/tournament/<name>/... instead of the number. The page turns it into the id, the API looks up PBPI's number from the page, and the pasted link also becomes the event's Scores link if that column is empty. Numbers still work.
 - Tests: 18 checks (4 new: link ids, page reading without contact details, number or link, /v1/streams route).
+- Prize must be a real number too (found 11 Dec, run 2): Prize (Rp) is read as a number column, so a prize typed as text ("Rp 500,000,000" stored as text) comes through EMPTY. Write the number (500000000) with the number format "Rp "#,##0. Grand Premier's prize was hidden on the site this way until 11 Dec.
 - Sheet dates must be real dates (bug found 11 Dec): the CSV feed treats Start date, End date and Registration deadline as date columns. A date stored as text, or as a bare number, comes through EMPTY and the event drops into "Dates to be confirmed". Through the Sheets API, write a date number plus the number format d mmm yyyy (DATE type); typed by hand, keep the column's d mmm yyyy format. Rows 52-59 were fixed on 11 Dec. Check with the CSV link in config.js -> sheetCsvUrl.
 - Other follow-ups: tournament pages with draws; add one line to the sheet's Guide tab that Scoring ID also takes the page link; after merging, open /v1/streams?provider=pbpi&id=43 on workers.dev once to confirm it runs on Cloudflare.
 
@@ -57,7 +58,44 @@ Updated 11 Dec 2026.
   - Just outside the window: FIP Bronze Indonesia IV (9-15 Aug 2027).
 - Left out: Ardor Grand Opening (15-17 Jan) and Forty Padel Party (30-31 Jan), both Grandeur Sports on Incourta with levels unknown; Indonesia World Padel Show (30 Jan 2027, an exhibition); Bandung beginner and club events on Alfred.
 - Vitto decides on deleting the two borderline rows after checking for a Gold category. Do not delete them without him.
+- Gold check done 11 Dec (run 2), see the log below. Result: no Gold category at Aloy Padel Cup 2 (top is "Bronze and Above") and none listed for FIP Beyond B3, so both rows are still borderline and still his call.
 - Sites: on 11 Dec Vitto approved adding reclub.co, skorina.id, www.xporty.com, grandeur.incourta.com, padelpro.id, www.padelpro.id, asiapacificpadeltour.com and www.asiapacificpadeltour.com to the padelwithvitto cloud environment. Still blocked: masvo.id, danapadelopen.id. padelfip.com sometimes shows its own bot wall.
+
+## Log 11 Dec 2026, run 2 (unattended)
+Sheet "PadelHQ Events", tab Events. Every change (old -> new):
+- F12 Padel GP500 Level: "Silver, Bronze, Lower Bronze, Upper Beginner, U-18, Men 85+" -> "Gold: no. Top level Silver (Men Silver, Silver). Also Bronze, Women Bronze, Mix Bronze, Lower Bronze, Upper Beginner, U-18, Men 85+". T12 Notes: added "Gold check 11 Dec 2026: Alfred lists 9 categories; none is Gold or Open."
+- F13 Padel Pro Series 3 Master Level: "Open" -> "Gold: not listed yet. Earlier Padel Pro Series stops had a Gold category; this stop's categories are not published". T13 Notes: added where we looked (padelpro.id loads its events only in a browser; the post is on Instagram).
+- F37 Grand Premier Level -> "Gold/Open: yes. Men's and Women's Open (no category is called Gold). Also High Silver Men, Silver Men and Women, High and Low Bronze, Beginner (11 categories)". T37 Notes: added the Gold check line. L37 Prize: text "Rp 500,000,000" -> number 500000000 with format "Rp "#,##0 (it was empty on the site).
+- F52 Level Cup 2027 Level: "Categories not yet read (...)" -> "Gold/Open: yes. Open Men (top level; no Gold or women's Open category). Also Silver Open, High Bronze Open and Women, Low Bronze Men and Women, Upper Beginner Women, Beginner Men, Rookie Women (9 categories)". L52 Prize: empty -> 400000000 (format "Rp "#,##0). S52 Status: Unconfirmed -> Confirmed. T52 Notes: replaced "page sits on grandeur.incourta.com, which the cloud session cannot open..." with the fees read from the event page (Rp 1,000,000 early bird or 1,200,000 regular for Beginner to Silver, Rp 1,600,000 Open Men, Rp 800,000-900,000 Rookie Women; regular prices end 21 Mar; no ranking points mentioned).
+- F53 Pantheon Padel Series Level -> "Gold: partly. Top stage Argolis is Silver to Lower Gold; no full Gold or Open draw. ..." T53 Notes reworded to say the same.
+- F54 Piala Pangkoarmada TNI Level: "Open (to be checked)" -> "Gold/Open: not listed (no post or category list found)". T54 Notes: added "nothing on Incourta or Alfred either".
+- F55 X3 Padel Sunter Level: same change as F54. T55 Notes: added "nothing on Incourta or Alfred".
+- F56 Sirkuit Indonesia Open 2027 Level: "Open: men's and women's doubles" -> "Gold/Open: yes. Open men's and women's doubles (the national circuit's top draws)". T56 Notes: "checked again 11 Dec 2026: its tournament list shows 14 events, all finished".
+- F58 FIP Beyond B3 Level -> "Gold/Open: not listed. Amateur draws on FIP's amateur tour; category list not read yet". T58 Notes: added that the FIP page showed a bot check.
+- F59 Aloy Padel Cup 2 Level -> "Gold: no Gold category. Top level is Men's and Women's Bronze and Above, which Gold pairs may enter. ...". T59 Notes: added "Gold check 11 Dec 2026: Alfred lists 7 categories; none is Gold or Open."
+- No rows added (nothing new met the Silver-and-up rule) and no rows deleted. IPL rows left as they are (team league, Level already says "Club teams").
+
+Checked and left out (below the Silver-and-up rule):
+- Ardor Grand Opening Tournament, 15-17 Jan 2027, ARDOR by Grandeur Sports, Mojokerto (not Surabaya): 6 categories, top is Bronze Open. No Gold. No prize listed. Entry Rp 600,000-800,000.
+- Forty Padel Party (soft opening), 30-31 Jan 2027, Forty Padel House, Surabaya: 5 categories, top is Bronze Open. No Gold. Prize pool Rp 34,500,000.
+- Alfred upcoming (10 events): only Padel GP500 (Silver), Pantheon (Silver to Lower Gold) and Aloy (Bronze and Above) reach Silver; Infiniti Group Padel Connect (12 Dec, Cikarang) lists only "Men" and "Women", levels unknown; the rest are club or beginner events.
+
+Sources and what worked:
+- Worked: incourta.com (list and event pages), grandeur.incourta.com, Alfred tRPC tournamentPublic.upcoming, pbpi.or.id (list shows 14 events, all finished; no 2027 dates), reclub.co (club pages only; no public list of upcoming competitions; the competitions found were past club events below Silver), www.xporty.com (Spanish platform; no Indonesia listing found).
+- Blocked (logged, not worked around): skorina.id (Cloudflare "Just a moment" check, 403), asiapacificpadeltour.com and www.asiapacificpadeltour.com (403 from the host), padelfip.com (bot check), padelpro.id (loads; its events list is filled in by the browser, so no Padel Pro Series dates could be read; www.padelpro.id is a parked domain).
+- Web search: no 2027 dates for Sirkuit Indonesia Open, Piala Pangkoarmada TNI, X3 Padel Sunter or PPS 3 Master.
+
+Checks:
+- CSV feed (sheetCsvUrl): 46 of 50 rows have dates; the 4 without are the TBC rows (PPS 3 Master, Pangkoarmada, X3 Sunter, Sirkuit 2027). Grand Premier and Level Cup prizes now show.
+- Browser check with node padelhq/api/dev-server.mjs, http://localhost:8788/?api=http://localhost:8787&today=2026-12-11, 2027-01-20 and 2027-04-01: 0 console errors; "Sat 12 – Sun 13 Dec 2026" shows for Padel GP500; Grand Premier shows Rp 500,000,000 and Level Cup Rp 400,000,000. Server stopped afterwards.
+- Event links work: padelhq/#level-cup-2027 jumps to the card (id = the Name made URL-safe).
+- node --test padelhq/api/test.mjs: 18 of 18 pass (no code changed).
+
+Drafts (unlinked, noindex):
+- drafts/guide-04/index.html "The re-test": chapters 00-06, recap, three actions, case against, about the data, a rate calculator. New finding from the optional re-fit: Guide 3's 1.4 reproduces on its own 23 sets (games-share fit 1.39, 1.34-1.44 leaving one out), but all 39 scored sets give 0.98 (0.92-1.05). As a hurdle 1.4 held: of 15 pairs with more winners and more errors (both batches), the 9 below 1.15 winners per extra error all lost and the 6 at 1.4 or more all won. The guide says both. Volley and overhead chapters not re-tested yet.
+- drafts/guide-05/index.html "The 7 Habits of highly effective padel players": chapters 00-08 (one per habit plus intro and Your turn), recap, case against, about the material. Book credited once, not affiliated, no quotes beyond the habit names. Uses only the Tournament Cheat Sheet, the principles in Optimal Padel Schedule, Guide 3 and the PPS lesson.
+- drafts/guide-06/outline.md "Peak for tournament day": chapters, claims, sources and PadelHQ links. Note: overlaps with Guide 5 habits 02, 03 and 07.
+- Grep of drafts/ for the 17 sets' and Guide 3's player names: none found. No page links to drafts/.
 
 ## Left
 - Vitto: on the Mac, sync the local source folders so publish.sh does not overwrite the live edits:
@@ -69,7 +107,8 @@ Updated 11 Dec 2026.
 - Padel 101 phases 3-4.
 - Guides (chosen 11 Dec): Guide 4 = "The re-test" (Guide 3 checked against 17 new sets), Guide 5 = the 7 Habits applied to padel, Guide 6 = peak for tournament day. Drafts go to /drafts/guide-04/ and /drafts/guide-05/ (full pages, unlinked, noindex) and /drafts/guide-06/ (outline) until Vitto rewrites and approves them. The landing page stays as it is.
 - Second batch crunched (11 Dec): 17 sets, 20 Nov-4 Dec, Padel Match Charting tabs 1-17 (tabs 18-20 are training or scouting, the rest are Guide 3's sets). The "would break finding 1" check failed: in 16 sets with an error gap, the pair with fewer errors won 10 and the pair with more errors won 6. Each of those 6 out-hit the other pair by at least 1.4 winners per extra error, so Guide 3's 1.4 exchange rate held. Volley and overhead findings (03-04) not re-tested yet.
-- Re-run the browser calendar check: the 11 Dec script looked for "12–13 Dec 2026", but the cards print weekday ranges such as "Sat 12 – Sun 13 Dec 2026", so it proved nothing. The CSV feed itself was checked and shows every date.
+- Browser calendar check: re-run 11 Dec (run 2) with the weekday format, passed (see log).
+- Guide 4: re-test Guide 3's volley and overhead findings with the per-shot rows of the 17 sets.
 
 ## Decisions
 - Guide 3 design: PadelIQ direction A "Signature" (navy #002941, soft blue #B6DFED, coral #FD6E6E). Coral = errors and key numbers, soft blue = winners. Never white on coral.
@@ -86,5 +125,5 @@ Updated 11 Dec 2026.
 - Sheets: Padel Benchmark Lab (findings), Padel Match Charting, Vitto's Padel Match Charting.
 
 ## Next step
-- Next unattended session (handoff prompt of 11 Dec): Gold-category check on the events in the window, more Jakarta events from the newly allowed sites, then drafts of Guides 4, 5 and 6.
+- Vitto: read the three drafts (live but unlinked at /drafts/guide-04/, /drafts/guide-05/, /drafts/guide-06/outline.md), answer the open decisions (borderline rows, Guide 4's 1.0 vs 1.4 framing, Guide 5/6 overlap), then rewrite and approve.
 - Vitto runs the four sync lines above when he is back on the Mac.

@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta property="article:modified_time" content="2026-12-11">
+<title>The 7 Habits of highly effective padel players (draft)</title>
+<meta name="description" content="Draft. Seven habit names from a classic book, turned into what to do before, during and after a padel tournament: a cheat sheet, training principles and the numbers from Guide 3.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>document.documentElement.classList.add("js")</script>
+<style>
+/* Visual direction: PadelIQ "direction A · Signature". Midnight navy ground, soft blue secondary, coral as the one accent.
+   Coral = unforced errors and the key number. Soft blue = winners. Never white text on coral. */
+:root{
+  --bg:#002941; --panel:#0d3d5a; --rule:#1d4a66; --muted:#8fb3c4; --soft:#b6dfed; --text:#ffffff; --coral:#fd6e6e;
+  --display:"DM Serif Display",Georgia,serif; --body:"DM Sans",system-ui,Arial,sans-serif; --mono:"DM Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--body);font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:var(--coral)}
+:focus-visible{outline:2px solid var(--coral);outline-offset:3px;border-radius:2px}
+h1,h2,h3{font-family:var(--display);font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+p{margin:0 0 16px}
+.mono{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
+em.k{font-style:normal;color:var(--coral)}
+b.w{font-weight:500;color:var(--soft)}
+
+/* top bar */
+.top{position:fixed;inset:0 0 auto 0;z-index:50;height:56px;display:flex;align-items:center;gap:16px;padding:0 clamp(16px,4vw,40px);background:var(--bg);border-bottom:1px solid var(--rule)}
+.back{font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--muted);text-decoration:none;white-space:nowrap}
+.back:hover{color:var(--text)}
+.brand{font-family:var(--display);font-size:20px;color:var(--text);text-decoration:none;white-space:nowrap}
+.brand b{font-weight:400;color:var(--coral)}
+.top nav{display:flex;gap:16px;margin-left:auto}
+.top nav a,.top nav span{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-decoration:none;color:var(--muted);white-space:nowrap}
+.top nav span{opacity:.45}
+.top nav a.on,.top nav a:hover{color:var(--text)}
+.top nav a.on::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--coral);margin-right:6px;vertical-align:1px}
+.counter{font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--muted);white-space:nowrap}
+.ctrl{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;background:none;border:1px solid var(--rule);color:var(--text);padding:7px 12px;min-height:40px;border-radius:6px;cursor:pointer;white-space:nowrap}
+.ctrl:hover{border-color:var(--muted)}
+.progress{position:absolute;left:0;bottom:-1px;height:2px;background:var(--coral);width:0}
+@media (max-width:1180px){.top nav{display:none}.counter{margin-left:auto}}
+@media (max-width:520px){.back span{display:none}.top{gap:10px}.ctrl{padding:7px 9px}}
+@media (max-width:380px){.brand{font-size:17px}.top{padding:0 12px;gap:8px}}
+
+/* hero */
+.hero{padding:132px 0 72px;border-bottom:1px solid var(--rule)}
+.hero h1{font-size:clamp(46px,8.4vw,104px);margin:16px 0 24px;max-width:13ch}
+.hero h1 em{font-style:italic;color:var(--coral)}
+.lede{font-size:20px;color:var(--soft);max-width:46ch;margin-bottom:32px}
+.btn{display:inline-flex;align-items:center;gap:10px;font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;padding:14px 18px;border-radius:6px;background:var(--coral);color:var(--bg);font-weight:500}
+.btn:hover{background:#ff8a8a}
+.strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:8px;overflow:hidden;margin-top:56px;max-width:720px}
+.strip div{background:var(--bg);padding:18px 16px}
+.strip b{display:block;font-family:var(--display);font-weight:400;font-size:clamp(28px,5vw,40px);line-height:1;margin-bottom:8px}
+.strip span{font-family:var(--mono);font-size:11px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase;line-height:1.4;display:block}
+
+/* chapters */
+.ch{padding:96px 0;border-bottom:1px solid var(--rule)}
+.ch .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,6vw,80px);align-items:start}
+.ch .txt{padding-top:8px}
+.ch h2{font-size:clamp(36px,5.2vw,60px);margin:12px 0 24px}
+.ch .txt p{color:var(--soft);max-width:48ch}
+.ch .txt p strong{color:var(--text);font-weight:500}
+.big{font-family:var(--display);font-size:clamp(64px,10vw,112px);line-height:.95;color:var(--coral);margin:8px 0 4px;font-variant-numeric:tabular-nums}
+.bigcap{font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:24px}
+.note{border-left:2px solid var(--coral);padding:2px 0 2px 16px;margin:24px 0 0;color:var(--text)!important;font-size:16px}
+.note i{font-family:var(--display);font-style:italic;font-size:19px}
+.fig{position:sticky;top:88px;background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:20px}
+.fig-head{display:flex;justify-content:space-between;gap:12px;margin-bottom:14px}
+.fig-head span:last-child{white-space:nowrap}
+.fig svg{display:block;width:100%;height:auto}
+.fig-foot{margin-top:14px;padding-top:12px;border-top:1px solid var(--rule);font-size:13px;line-height:1.5;color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-family:var(--mono);font-size:11px;letter-spacing:.04em;color:var(--soft);margin-top:12px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:-1px}
+.tally{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--rule);border-radius:6px;overflow:hidden;margin-top:14px}
+.tally div{background:var(--panel);padding:12px 4px 4px}
+.tally b{display:block;font-family:var(--display);font-weight:400;font-size:40px;line-height:1;font-variant-numeric:tabular-nums}
+.tally span{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:8px;overflow:hidden;margin:28px 0 0}
+.tiles div{background:var(--bg);padding:16px 12px}
+.tiles b{display:block;white-space:nowrap;font-family:var(--display);font-weight:400;font-size:34px;line-height:1;margin-bottom:8px;color:var(--text)}
+.tiles span{display:block;font-size:13px;line-height:1.4;color:var(--muted)}
+.tiles.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.small{margin-top:20px;font-size:14.5px;color:var(--muted)!important}
+@media (max-width:860px){
+  .ch{padding:72px 0}
+  .ch .wrap{grid-template-columns:1fr}
+}
+/* pinned figure track: the figure holds still while its story plays */
+.track{align-self:stretch}
+@media (max-width:860px){
+  .track::after{content:"";display:block;height:75vh}   /* a spacer, not padding: a sticky box cannot travel into its parent's padding */
+  .track .fig{position:sticky;top:68px}
+  .track .fig svg{max-height:44vh}
+  .track.nopin::after{display:none}
+  .track.nopin .fig{position:static}
+}
+/* gentle reveal for lists */
+.js .rv{opacity:0;transform:translateY(16px);transition:opacity .8s ease,transform .8s ease;transition-delay:calc(var(--i,0)*140ms)}
+.js .rv.in,.js body.still .rv{opacity:1;transform:none}
+.js body.still .rv{transition:none}
+
+/* 05: my sets + flip tool */
+.mine{width:100%;border-collapse:collapse;margin:8px 0 24px;font-size:15px}
+.mine th{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:400;text-align:right;padding:8px 6px;border-bottom:1px solid var(--rule)}
+.mine td{padding:10px 6px;border-bottom:1px solid var(--rule);color:var(--soft);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mine th:first-child,.mine td:first-child{text-align:left;padding-left:0;color:var(--text)}
+.mine td:last-child{color:var(--coral);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.chip{font-family:var(--mono);font-size:11px;letter-spacing:.04em;background:none;border:1px solid var(--rule);color:var(--soft);padding:8px 10px;min-height:36px;border-radius:6px;cursor:pointer}
+.chip:hover{border-color:var(--muted)}
+.chip[aria-pressed="true"]{background:var(--soft);border-color:var(--soft);color:var(--bg);font-weight:500}
+.steps{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.steps[hidden]{display:none}
+.steps>div{display:grid;grid-template-columns:36px 1fr 36px;align-items:center;gap:4px;background:var(--bg);border-radius:6px;padding:8px}
+.steps span{grid-column:1/-1;font-size:10.5px}
+.steps b{font-family:var(--display);font-weight:400;font-size:24px;text-align:center;font-variant-numeric:tabular-nums}
+.steps button{height:36px;border-radius:6px;border:1px solid var(--rule);background:none;color:var(--text);font-size:18px;cursor:pointer}
+.steps button:hover{border-color:var(--muted)}
+.rowlab{display:flex;justify-content:space-between;align-items:baseline;margin:10px 0 6px}
+.rowlab b{font-family:var(--display);font-weight:400;font-size:24px;color:var(--text);letter-spacing:0;font-variant-numeric:tabular-nums}
+.dotsrow{display:flex;flex-wrap:wrap;gap:4px;min-height:14px}
+.dotsrow i{width:13px;height:13px;border-radius:50%;background:var(--coral);border:1.5px solid var(--coral);transition:background .35s ease,border-color .35s ease,transform .35s ease}
+.dotsrow i.off{background:none;border-color:var(--muted);opacity:.7;transform:scale(.8)}
+.dotsrow.them i{background:var(--muted);border-color:var(--muted)}
+.slide{display:block;margin:18px 0 0}
+.slide b{color:var(--text);font-weight:500}
+.tool input[type=range]{width:100%;margin:10px 0 2px;height:32px;accent-color:var(--coral);cursor:pointer}
+.need{font-size:13px;color:var(--muted)}
+.verdict{margin-top:14px;border-radius:8px;padding:14px 16px;border:1px solid var(--rule);background:var(--bg);transition:border-color .35s ease}
+.verdict b{display:block;font-family:var(--display);font-weight:400;font-size:26px;line-height:1.1;margin-bottom:6px}
+.verdict span{font-size:14px;line-height:1.5;color:var(--soft);display:block}
+.verdict.lost{border-color:var(--coral)}.verdict.lost b{color:var(--coral)}
+.verdict.won{border-color:var(--soft)}.verdict.won b{color:var(--soft)}
+
+/* 06: method */
+.how{list-style:none;counter-reset:how;margin:0 0 20px;padding:0}
+.how li{counter-increment:how;position:relative;padding:0 0 16px 44px;color:var(--soft);max-width:46ch}
+.how li::before{content:counter(how);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;border:1px solid var(--rule);display:grid;place-items:center;font-family:var(--mono);font-size:12px;color:var(--soft)}
+.how li strong{display:block;color:var(--text);font-weight:500}
+.cap{min-height:66px;margin-top:10px}
+.cap p{margin:4px 0 0;font-size:15px;line-height:1.4;color:var(--text)}
+
+.dl{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 0}
+.btn.ghost{background:none;border:1px solid var(--rule);color:var(--text)}
+.btn.ghost:hover{background:none;border-color:var(--muted)}
+/* the case against */
+.against{padding:96px 0 24px}
+.against h2{font-size:clamp(34px,5vw,56px);margin:12px 0 16px}
+.against .lead{color:var(--soft);max-width:60ch;margin-bottom:32px}
+.obj{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.obj article{border:1px solid var(--rule);border-radius:10px;padding:22px 20px 20px;display:flex;flex-direction:column}
+.obj h3{font-size:25px;line-height:1.1;margin:10px 0 12px;font-style:italic}
+.obj p{color:var(--soft);font-size:15.5px;margin:0 0 14px}
+.obj .reply{margin:auto 0 0;padding-top:14px;border-top:1px solid var(--rule);color:var(--text)}
+.obj .reply b{color:var(--coral);font-weight:600}
+@media (max-width:860px){.obj{grid-template-columns:1fr}}
+/* recap + next match */
+.recap{padding:96px 0 40px}
+.recap h2,.cta h2{font-size:clamp(34px,5vw,56px);margin:12px 0 32px}
+.lines{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}
+.lines a{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px 24px;align-items:baseline;padding:18px 0;border-bottom:1px solid var(--rule);text-decoration:none;color:var(--soft)}
+.lines a:hover strong{color:var(--coral)}
+.lines b{font-family:var(--display);font-weight:400;font-size:38px;line-height:1;color:var(--coral);font-variant-numeric:tabular-nums;white-space:nowrap}
+.lines strong{color:var(--text);font-weight:500;transition:color .2s}
+.lines span{font-size:16.5px}
+@media (max-width:640px){.lines a{grid-template-columns:1fr;gap:6px}.lines b{font-size:32px}}
+.cta{padding:72px 0 96px;border-bottom:1px solid var(--rule)}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.three article{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:24px 22px 26px}
+.three .num{display:block;font-family:var(--display);font-size:56px;line-height:1;color:var(--coral);margin-bottom:14px}
+.three h3{font-size:26px;line-height:1.1;margin-bottom:10px}
+.three p{margin:0;color:var(--soft);font-size:16px}
+@media (max-width:860px){.three{grid-template-columns:1fr}}
+.cta .small{max-width:60ch}
+.cta .go{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:32px}
+.cta .go a.plain{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;text-decoration:none}
+
+
+/* disclosure */
+.disc{padding:80px 0}
+.disc h2{font-size:clamp(30px,4.4vw,44px);margin:12px 0 12px}
+.disc>.wrap>p{color:var(--soft);max-width:60ch;margin-bottom:28px}
+.disc dl{margin:0;border-top:1px solid var(--rule)}
+.disc dl div{display:grid;grid-template-columns:200px minmax(0,1fr);gap:8px 24px;padding:16px 0;border-bottom:1px solid var(--rule)}
+.disc dt{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding-top:4px}
+.disc dd{margin:0;color:var(--soft);font-size:15.5px;max-width:68ch}
+.disc dd strong{color:var(--text);font-weight:500}
+@media (max-width:640px){.disc dl div{grid-template-columns:1fr}}
+footer{border-top:1px solid var(--rule);padding:24px 0 48px}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
+footer a{text-decoration:none}
+
+/* svg text */
+svg text{font-family:var(--mono);font-size:11px;fill:var(--muted)}
+svg .lbl{fill:var(--soft)}
+/* Guide 05 additions */
+.draft{display:inline-block;font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--bg);background:var(--soft);border-radius:4px;padding:4px 8px;margin-left:10px;vertical-align:1px}
+.cheat{list-style:none;margin:0;padding:0}
+.cheat li{display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--rule);color:var(--soft);font-size:15px;line-height:1.45}
+.cheat li:last-child{border-bottom:0}
+.cheat li>b{font-family:var(--mono);font-size:12px;font-weight:400;letter-spacing:.04em;color:var(--coral);padding-top:3px}
+.cheat strong{color:var(--text);font-weight:500}
+.cheat .sub{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+.big.word{font-size:clamp(56px,8vw,96px)}
+.mine.wrapcells td{white-space:normal;text-align:left}
+.mine.wrapcells th{text-align:left}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <a class="back" href="../../" aria-label="Back to padelwithvitto">← <span>padelwithvitto</span></a>
+  <a class="brand" href="#top">7 <b>habits</b></a>
+  <nav aria-label="Chapters">
+    <a href="#idea">00 Idea</a><a href="#proactive">01 Proactive</a><a href="#end">02 End</a><a href="#first">03 First</a><a href="#winwin">04 Win-win</a><a href="#understand">05 Understand</a><a href="#synergize">06 Synergize</a><a href="#saw">07 Saw</a><a href="#turn">08 Your turn</a>
+  </nav>
+  <span class="counter" id="counter">00 / 08</span>
+  <div class="progress" id="progress"></div>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="wrap">
+    <p class="mono">Guide 05 · Habits <span class="draft">Draft</span></p>
+    <h1>The 7 Habits of highly effective <em>padel</em> players.</h1>
+    <p class="lede">Seven habit names from a classic self-help book, turned into what I actually do before, during and after a padel tournament. Plain rules from my own notes, and the numbers from Guide 3.</p>
+    <a class="btn" href="#idea">Start with the idea →</a>
+    <div class="strip">
+      <div><b>7</b><span>habits, one per chapter</span></div>
+      <div><b>30</b><span>fundamentals on my cheat sheet</span></div>
+      <div><b>52%</b><span>of points given away in Guide 3's sample</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 00 -->
+<section class="ch" id="idea" data-ch="0">
+  <div class="wrap">
+    <div class="txt">
+      <p class="mono">00 · The idea</p>
+      <h2>A tournament goes to what you do every time.</h2>
+      <p>In 1989 Stephen R. Covey published <i>The 7 Habits of Highly Effective People</i>. It is a book about work and life, not padel. Its seven habit names fit a padel tournament well, so I borrowed them. This guide is not connected to the book or its publisher.</p>
+      <p>Everything under each name is mine: my tournament cheat sheet, the principles I train by, and what Guide 3 found in 23 charted sets.</p>
+      <div class="big">7</div>
+      <div class="bigcap">habits, in the order the book gives them</div>
+      <p>The first three are about you. The next three are about your partner and the other pair. The last one is about keeping the whole thing going for a full season.</p>
+      <p class="note"><i>Think of a Lego manual.</i><br>Step 1 is the least exciting step in the book. Skip it, and step 40 does not fit.</p>
+    </div>
+    <div class="track nopin">
+    <div class="fig">
+      <div class="fig-head mono"><span>The habits, on court</span><span>7 chapters</span></div>
+      <ol class="cheat">
+        <li><b>01</b><span><strong>Be proactive</strong><span class="sub">Control the next ball, not the score.</span></span></li>
+        <li><b>02</b><span><strong>Begin with the end in mind</strong><span class="sub">Plan the tournament from the final backwards.</span></span></li>
+        <li><b>03</b><span><strong>Put first things first</strong><span class="sub">Dose over volume.</span></span></li>
+        <li><b>04</b><span><strong>Think win-win</strong><span class="sub">Make your partner's next shot easy.</span></span></li>
+        <li><b>05</b><span><strong>Seek first to understand</strong><span class="sub">Count before you judge.</span></span></li>
+        <li><b>06</b><span><strong>Synergize</strong><span class="sub">Move like two ends of one rope.</span></span></li>
+        <li><b>07</b><span><strong>Sharpen the saw</strong><span class="sub">Arrive with something left.</span></span></li>
+      </ol>
+      <div class="fig-foot">Habit names from the book. The padel version of each is mine.</div>
+    </div>
+    </div>
+  </div>
+</section>
+
+<!-- 01 -->
+<section class="ch" id="proactive" data-ch="1">
+  <div class="wrap">
+    <div class="txt">
+      <p class="mono">01 · Be proactive</p>
+      <h2>Control the next ball, not the score.</h2>
+      <p>Being proactive means acting on what you control, instead of reacting to what you don't.</p>
+      <p>On court you do not control the score, the other pair's form or a bad bounce off the fence. You control your next shot, your breath and your feet.</p>
+      <div class="big">52%</div>
+      <div class="bigcap">of points in Guide 3's sample ended in an unforced error</div>
+      <p>That is the part of padel in your own hands. More than half the points were not won by anybody. They were handed over. <strong>Cutting your own share is the most proactive thing you can do.</strong></p>
+      <p>My cheat sheet turns this into two small rules. When an outcome thought shows up, like "if we lose this game, we are out", swap it for a shot thought: "parallel or middle, next ball." And after every point: strings, one breath, next ball.</p>
+      <p class="note"><i>Think of the rainy season in Jakarta.</i><br>You cannot stop the four o'clock downpour. You can carry an umbrella and leave a bit earlier.</p>
+    </div>
+    <div class="track nopin">
+    <div class="fig">
+      <div class="fig-head mono"><span>From my cheat sheet</span><span>Mental</span></div>
+      <ol class="cheat">
+        <li><b>#28</b><span>75% intensity, 95% quality. Don't look for winners like you're starving.</span></li>
+        <li><b>#29</b><span>Outcome thought? Swap it: "parallel or middle, next ball."</span></li>
+        <li><b>#30</b><span>After every point: strings, one breath, next ball.</span></li>
+        <li><b>#9</b><span>Split step every time an opponent hits.</span></li>
+      </ol>
+      <div class="fig-foot">Numbers are the line numbers on my 30-point tournament cheat sheet. A split step is the small hop that sets your feet as the opponent hits.</div>
+    </div>
+    </div>
+  </div>
+</section>
+
+<!-- 02 -->
+<section class="ch" id="end" data-ch="2">
+  <div class="wrap">
+    <div class="txt">
+      <p class="mono">02 · Begin with the end in mind</p>
+      <h2>Plan the tournament from the final backwards.</h2>
+      <p>Beginning with the end in mind means picturing where you want to finish, then working back to today.</p>
+      <p>In a tournament the end is the final. It usually comes on the last day, after three or four matches. So the plan for the first match has to leave something for the last one.</p>
+      <p>I learned this the hard way. At a Padel Pro Series event I played an all-out semi-final. We won it, and I had nothing left for the final.</p>
+      <div class="big">2nd</div>
+      <div class="bigcap">in Gold, after an all-out semi-final</div>
+      <p>The line in my training notes now: <strong>in early rounds, win the match without emptying the tank.</strong> It is the same idea as Guide 3's reverse stress test. Start from the result you want and ask what it takes to get there.</p>
+      <p>One more piece of planning: before match 1, agree three things with your partner. Where you serve, where you return, and who takes the middle lob. Decide them once, while you are calm, not at 5–5.</p>
+      <p class="note"><i>Think of a new Lego set.</i><br>You look at the picture on the box before you open the bags. Nobody starts with bag 7.</p>
+    </div>
+    <div class="track nopin">
+    <div class="fig">
+      <div class="fig-head mono"><span>Fuel across a tournament</span><span>Illustration</span></div>
+      <svg id="fuel" viewBox="0 0 320 250" role="img" aria-label="Two rows of four fuel gauges, one per match: group, quarter-final, semi-final, final. All-out: the tank is nearly empty by the final. Paced: there is still fuel left for the final."></svg>
+      <div class="legend"><span><i style="background:var(--coral)"></i>All-out every match</span><span><i style="background:var(--soft)"></i>Paced for the final</span></div>
+      <div class="fig-foot">A picture of the idea, not measured data. The bars show how much is left in the tank before each match.</div>
+    </div>
+    </div>
+  </div>
+</section>
+
+<!-- 03 -->
+<section class="ch" id="first" data-ch="3">
+  <div class="wrap">
+    <div class="txt">
+      <p class="mono">03 · Put first things first</p>
+      <h2>Dose over volume.</h2>
+      <p>Putting first things first means doing the important work before the easy work.</p>
+      <p>For a padel player the easy thing is to play more. Another social game, another late session. It feels like training, but most of it is the same medium effort, again.</p>
+      <p>My rule is dose over volume: <strong>a few sessions with one clear purpose beat many sessions with none.</strong> Two focused sessions and one high-level game can replace six or seven medium ones.</p>
+      <div class="big">1</div>
+      <div class="bigcap">theme per session, with video and a few charted points</div>
+      <p>Second rule: train at match time. Most tournament matches are played around midday and in the early afternoon, so that is when I want my body used to playing. Not only at 7 in the morning or 9 at night.</p>
+      <p>Third: my cheat sheet has 30 fundamentals and takes 3 minutes to read. I read it in the morning and again before match 1. On court I only think about one or two at a time.</p>
+      <p class="note"><i>Think of the best warung on your street.</i><br>It cooks one dish every day, and cooks it very well. It does not have a 50-page menu.</p>
+    </div>
+    <div class="track nopin">
+    <div class="fig">
+      <div class="fig-head mono"><span>Two ways to spend a week</span><span>Same court time</span></div>
+      <table class="mine wrapcells">
+        <thead><tr><th></th><th>Volume</th><th>Dose</th></tr></thead>
+        <tbody>
+          <tr><td>Sessions</td><td>6–7 medium</td><td>2 focused + 1 high-level game</td></tr>
+          <tr><td>Theme</td><td>None</td><td>One per session</td></tr>
+          <tr><td>Proof</td><td>"Felt good"</td><td>Video and charted points</td></tr>
+          <tr><td>Clock</td><td>Whenever</td><td>At match time</td></tr>
+        </tbody>
+      </table>
+      <div class="fig-foot">From my training principles. "High-level game" means a social game against players at or above your level, played like a match.</div>
+    </div>
+    </div>
+  </div>
+</section>
+
+<!-- 04 -->
+<section class="ch" id="winwin" data-ch="4">
+  <div class="wrap">
+    <div class="txt">
+      <p class="mono">04 · Think win-win</p>
+      <h2>Make your partner's next shot easy.</h2>
+      <p>Win-win means looking for the result that is good for both sides. In padel, the other side of the deal is your partner.</p>
+      <p>You win the point together or lose it together, and most points are not won by a hero shot. My cheat sheet puts it this way: every shot improves position before it tries to end the point.</p>
+      <p>Before match 1, agree who takes the middle balls. In play, call it early: "mine" or "yours". A ball between you that nobody takes is an error for both of you.</p>
+      <div class="big">3</div>
+      <div class="bigcap">things to agree before big points: serve, return, middle lob</div>
+      <p>The count helps here too. In Guide 3 I charted four sets of my own, and in all four at least half of my pair's errors were mine. <strong>That is my homework, not my partner's.</strong> Owning your half is the first win-win.</p>
+      <p class="note"><i>Think of foursomes in golf.</i><br>Two partners hit one ball, taking turns. You do not win with the heroic shot. You win by leaving your partner an easy one.</p>
+    </div>
+    <div class="track nopin">
+    <div class="fig">
+      <div class="fig-head mono"><span>From my cheat sheet</span><span>Partner</span></div>
+      <ol class="cheat">
+        <li><b>#7</b><span>Move with your partner like a rope tied between you.</span></li>
+        <li><b>#8</b><span>Before match 1, agree who takes middle balls. In play, call it early: "mine" or "yours".</span></li>
+        <li><b>#19</b><span>Every shot improves position before it tries to end the point.</span></li>
+        <li><b>#27</b><span>Before big points, agree on 3 things: where I serve, where we return, who takes the middle lob.</span></li>
+      </ol>
+      <div class="fig-foot">A middle lob is a high ball over the centre of the court, where both players could take it.</div>
+    </div>
+    </div>
+  </div>
+</section>
+
+<!-- 05 -->
+<section class="ch" id="understand" data-ch="5">
+  <div class="wrap">
+    <div class="txt">
+      <p class="mono">05 · Seek first to understand</p>
+      <h2>Count before you judge.</h2>
+      <p>The book's habit is to understand first, then to be understood. It is about listening. On court it is about watching before you decide.</p>
+      <p>The fastest way I know to understand a match is to count it. Guide 3's method asks one question at the end of every point: was it won, or was it given away?</p>
+      <div class="big">1,307</div>
+      <div class="bigcap">points charted in Guide 3 before writing a single rule</div>
+      <p>I did not write the rules first and then look for proof. I counted first. Some of what I believed did not survive: <strong>pairs that hit more volley winners did not win more sets.</strong> In that sample they won only 6 of 18.</p>
+      <p>The same goes for the other pair. Understand what they give you before you try to force your game on them. Against better opponents my cheat sheet says height and depth, not harder hitting. And when you are not sure where to hit: middle.</p>
+      <p class="note"><i>Think of a good cook.</i><br>Taste before you add salt. A cook who salts first and tastes later ruins half the plates.</p>
+    </div>
+    <div class="track nopin">
+    <div class="fig">
+      <div class="fig-head mono"><span>From my cheat sheet</span><span>Reading the match</span></div>
+      <ol class="cheat">
+        <li><b>#5</b><span>Returns: middle, low and through. Every return has a target.</span></li>
+        <li><b>#11</b><span>Difficult ball? Defend parallel, high and simple.</span></li>
+        <li><b>#14</b><span>Better opponents? Height and depth, not harder hitting.</span></li>
+        <li><b>#18</b><span>Not sure where to hit? Middle.</span></li>
+      </ol>
+      <div class="fig-foot">"Parallel" means straight down your own side of the court, along the side wall.</div>
+    </div>
+    </div>
+  </div>
+</section>
+
+<!-- 06 -->
+<section class="ch" id="synergize" data-ch="6">
+  <div class="wrap">
+    <div class="txt">
+      <p class="mono">06 · Synergize</p>
+      <h2>Move like two ends of one rope.</h2>
+      <p>Synergy means the whole is more than the parts. A padel pair is the clearest example I know.</p>
+      <p>My cheat sheet says it in one line: move with your partner like a rope tied between you. Ball on your side: cover the line. Ball crosscourt: close the middle. A good lob over them: run forward together and take the net.</p>
+      <div class="big word">1 rope</div>
+      <div class="bigcap">between you and your partner: when one moves, the other moves</div>
+      <p>Synergy works inside one player too. My training notes end with one goal: <strong>arrive at tournaments as the best combined version of yourself.</strong> Not the strongest version, not the most mobile, not the most technical on its own. The combination.</p>
+      <p>Periodization, which just means planning training in blocks, is how that combination gets built. Order matters: each kind of training has a cost and takes time to pay back, so work on one weak link at a time and give it room.</p>
+      <p class="note"><i>Think of two Lego bricks.</i><br>Clicked together, they hold more than the same two bricks lying side by side.</p>
+    </div>
+    <div class="track nopin">
+    <div class="fig">
+      <div class="fig-head mono"><span>From my cheat sheet</span><span>Moving as a pair</span></div>
+      <ol class="cheat">
+        <li><b>#6</b><span>Ball on your side: cover the line. Ball crosscourt: close the middle.</span></li>
+        <li><b>#7</b><span>Move with your partner like a rope tied between you.</span></li>
+        <li><b>#16</b><span>Good lob over them? Run forward together and take the net.</span></li>
+        <li><b>#17</b><span>Recover quickly to the net after every bandeja.</span></li>
+      </ol>
+      <div class="fig-foot">A bandeja is a controlled overhead hit with slice, used to keep the net rather than to end the point.</div>
+    </div>
+    </div>
+  </div>
+</section>
+
+<!-- 07 -->
+<section class="ch" id="saw" data-ch="7">
+  <div class="wrap">
+    <div class="txt">
+      <p class="mono">07 · Sharpen the saw</p>
+      <h2>Arrive with something left.</h2>
+      <p>Sharpening the saw means looking after the tool you work with. In padel, the tool is you.</p>
+      <p>In the gym I stop most sets 1 to 3 reps before failure. That is called keeping reps in reserve. Near failure the tiredness climbs fast and the extra gain is small. On court it is the same idea as chapter 02: win the early rounds without emptying the tank.</p>
+      <div class="big">1–3</div>
+      <div class="bigcap">reps in reserve: stop most sets before failure</div>
+      <p>Hard days hard, easy days easy. Keep the day before a tournament light, and plan a lighter week before each key event.</p>
+      <p>Tournament days have their own routine on my cheat sheet. It is the part people skip, and the part that decides how you feel in match 4.</p>
+      <p class="note"><i>Think of the drive to Bandung.</i><br>You fill the tank and charge your phone before the toll road. Not when the warning light comes on halfway there.</p>
+      <p class="small">This is my own routine, not medical advice.</p>
+    </div>
+    <div class="track nopin">
+    <div class="fig">
+      <div class="fig-head mono"><span>From my cheat sheet</span><span>Tournament day</span></div>
+      <ol class="cheat">
+        <li><b>D1</b><span><strong>Night before</strong><span class="sub">No caffeine after 2 pm. Phone away at 9:30 pm. Lights off at 10 pm.</span></span></li>
+        <li><b>D2</b><span><strong>Morning matches</strong><span class="sub">Wake 2 to 3 hours before match 1. Eat breakfast early.</span></span></li>
+        <li><b>D3</b><span><strong>Afternoon matches</strong><span class="sub">Sleep in a little. Keep the morning calm.</span></span></li>
+        <li><b>D4</b><span><strong>Gaps of 2 hours or more</strong><span class="sub">Lie down for 20 minutes, eyes closed, even if you don't sleep.</span></span></li>
+      </ol>
+      <div class="fig-foot">The D-Day routine at the bottom of my cheat sheet, word for word except for small edits.</div>
+    </div>
+    </div>
+  </div>
+</section>
+
+<section class="recap" id="recap">
+  <div class="wrap">
+    <p class="mono">In short</p>
+    <h2>The whole guide in seven lines.</h2>
+    <ol class="lines">
+      <li class="rv" style="--i:0"><a href="#proactive"><b>52%</b><span><strong>Be proactive.</strong> More than half the points are given away, so cut your share. Next ball, not the score.</span></a></li>
+      <li class="rv" style="--i:1"><a href="#end"><b>2nd</b><span><strong>Begin with the end in mind.</strong> An all-out semi-final can cost you the final. Win early rounds with fuel left.</span></a></li>
+      <li class="rv" style="--i:2"><a href="#first"><b>1</b><span><strong>Put first things first.</strong> One theme per session, at match time. Dose over volume.</span></a></li>
+      <li class="rv" style="--i:3"><a href="#winwin"><b>3</b><span><strong>Think win-win.</strong> Agree serve, return and the middle lob before big points. Own your half of the errors.</span></a></li>
+      <li class="rv" style="--i:4"><a href="#understand"><b>1,307</b><span><strong>Seek first to understand.</strong> Count first, then make the rule. Some beliefs will not survive.</span></a></li>
+      <li class="rv" style="--i:5"><a href="#synergize"><b>1 rope</b><span><strong>Synergize.</strong> Move as a pair, and build yourself as one combined version, not one strong part.</span></a></li>
+      <li class="rv" style="--i:6"><a href="#saw"><b>1–3</b><span><strong>Sharpen the saw.</strong> Keep reps in reserve, keep the day before light, and follow the tournament-day routine.</span></a></li>
+    </ol>
+  </div>
+</section>
+
+<!-- 08 -->
+<section class="ch" id="turn" data-ch="8">
+  <div class="wrap">
+    <div class="txt">
+      <p class="mono">08 · Your turn</p>
+      <h2>Pick one habit for your next tournament.</h2>
+      <p>Not seven. That would break habit 3.</p>
+      <ol class="how">
+        <li><strong>Choose one habit.</strong>The one that cost you the most last time. Ran out of fuel? Habit 7. Argued over middle balls? Habit 4.</li>
+        <li><strong>Write it as one line.</strong>Something you can read in ten seconds at a changeover. For example: "Next ball: parallel or middle."</li>
+        <li><strong>Agree the three things.</strong>Before match 1, with your partner: where you serve, where you return, who takes the middle lob.</li>
+        <li><strong>Set the night before.</strong>Caffeine, phone, lights. It is the easiest habit on the list and the one most people skip.</li>
+        <li><strong>Count afterwards.</strong>Chart one set, or just ask after each set: who gave away more points? Guide 3 shows how.</li>
+      </ol>
+      <p class="note"><i>This is my system, and it is not always right.</i><br>Take what works, change the rest. If you find a better habit, <a href="https://instagram.com/padelwithvitto" rel="noopener">tell me</a>.</p>
+    </div>
+    <div class="track nopin">
+    <div class="fig">
+      <div class="fig-head mono"><span>One card for the weekend</span><span>Before · during · after</span></div>
+      <ol class="cheat">
+        <li><b>Night</b><span><strong>Before</strong><span class="sub">Read the cheat sheet once. Caffeine off at 2 pm, lights off at 10 pm.</span></span></li>
+        <li><b>Match 1</b><span><strong>Agree</strong><span class="sub">Serve, return, middle lob. Who calls "mine".</span></span></li>
+        <li><b>Points</b><span><strong>During</strong><span class="sub">Strings, one breath, next ball. 75% intensity, 95% quality.</span></span></li>
+        <li><b>Gaps</b><span><strong>Between matches</strong><span class="sub">Lie down for 20 minutes if the gap is 2 hours or more.</span></span></li>
+        <li><b>After</b><span><strong>Count</strong><span class="sub">Who gave away more points? That number is your next training theme.</span></span></li>
+      </ol>
+      <div class="fig-foot">Everything on this card comes from the chapters above.</div>
+    </div>
+    </div>
+  </div>
+</section>
+
+<section class="against" id="against">
+  <div class="wrap">
+    <p class="mono">Devil's advocate</p>
+    <h2>The case against this guide.</h2>
+    <p class="lead">A guide built on a self-help book deserves some suspicion. Here are the three strongest objections I know of, and how much of each I accept.</p>
+    <div class="obj">
+      <article>
+        <span class="mono">Objection 1</span>
+        <h3>"A book title is not a coach."</h3>
+        <p>The seven habits were written for office life. Hanging padel tips on them makes the tips sound more proven than they are, and none of it teaches you a better bandeja.</p>
+        <p class="reply"><b>True.</b> The habit names are a way to order the advice, not evidence for it. For technique you need a coach and a court. This guide is about what you do around the shots.</p>
+      </article>
+      <article>
+        <span class="mono">Objection 2</span>
+        <h3>"It is one player's notes."</h3>
+        <p>The cheat sheet, the training rules and the tournament story all come from one player. What works for one body and one schedule may not work for yours.</p>
+        <p class="reply"><b>True.</b> Only the numbers come from a count, and that count is Guide 3's 23 sets at one level. Treat the rest as one player's system to test, not a study.</p>
+      </article>
+      <article>
+        <span class="mono">Objection 3</span>
+        <h3>"Pace yourself and you lose the semi."</h3>
+        <p>Saving fuel for the final assumes you reach it. Hold back in the quarter-final and you may go home before the final ever comes.</p>
+        <p class="reply"><b>Partly true.</b> Reps in reserve means winning without emptying the tank, not playing at half speed. The cheat sheet's version: 75% intensity, 95% quality.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="disc" id="data">
+  <div class="wrap">
+    <p class="mono">Disclosure</p>
+    <h2>About the material.</h2>
+    <p>If I give you rules, you should be able to see where each one comes from. Here is everything.</p>
+    <dl>
+      <div><dt>The habit names</dt><dd>From Stephen R. Covey, <i>The 7 Habits of Highly Effective People</i> (1989). Only the habit names are used. <strong>This guide is not affiliated with the book, its author or its publisher.</strong></dd></div>
+      <div><dt>The cheat sheet</dt><dd>My own tournament cheat sheet: 30 fundamentals in seven groups (groundstrokes, positioning, defence, transition, volleys, overheads, mental) and a four-line tournament-day routine. Lines are quoted with small edits.</dd></div>
+      <div><dt>Training principles</dt><dd>My own notes on how I plan training: dose over volume, train at match time, hard days hard and easy days easy, reps in reserve, periodization, and the end goal of arriving as the best combined version.</dd></div>
+      <div><dt>The numbers</dt><dd>52%, 1,307 points, 6 of 18 and my own four sets all come from Guide 3: 23 sets charted point by point in the Indonesian Padel League, 16 to 24 October 2026.</dd></div>
+      <div><dt>The tournament story</dt><dd>My own result at a Padel Pro Series event: an all-out semi-final, then 2nd place in the Gold category.</dd></div>
+      <div><dt>Not advice</dt><dd>Sleep, caffeine and gym lines describe my own routine. They are not medical or training prescriptions. Check with a coach or a professional before you change yours.</dd></div>
+      <div><dt>Dates</dt><dd>Draft written 11 December 2026. Last updated <time datetime="2026-12-11">11 Dec 2026</time>.</dd></div>
+    </dl>
+  </div>
+</section>
+
+</main>
+
+<footer class="mono"><div class="wrap"><span>Guide 05 · 7 habits · Draft, last updated <time datetime="2026-12-11">11 Dec 2026</time></span><span>Made by Vitto · coach · <a href="https://instagram.com/padelwithvitto" rel="noopener">@padelwithvitto</a></span></div></footer>
+
+<script>
+(()=>{
+const NS='http://www.w3.org/2000/svg';
+const el=(p,t,a={},txt)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;p.appendChild(e);return e};
+const C={soft:'#b6dfed',coral:'#fd6e6e',rule:'#1d4a66',muted:'#8fb3c4',dim:'#17486a'};
+const $=id=>document.getElementById(id);
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+
+/* 02: fuel left before each match. Illustration only. */
+{const s=$('fuel'),M=['Group','Quarter','Semi','Final'],R=[['ALL-OUT',[100,72,48,8],C.coral],['PACED',[100,84,68,44],C.soft]];
+  R.forEach(([lab,v,col],r)=>{const y0=20+r*118;el(s,'text',{x:0,y:y0,class:'lbl'},lab);
+    v.forEach((f,i)=>{const x=10+i*78,h=60,bw=46;
+      el(s,'rect',{x,y:y0+10,width:bw,height:h,rx:5,fill:'none',stroke:C.rule,'stroke-width':1.5});
+      el(s,'rect',{x:x+3,y:y0+13+(h-6)*(1-f/100),width:bw-6,height:(h-6)*f/100,rx:3,fill:col,opacity:f<15?.55:1});
+      el(s,'text',{x:x+bw/2,y:y0+h+26,'text-anchor':'middle'},M[i]);
+      if(i<3)el(s,'text',{x:x+bw+16,y:y0+44,'text-anchor':'middle'},'→');
+    });
+  });
+}
+
+/* top bar: chapter counter, active link, reading progress */
+const chs=[...document.querySelectorAll('.ch')],links=[...document.querySelectorAll('.top nav a')];
+function chrome(){const vh=innerHeight;let cur=0;chs.forEach((c,i)=>{if(c.getBoundingClientRect().top<vh*.5)cur=i});
+  const started=chs[0].getBoundingClientRect().top<vh*.5;$('counter').textContent=String(cur).padStart(2,'0')+' / 08';
+  links.forEach((a,i)=>a.classList.toggle('on',started&&i===cur));
+  const max=document.documentElement.scrollHeight-vh;$('progress').style.width=(max>0?clamp(scrollY/max)*100:0)+'%'}
+addEventListener('scroll',chrome,{passive:true});addEventListener('resize',chrome);chrome();
+
+/* lists reveal one line at a time */
+const rv=[...document.querySelectorAll('.rv')];
+if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{rootMargin:'0px 0px -12% 0px'});rv.forEach(e=>io.observe(e))}
+else rv.forEach(e=>e.classList.add('in'));
+})();
+</script>
+</body>
+</html>
