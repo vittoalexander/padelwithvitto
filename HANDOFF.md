@@ -43,10 +43,21 @@ Updated 11 Dec 2026.
 - IPL fixtures: the league site lists every week by day, home v away and venue at https://www.indonesianpadelleague.com/indonesian-padel-league/jadwal (Firebase single-page app: open it in a browser and pick each week from the "Pekan" menu). It still shows week 4 on 25-27 Oct; the official announcement moved it to 3-5 Jan 2027. Its results and live scores link out to SKOR.
 - Event search sources: PBPI tournaments page, Incourta /events (allowed by its robots.txt; event pages list categories), Alfred upcoming (tRPC tournamentPublic.upcoming), balipadeltournaments.com, PADELGIGS. Do not read pbpisurabaya.id or recourt.id: their robots.txt disallow AI agents.
 - Matches tab (21 Nov): Sirkuit Nasional Bali 2026 (PBPI 46) got no data on pbpi.or.id at all: live feed, order of play, draws, results and the page's own stream slots are all empty (the code and the API are fine; Medan 43 still reads). The order of play went out only on PBPI Bali's Instagram, which the cloud session cannot read (login wall), and pbpibali.org and youtube.com are blocked from the cloud environment. Fix: a "Matches" tab on the PadelHQ Events sheet (Event = the event's Name from the Events tab, Date, Time, Court, Category, Round, Team 1, Team 2, Score, Status, YouTube), read by padelhq/sheet.js through config.js -> matchesCsvUrl, once a minute. When the platform has nothing for an event (or is down), the board's Live and Order of play tabs use these rows and say they were typed in by hand. A row with only Event, Court and YouTube is a court stream: every match on that court gets a Watch button, including PBPI's own matches. Guide tab section E explains the columns. Tests: 14 checks.
-- PBPI court streams, automatic (11 Dec, on branch claude/wonderful-galileo-k9z773, not yet on main): each PBPI tournament page carries a "streams" list (court, day, YouTube link). The API reads it at /v1/streams?provider=pbpi&id=46 (remembered 5 min; a number is matched to its page through the tournaments list, remembered 1 h). The page asks every 5 min and gives every court a "Court stream" button and every match on it a Watch button. Streams typed on the sheet's Matches tab still win. Only court, day and link are passed on (the raw entries also hold venue staff emails and phone numbers). /api/courts-live is still empty everywhere, so it is not used. Checked on Medan (43): 19 streams, 26 Watch buttons on 27 Sep, no console errors.
-- Scoring ID can be the page link (11 Dec, same branch): paste https://www.pbpi.or.id/en/tournaments/<name> or https://www.alfredforpadel.com/tournament/<name>/... instead of the number. The page turns it into the id, the API looks up PBPI's number from the page, and the pasted link also becomes the event's Scores link if that column is empty. Numbers still work.
+- PBPI court streams, automatic (11 Dec, live on main): each PBPI tournament page carries a "streams" list (court, day, YouTube link). The API reads it at /v1/streams?provider=pbpi&id=46 (remembered 5 min; a number is matched to its page through the tournaments list, remembered 1 h). The page asks every 5 min and gives every court a "Court stream" button and every match on it a Watch button. Streams typed on the sheet's Matches tab still win. Only court, day and link are passed on (the raw entries also hold venue staff emails and phone numbers). /api/courts-live is still empty everywhere, so it is not used. Checked on Medan (43): 19 streams, 26 Watch buttons on 27 Sep, no console errors.
+- Scoring ID can be the page link (11 Dec, live on main): paste https://www.pbpi.or.id/en/tournaments/<name> or https://www.alfredforpadel.com/tournament/<name>/... instead of the number. The page turns it into the id, the API looks up PBPI's number from the page, and the pasted link also becomes the event's Scores link if that column is empty. Numbers still work.
 - Tests: 18 checks (4 new: link ids, page reading without contact details, number or link, /v1/streams route).
+- Sheet dates must be real dates (bug found 11 Dec): the CSV feed treats Start date, End date and Registration deadline as date columns. A date stored as text, or as a bare number, comes through EMPTY and the event drops into "Dates to be confirmed". Through the Sheets API, write a date number plus the number format d mmm yyyy (DATE type); typed by hand, keep the column's d mmm yyyy format. Rows 52-59 were fixed on 11 Dec. Check with the CSV link in config.js -> sheetCsvUrl.
 - Other follow-ups: tournament pages with draws; add one line to the sheet's Guide tab that Scoring ID also takes the page link; after merging, open /v1/streams?provider=pbpi&id=43 on workers.dev once to confirm it runs on Cloudflare.
+
+## Tournament search (11 Dec 2026)
+- Vitto's order of importance: PBPI national ranking points, then close to Jakarta, then prize money (Tier 1), then strong fields, then (nice to have) foreign players must pair with a local. New on 11 Dec: Vitto wants to know whether each event has a Gold category.
+- In the sheet for the next 6 months (to 11 Jun 2027), 10 rows:
+  - Dated: Padel GP500 (12-13 Dec, Noble Padel PIK, top level Silver), Grand Premier (21-24 Jan, Graha Padel Club Surabaya, Rp 500,000,000, organiser says national ranking points, Men's/Women's Open), Pantheon Padel Series (23-24 Jan, Bandung, top stage Silver to Lower Gold), Aloy Padel Cup 2 (12-14 Feb, Bandung, BORDERLINE: top category "Bronze and Above"), Level Cup 2027 (2-4 Apr, Reserve Octo Arena Surabaya, categories still unread), FIP Beyond B3 Indonesia (12-18 Apr, city TBC, BORDERLINE: FIP's amateur tour, no prize money).
+  - No dates yet: Sirkuit Indonesia Open 2027 (PBPI Tier 1; the 2026 series opened in Feb in North Jakarta), Piala Pangkoarmada TNI, X3 Padel Sunter tournament, Padel Pro Series 3 Master.
+  - Just outside the window: FIP Bronze Indonesia IV (9-15 Aug 2027).
+- Left out: Ardor Grand Opening (15-17 Jan) and Forty Padel Party (30-31 Jan), both Grandeur Sports on Incourta with levels unknown; Indonesia World Padel Show (30 Jan 2027, an exhibition); Bandung beginner and club events on Alfred.
+- Vitto decides on deleting the two borderline rows after checking for a Gold category. Do not delete them without him.
+- Sites: on 11 Dec Vitto approved adding reclub.co, skorina.id, www.xporty.com, grandeur.incourta.com, padelpro.id, www.padelpro.id, asiapacificpadeltour.com and www.asiapacificpadeltour.com to the padelwithvitto cloud environment. Still blocked: masvo.id, danapadelopen.id. padelfip.com sometimes shows its own bot wall.
 
 ## Left
 - Vitto: on the Mac, sync the local source folders so publish.sh does not overwrite the live edits:
@@ -54,10 +65,11 @@ Updated 11 Dec 2026.
     cp padel-101/index.html ../padel-101/index.html
     cp shot-breaks/index.html ../padel-shot-breaks/index.html
     rsync -a road-to-pro/ ../padel-athlete-site/
-- Vitto: check the live site by eye (cloud sessions cannot fetch github.io).
+- Check the live site by eye now and then (cloud sessions can now fetch vittoalexander.github.io too).
 - Padel 101 phases 3-4.
-- Guide 4 (topic not chosen).
-- With a second batch of charted sets: re-test Guide 3 findings 3-5 (volley, overhead) and the "would break finding 1" check.
+- Guides (chosen 11 Dec): Guide 4 = "The re-test" (Guide 3 checked against 17 new sets), Guide 5 = the 7 Habits applied to padel, Guide 6 = peak for tournament day. Drafts go to /drafts/guide-04/ and /drafts/guide-05/ (full pages, unlinked, noindex) and /drafts/guide-06/ (outline) until Vitto rewrites and approves them. The landing page stays as it is.
+- Second batch crunched (11 Dec): 17 sets, 20 Nov-4 Dec, Padel Match Charting tabs 1-17 (tabs 18-20 are training or scouting, the rest are Guide 3's sets). The "would break finding 1" check failed: in 16 sets with an error gap, the pair with fewer errors won 10 and the pair with more errors won 6. Each of those 6 out-hit the other pair by at least 1.4 winners per extra error, so Guide 3's 1.4 exchange rate held. Volley and overhead findings (03-04) not re-tested yet.
+- Re-run the browser calendar check: the 11 Dec script looked for "12–13 Dec 2026", but the cards print weekday ranges such as "Sat 12 – Sun 13 Dec 2026", so it proved nothing. The CSV feed itself was checked and shows every date.
 
 ## Decisions
 - Guide 3 design: PadelIQ direction A "Signature" (navy #002941, soft blue #B6DFED, coral #FD6E6E). Coral = errors and key numbers, soft blue = winners. Never white on coral.
@@ -66,6 +78,7 @@ Updated 11 Dec 2026.
 - Claims are worded "in this sample", never "always".
 - Landing page: max two cards per row.
 - Usage guard: state phase and size, wait for "go", one phase per run, update this file, commit. Merge to main only when Vitto says so.
+- 11 Dec: for unattended runs Vitto pre-approved commit, push, fast-forward main, writes to the PadelHQ Events sheet, and new unlinked draft pages. Still his call: deleting events, the landing page layout, linking drafts from the landing page.
 
 ## Files
 - Repo: vittoalexander/padelwithvitto. Work on a claude/ branch, fast-forward main to publish. GitHub Pages serves main.
@@ -73,5 +86,5 @@ Updated 11 Dec 2026.
 - Sheets: Padel Benchmark Lab (findings), Padel Match Charting, Vitto's Padel Match Charting.
 
 ## Next step
-- Vitto: say "merge" to put the PBPI streams and page-link Scoring ID on main (Cloudflare redeploys the API on push).
-- Vitto runs the four sync lines above, then says which is next: Padel 101 phase 3 or Guide 4.
+- Next unattended session (handoff prompt of 11 Dec): Gold-category check on the events in the window, more Jakarta events from the newly allowed sites, then drafts of Guides 4, 5 and 6.
+- Vitto runs the four sync lines above when he is back on the Mac.
