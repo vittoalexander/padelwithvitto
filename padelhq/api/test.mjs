@@ -2,7 +2,7 @@
    No internet needed: the provider answers below are small hand-made copies of the real formats. */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getLive, getSchedule, validate, validateSchedule, demo, todayJakarta } from "../providers.js";
+import { getLive, getSchedule, getStreams, validate, validateSchedule, validateStreams, scoringRef, pbpiPageData, pbpiSlugFromList, demo, todayJakarta } from "../providers.js";
 import worker from "./worker.js";
 
 // ---------- hand-made provider answers ----------
@@ -69,9 +69,25 @@ function fakeFetch(calls) {
     if (url.includes("pbpi.or.id/api/order-of-play/46/")) return ok(PBPI_OOP);
     if (url.includes("tournamentPublic.getBySlug")) return ok([{ result: { data: { json: { id: "t-1", name: "Test Cup" } } } }]);
     if (url.includes("tournament.getMatchesByTournamentId")) return ok([{ result: { data: { json: ALFRED_MATCHES } } }]);
+    if (url === "https://www.pbpi.or.id/en/tournaments") return new Response(PBPI_LIST_PAGE, { status: 200 });
+    if (url === "https://www.pbpi.or.id/en/tournaments/test-open-2026") return new Response(PBPI_TOURNAMENT_PAGE, { status: 200 });
+    if (url.includes("pbpi.or.id/api/tournament-live?tournamentId=77")) return ok(PBPI_LIVE);
     return new Response("nope", { status: 404 });
   };
 }
+
+// PBPI pages carry their data as JSON inside a script string, with the quotes escaped. Build the same.
+const asPage = (obj) => '<html><script>self.__next_f.push([1,"x:' + JSON.stringify(obj).replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"])</script></html>';
+const staff = { id: 1, email: "desk@venue.example", phoneNumber: "0811111", role: "admin" };
+const PBPI_TOURNAMENT_PAGE = asPage({ expectLive: false, streams: [
+  { id: "a", date: "2026-12-12T12:00:00.000Z", court: { id: 8, name: "VIP 1", venues: { name: "Club", email: "club@venue.example" }, createdBy: staff },
+    label: null, url: "https://youtube.com/live/AAAAAAAAAAA?feature=share", videoId: "AAAAAAAAAAA", courtName: "VIP 1" },
+  { id: "b", date: "2026-12-12T17:30:00.000Z", court: { name: "Court [2]" }, url: null, videoId: "BBBBBBBBBBB", courtName: "Court [2]", note: "has a \"quote\"" },  // after midnight in Jakarta
+  { id: "c", date: "2026-12-12T12:00:00.000Z", court: { name: "Court 3" }, url: "javascript:alert(1)", videoId: null, courtName: "Court 3" }      // not a web link: dropped
+], tournamentId: 77 });
+const PBPI_LIST_PAGE = asPage({ items: [
+  { id: 76, title: "Other Cup", slug: "other-cup-2026", city: "Jakarta" },
+  { id: 77, title: "Test \"Open\" 2026", slug: "test-open-2026", city: "Bali" }] });
 
 // ---------- adapters ----------
 test("PBPI live: live, finished and next matches come out in the common shape", async () => {
@@ -209,7 +225,7 @@ const get = (path, origin) => worker.fetch(new Request("http://api.test" + path,
 test("API: routes, bad input, and who may read it from a browser", async () => {
   assert.equal((await get("/v1/health")).status, 200);
   assert.equal((await get("/")).status, 200);
-  assert.equal((await get("/v1/live?provider=pbpi&id=abc")).status, 400);
+  assert.equal((await get("/v1/live?provider=pbpi&id=ab_c")).status, 400);
   assert.equal((await get("/v1/live?provider=incourta&id=x")).status, 400);
   assert.equal((await get("/v1/live")).status, 400);
   assert.equal((await get("/v1/schedule?provider=pbpi&id=46&date=tomorrow")).status, 400);
@@ -366,4 +382,60 @@ test("sheet: live board, order of play and court streams", () => {
   const withLinks = addStreams(ev, fromPbpi, "2026-11-21");
   assert.equal(withLinks[0].stream, "https://www.youtube.com/watch?v=court1");
   assert.equal(withLinks[1].stream, "");
+});
+
+test("Scoring ID: a pasted tournament page link works as well as the plain id", () => {
+  assert.equal(scoringRef("pbpi", "46"), "46");
+  assert.equal(scoringRef("pbpi", " https://www.pbpi.or.id/en/tournaments/Grand-Master-Bali-2026?tab=draws "), "grand-master-bali-2026");
+  assert.equal(scoringRef("pbpi", "pbpi.or.id/id/tournaments/test-open-2026/"), "test-open-2026");
+  assert.equal(scoringRef("pbpi", "https://www.pbpi.or.id/api/tournament-live?tournamentId=46"), "46");
+  assert.equal(scoringRef("alfred", "https://www.alfredforpadel.com/tournament/padel-gp500/match"), "padel-gp500");
+  assert.equal(scoringRef("alfred", "Padel-GP500"), "padel-gp500");
+  assert.equal(scoringRef("pbpi", "https://evil.example/en/tournaments/x"), "https://evil.example/en/tournaments/x");   // other sites stay as typed, and fail the id check
+  assert.notEqual(validate("pbpi", scoringRef("pbpi", "https://evil.example/en/tournaments/x")), "");
+  assert.equal(validate("pbpi", "grand-master-bali-2026"), "");
+  assert.notEqual(validate("pbpi", "1234567"), "");
+  assert.equal(validateStreams("pbpi", "46"), "");
+  assert.notEqual(validateStreams("alfred", "padel-gp500"), "");
+});
+
+test("PBPI page: tournament number and court streams, without anyone's contact details", () => {
+  const d = pbpiPageData(PBPI_TOURNAMENT_PAGE);
+  assert.equal(d.id, "77");
+  assert.deepEqual(d.streams, [
+    { date: "2026-12-12", court: "VIP 1", url: "https://youtube.com/live/AAAAAAAAAAA?feature=share" },
+    { date: "2026-12-13", court: "Court [2]", url: "https://www.youtube.com/watch?v=BBBBBBBBBBB" }
+  ]);
+  assert.ok(!JSON.stringify(d).includes("@"));
+  assert.deepEqual(pbpiPageData("<html>nothing here</html>"), { id: null, streams: [] });
+  assert.equal(pbpiSlugFromList(PBPI_LIST_PAGE, 77), "test-open-2026");
+  assert.equal(pbpiSlugFromList(PBPI_LIST_PAGE, 7), "");
+});
+
+test("PBPI streams and scores by number or by page link", async () => {
+  const calls = [];
+  const byNumber = await getStreams("pbpi", "77", fakeFetch(calls));
+  assert.equal(byNumber.tournamentId, "77");
+  assert.equal(byNumber.streams.length, 2);
+  assert.equal(byNumber.sourceUrl, "https://www.pbpi.or.id/en/tournaments/test-open-2026");
+  const live = await getLive("pbpi", "test-open-2026", fakeFetch(calls));
+  assert.equal(live.live.length, 2);
+  assert.ok(calls.some((u) => u.includes("tournament-live?tournamentId=77")));
+  assert.equal(calls.filter((u) => u.endsWith("/tournaments/test-open-2026")).length, 1, "the page is read once, then remembered");
+  await assert.rejects(getStreams("pbpi", "no-such-cup", fakeFetch([])));
+  await assert.rejects(getLive("pbpi", "no-such-cup", fakeFetch([])));
+  // A number whose page cannot be read still gets its scores.
+  assert.equal((await getLive("pbpi", "46", fakeFetch([]))).live.length, 2);
+});
+
+test("API: stream route", async () => {
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => fakeFetch([])(url);
+  try {
+    const r = await get("/v1/streams?provider=pbpi&id=77");
+    assert.equal(r.status, 200);
+    assert.equal((await r.json()).streams.length, 2);
+    assert.equal((await get("/v1/streams?provider=alfred&id=padel-gp500")).status, 400);
+    assert.equal((await get("/v1/streams?provider=pbpi&id=a/b")).status, 400);
+  } finally { globalThis.fetch = realFetch; }
 });

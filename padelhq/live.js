@@ -15,7 +15,7 @@
 
    The sheet's Matches tab (config.js -> matchesCsvUrl) fills in when a platform publishes nothing: an order of play
    typed in by hand, plus YouTube links per court that are added to the platform's matches too. See sheet.js. */
-import { getLive, validate, PROVIDERS, demo } from "./providers.js?v=4";
+import { getLive, validate, scoringRef, PROVIDERS, demo } from "./providers.js?v=5";
 import { parseMatches, sheetLive, sheetSchedule, addStreams, courtStream } from "./sheet.js?v=1";
 
 const cfg = window.PADELHQ_CONFIG || {};
@@ -267,6 +267,25 @@ async function apiGet(path, b, extra) {
   } finally { clearTimeout(timer); }
 }
 
+const STREAMS_EVERY = 5 * 60 * 1000;
+/** Court streams the scoring platform publishes itself (PBPI). Asked for every few minutes; a failure only costs the Watch buttons. */
+async function loadStreams(b) {
+  if (b.mode !== "api" || !PROVIDERS[b.provider].streams || Date.now() - b.streamsAt < STREAMS_EVERY) return;
+  b.streamsAt = Date.now();
+  try {
+    const d = await apiGet("/v1/streams", b);
+    b.platformStreams = (Array.isArray(d.streams) ? d.streams : [])
+      .filter((x) => x && typeof x.court === "string" && /^https?:\/\//i.test(String(x.url || "")))
+      .map((x) => ({ date: /^\d{4}-\d{2}-\d{2}$/.test(x.date || "") ? x.date : "", court: x.court, url: String(x.url) }));
+  } catch (e) { /* keep the last list */ }
+}
+/** The sheet's rows for this event, with the platform's court streams added after the sheet's own (the sheet wins). */
+function streamSource(b) {
+  const ev = sheetFor(b), extra = b.platformStreams || [];
+  if (!extra.length) return ev;
+  return Object.assign({ days: [], matches: [] }, ev, { streams: (ev ? ev.streams : []).concat(extra) });
+}
+
 function prints(list) {
   const map = new Map();
   for (const m of list) map.set(m.id, JSON.stringify([m.status, m.teams.map((t) => [t.sets, t.points, t.winner])]));
@@ -304,7 +323,7 @@ async function loadLive(b) {
         if (!hasSheet(b)) throw e;
         d = null;                                          // the platform is down: the sheet's order of play stands in
       }
-      const ev = sheetFor(b);
+      const ev = streamSource(b);
       const empty = !d || !d.live.length && !d.recent.length && !d.next.length;
       if (empty && hasSheet(b)) d = sheetLive(ev, today);  // the platform has nothing for this event: use the sheet
       else if (d && ev) d = Object.assign({}, d, { live: addStreams(ev, d.live, today), recent: addStreams(ev, d.recent, today), next: addStreams(ev, d.next, today) });
@@ -323,7 +342,7 @@ async function loadSchedule(b) {
   v.busy = true;
   const want = b.day;
   try {
-    const ev = sheetFor(b), today = todayYmd(b);
+    const ev = streamSource(b), today = todayYmd(b);
     const fromPlatform = b.mode === "api" && PROVIDERS[b.provider].schedule;
     let d = null;
     if (fromPlatform) {
@@ -355,7 +374,9 @@ function delay(b) {
 }
 async function refresh(b, force) {
   if (b.provider !== "demo") await loadSheet(false);
-  const jobs = [loadLive(b)];
+  const streams = loadStreams(b);
+  if (!b.platformStreams) await streams;          // first load: wait for the stream list so the Watch buttons show at once
+  const jobs = [loadLive(b), streams];
   if (b.hasTabs && b.tab === "schedule" && (force || Date.now() - b.sched.at > 45000)) jobs.push(loadSchedule(b));
   await Promise.all(jobs);
 }
@@ -376,6 +397,7 @@ function drawsUrl(url) {
 function addBoard(spec) {
   const p = PROVIDERS[spec.provider];
   if (!p) return null;
+  if (spec.id) spec = Object.assign({}, spec, { id: scoringRef(spec.provider, spec.id) });   // a pasted page link works as the Scoring ID
   const readable = p.live && spec.id && !validate(spec.provider, spec.id);
   let mode = "link";
   if (spec.provider === "demo") mode = "direct";
@@ -388,7 +410,7 @@ function addBoard(spec) {
     el: document.createElement("section"), mode, url: "", stream: "", sub: "", eventId: "", startsIn: 0, startLabel: "", demo: false,
     live: { data: null, error: "", at: 0, changed: new Set() },
     sched: { data: null, error: "", at: 0, changed: new Set(), pending: false },
-    day: "", q: "", cat: "", closed: new Set(), apiFails: 0, today: Date.now()
+    day: "", q: "", cat: "", closed: new Set(), apiFails: 0, today: Date.now(), streamsAt: 0, platformStreams: null
   }, spec);
   b.hasTabs = mode === "api" && !!p.schedule || hasSheet(b);
   b.tab = "live";

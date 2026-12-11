@@ -1,11 +1,13 @@
-// ../providers.js
+// padelhq/providers.js
 var PROVIDERS = {
   pbpi: {
     name: "PBPI",
     live: true,
     schedule: true,
-    idPattern: /^\d{1,6}$/,
-    idHelp: "PBPI tournament number, e.g. 46",
+    // The tournament number (46) or the last part of its page link (grand-master-sirkuit-indonesia-open-iv-bali-2026).
+    idPattern: /^(\d{1,6}|(?=[a-z0-9-]*[a-z])[a-z0-9][a-z0-9-]{1,120})$/,
+    idHelp: "PBPI tournament number or page link, e.g. 46",
+    streams: true,
     home: "https://www.pbpi.or.id/en/tournaments"
   },
   alfred: {
@@ -50,6 +52,12 @@ function validateSchedule(provider, id, date) {
   if (date && !DATE.test(date)) return "Bad date. Expected YYYY-MM-DD";
   return "";
 }
+function validateStreams(provider, id) {
+  const bad = validate(provider, id);
+  if (bad) return bad;
+  if (!PROVIDERS[provider].streams) return PROVIDERS[provider].name + " has no stream list";
+  return "";
+}
 function validateLeague(provider, id) {
   const p = PROVIDERS[provider];
   if (!p || !p.league) return "Unknown league provider";
@@ -57,6 +65,7 @@ function validateLeague(provider, id) {
   return "";
 }
 function sourceUrl(provider, id) {
+  if (provider === "pbpi" && /[a-z]/.test(String(id))) return PBPI_SITE + "/" + id;
   if (provider === "alfred") return "https://www.alfredforpadel.com/tournament/" + id + "/match";
   const p = PROVIDERS[provider];
   return p ? p.home : "";
@@ -82,6 +91,14 @@ async function getSchedule(provider, id, date, fetchFn) {
   const err = validateSchedule(provider, id, date);
   if (err) throw new Error(err);
   return stamp(await pbpiSchedule(String(id), date || "", fetchFn || fetch), provider, id);
+}
+async function getStreams(provider, id, fetchFn) {
+  const err = validateStreams(provider, id);
+  if (err) throw new Error(err);
+  const t = await pbpiTournament(String(id), fetchFn || fetch, true);
+  const out = stamp({ tournamentId: t.id, streams: t.streams }, provider, id);
+  if (t.slug) out.sourceUrl = PBPI_SITE + "/" + t.slug;
+  return out;
 }
 async function getLeague(provider, id, fetchFn) {
   const err = validateLeague(provider, id);
@@ -173,7 +190,99 @@ function pbpiMatch(m, status) {
     ]
   };
 }
+var PBPI_SITE = "https://www.pbpi.or.id/en/tournaments";
+var pbpiPages = /* @__PURE__ */ new Map();
+var pbpiIndex = null;
+var PAGE_FRESH = 5 * 60 * 1e3;
+var INDEX_FRESH = 60 * 60 * 1e3;
+var FAIL_RETRY = 60 * 1e3;
+async function getText(f, url) {
+  const init = IN_BROWSER ? {} : { headers: { "user-agent": CLIENT, accept: "text/html" } };
+  const r = await f(url, init);
+  if (!r.ok) throw new Error("Provider answered " + r.status);
+  return r.text();
+}
+function unescapePage(html) {
+  return String(html).replace(/\\\\/g, "\0").replace(/\\"/g, '"').replace(/\u0000/g, "\\");
+}
+function arrayAt(text, i) {
+  let depth = 0, inStr = false;
+  for (let j = i; j < text.length && j < i + 5e5; j++) {
+    const c = text[j];
+    if (inStr) {
+      if (c === "\\") j++;
+      else if (c === '"') inStr = false;
+      continue;
+    }
+    if (c === '"') inStr = true;
+    else if (c === "[" || c === "{") depth++;
+    else if (c === "]" || c === "}") {
+      if (--depth === 0) return JSON.parse(text.slice(i, j + 1));
+    }
+  }
+  throw new Error("Unfinished list");
+}
+var httpUrl = (u) => /^https?:\/\/[^\s"<>]+$/i.test(tidy(u)) ? tidy(u) : "";
+function pbpiPageData(html) {
+  const t = unescapePage(html);
+  const m = /"tournamentId":(\d{1,6})\b/.exec(t);
+  let streams = [];
+  const i = t.indexOf('"streams":[');
+  if (i >= 0) {
+    try {
+      streams = arrayAt(t, i + '"streams":'.length).map((s) => ({
+        date: s && s.date ? todayJakarta(Date.parse(s.date)) : "",
+        court: tidy(s && (s.courtName || s.court && s.court.name || s.label)),
+        url: httpUrl(s && s.url) || (s && /^[\w-]{6,20}$/.test(s.videoId || "") ? "https://www.youtube.com/watch?v=" + s.videoId : "")
+      })).filter((s) => s.court && s.url && (!s.date || DATE.test(s.date)));
+    } catch (e) {
+      streams = [];
+    }
+  }
+  return { id: m ? m[1] : null, streams };
+}
+function pbpiSlugFromList(html, id) {
+  const m = new RegExp('"id":' + Number(id) + ',[^{}]{0,600}?"slug":"([a-z0-9-]{1,140})"').exec(unescapePage(html));
+  return m ? m[1] : "";
+}
+async function pbpiTournament(ref, f, loud) {
+  const now = Date.now(), hit = pbpiPages.get(ref);
+  if (hit && now - hit.at < (hit.failed ? FAIL_RETRY : PAGE_FRESH)) {
+    if (hit.failed && (loud || !hit.id)) throw new Error(hit.failed);
+    return hit;
+  }
+  const numeric = /^\d+$/.test(ref);
+  let slug = numeric ? "" : ref;
+  try {
+    if (numeric) {
+      if (!pbpiIndex || now - pbpiIndex.at > INDEX_FRESH || !(ref in pbpiIndex.slugs)) {
+        const list = await getText(f, PBPI_SITE);
+        pbpiIndex = { slugs: Object.assign({}, pbpiIndex && pbpiIndex.slugs), at: now };
+        pbpiIndex.slugs[ref] = pbpiSlugFromList(list, ref);
+      }
+      slug = pbpiIndex.slugs[ref];
+      if (!slug) throw new Error("PBPI tournament " + ref + " is not on PBPI's tournament list");
+    }
+    const page = pbpiPageData(await getText(f, PBPI_SITE + "/" + encodeURIComponent(slug)));
+    if (!page.id) throw new Error("No PBPI tournament at that link");
+    const v = { id: page.id, slug, streams: page.streams, at: now };
+    pbpiPages.set(ref, v);
+    pbpiPages.set(page.id, v);
+    pbpiPages.set(slug, v);
+    if (pbpiPages.size > 200) pbpiPages.delete(pbpiPages.keys().next().value);
+    return v;
+  } catch (e) {
+    const v = { id: numeric ? ref : null, slug, streams: [], at: now, failed: String(e.message || e) };
+    pbpiPages.set(ref, v);
+    if (loud || !v.id) throw e;
+    return v;
+  }
+}
+async function pbpiNumber(ref, f) {
+  return /^\d+$/.test(ref) ? ref : (await pbpiTournament(ref, f, false)).id;
+}
 async function pbpiLive(id, f) {
+  id = await pbpiNumber(id, f);
   const d = await getJson(f, PBPI + "tournament-live?tournamentId=" + encodeURIComponent(id));
   const list = (a, st) => (Array.isArray(a) ? a : []).slice(0, MAX_LIST).map((m) => pbpiMatch(m, st));
   return { live: list(d.now, "live"), recent: list(d.recent, "done"), next: list(d.next, "next") };
@@ -182,6 +291,7 @@ function natural(a, b) {
   return String(a).localeCompare(String(b), "en", { numeric: true, sensitivity: "base" });
 }
 async function pbpiSchedule(id, date, f) {
+  id = await pbpiNumber(id, f);
   const opt = await getJson(f, PBPI + "order-of-play-date-options/" + encodeURIComponent(id));
   const options = (opt && opt.data && opt.data.dateOption || []).filter((o) => o && typeof o.value === "string" && DATE.test(o.value.slice(0, 10)));
   options.sort((p, q) => p.value.localeCompare(q.value));
@@ -389,8 +499,8 @@ function demo(now) {
   return { demo: true, live: all.filter((m) => m.status === "live"), recent: all.filter((m) => m.status === "done"), next: [n] };
 }
 
-// worker.js
-var FRESH = { live: 12, schedule: 30, demo: 4, league: 60 };
+// padelhq/api/worker.js
+var FRESH = { live: 12, schedule: 30, demo: 4, league: 60, streams: 300 };
 var STALE_SECONDS = 900;
 var DEFAULT_ORIGINS = "https://vittoalexander.github.io,http://localhost:8788,http://127.0.0.1:8788";
 var memory = /* @__PURE__ */ new Map();
@@ -473,7 +583,7 @@ var worker_default = {
       return json({ ok: true, service: "padelhq-scores", time: (/* @__PURE__ */ new Date()).toISOString() }, 200, cors);
     }
     if (path === "/v1/providers") {
-      const list = Object.keys(PROVIDERS).map((k) => ({ key: k, name: PROVIDERS[k].name, live: !!PROVIDERS[k].live, schedule: !!PROVIDERS[k].schedule, idHelp: PROVIDERS[k].idHelp || "" }));
+      const list = Object.keys(PROVIDERS).map((k) => ({ key: k, name: PROVIDERS[k].name, live: !!PROVIDERS[k].live, schedule: !!PROVIDERS[k].schedule, streams: !!PROVIDERS[k].streams, idHelp: PROVIDERS[k].idHelp || "" }));
       return json({ providers: list }, 200, Object.assign({ "cache-control": "public, max-age=3600" }, cors));
     }
     const provider = (url.searchParams.get("provider") || "").toLowerCase();
@@ -497,6 +607,16 @@ var worker_default = {
       try {
         const key = "https://padelhq.cache/v1/schedule/" + provider + "/" + id + "/" + (date || "auto");
         return ok(await remembered(key, FRESH.schedule, ctx, () => getSchedule(provider, id, date)));
+      } catch (err) {
+        return failed(err);
+      }
+    }
+    if (path === "/v1/streams") {
+      const bad = validateStreams(provider, id);
+      if (bad) return json({ error: bad }, 400, cors);
+      try {
+        const key = "https://padelhq.cache/v1/streams/" + provider + "/" + id;
+        return ok(await remembered(key, FRESH.streams, ctx, () => getStreams(provider, id)));
       } catch (err) {
         return failed(err);
       }

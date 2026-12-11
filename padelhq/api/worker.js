@@ -10,14 +10,15 @@
    Routes:
      GET /v1/live?provider=pbpi&id=46                       live, just-finished and next matches
      GET /v1/schedule?provider=pbpi&id=46&date=2026-11-19   one day's full order of play (date is optional)
+     GET /v1/streams?provider=pbpi&id=46                    YouTube links per court and day, as the platform publishes them
      GET /v1/providers                                      which providers this API can read
      GET /v1/health                                         simple "am I up" check
 
    It only ever calls the fixed provider addresses in ../providers.js with a checked id, so it cannot be
    used to fetch arbitrary web pages. */
-import { getLive, getSchedule, getLeague, validate, validateSchedule, validateLeague, PROVIDERS } from "../providers.js";
+import { getLive, getSchedule, getLeague, getStreams, validate, validateSchedule, validateLeague, validateStreams, PROVIDERS } from "../providers.js";
 
-const FRESH = { live: 12, schedule: 30, demo: 4, league: 60 };   // seconds a remembered answer is served before asking the provider again
+const FRESH = { live: 12, schedule: 30, demo: 4, league: 60, streams: 300 };   // seconds a remembered answer is served before asking the provider again
 const STALE_SECONDS = 900;                           // if the provider is down, keep showing the last good answer for this long
 const DEFAULT_ORIGINS = "https://vittoalexander.github.io,http://localhost:8788,http://127.0.0.1:8788";
 
@@ -107,7 +108,7 @@ export default {
       return json({ ok: true, service: "padelhq-scores", time: new Date().toISOString() }, 200, cors);
     }
     if (path === "/v1/providers") {
-      const list = Object.keys(PROVIDERS).map((k) => ({ key: k, name: PROVIDERS[k].name, live: !!PROVIDERS[k].live, schedule: !!PROVIDERS[k].schedule, idHelp: PROVIDERS[k].idHelp || "" }));
+      const list = Object.keys(PROVIDERS).map((k) => ({ key: k, name: PROVIDERS[k].name, live: !!PROVIDERS[k].live, schedule: !!PROVIDERS[k].schedule, streams: !!PROVIDERS[k].streams, idHelp: PROVIDERS[k].idHelp || "" }));
       return json({ providers: list }, 200, Object.assign({ "cache-control": "public, max-age=3600" }, cors));
     }
 
@@ -131,6 +132,14 @@ export default {
       try {
         const key = "https://padelhq.cache/v1/schedule/" + provider + "/" + id + "/" + (date || "auto");
         return ok(await remembered(key, FRESH.schedule, ctx, () => getSchedule(provider, id, date)));
+      } catch (err) { return failed(err); }
+    }
+    if (path === "/v1/streams") {
+      const bad = validateStreams(provider, id);
+      if (bad) return json({ error: bad }, 400, cors);
+      try {
+        const key = "https://padelhq.cache/v1/streams/" + provider + "/" + id;
+        return ok(await remembered(key, FRESH.streams, ctx, () => getStreams(provider, id)));
       } catch (err) { return failed(err); }
     }
     if (path === "/v1/league") {

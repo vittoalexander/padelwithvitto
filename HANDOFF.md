@@ -1,6 +1,6 @@
 # Handoff: padelwithvitto
 
-Updated 21 Nov 2026.
+Updated 11 Dec 2026.
 
 ## Goal
 - Keep the padelwithvitto sites (landing, Padel 101, Why a padel shot breaks, Road to Pro, Guide 3) correct and live.
@@ -43,8 +43,10 @@ Updated 21 Nov 2026.
 - IPL fixtures: the league site lists every week by day, home v away and venue at https://www.indonesianpadelleague.com/indonesian-padel-league/jadwal (Firebase single-page app: open it in a browser and pick each week from the "Pekan" menu). It still shows week 4 on 25-27 Oct; the official announcement moved it to 3-5 Jan 2027. Its results and live scores link out to SKOR.
 - Event search sources: PBPI tournaments page, Incourta /events (allowed by its robots.txt; event pages list categories), Alfred upcoming (tRPC tournamentPublic.upcoming), balipadeltournaments.com, PADELGIGS. Do not read pbpisurabaya.id or recourt.id: their robots.txt disallow AI agents.
 - Matches tab (21 Nov): Sirkuit Nasional Bali 2026 (PBPI 46) got no data on pbpi.or.id at all: live feed, order of play, draws, results and the page's own stream slots are all empty (the code and the API are fine; Medan 43 still reads). The order of play went out only on PBPI Bali's Instagram, which the cloud session cannot read (login wall), and pbpibali.org and youtube.com are blocked from the cloud environment. Fix: a "Matches" tab on the PadelHQ Events sheet (Event = the event's Name from the Events tab, Date, Time, Court, Category, Round, Team 1, Team 2, Score, Status, YouTube), read by padelhq/sheet.js through config.js -> matchesCsvUrl, once a minute. When the platform has nothing for an event (or is down), the board's Live and Order of play tabs use these rows and say they were typed in by hand. A row with only Event, Court and YouTube is a court stream: every match on that court gets a Watch button, including PBPI's own matches. Guide tab section E explains the columns. Tests: 14 checks.
-- PBPI's page code also has /api/courts-live?tournamentId= and a "streams" list (courtName, date, url) baked into the tournament page. Both empty for Bali. Could feed Watch buttons automatically for future PBPI events.
-- Other follow-ups: PadelHQ card on the landing page (not added: landing page layout is Vitto's call), accept the PBPI page link as Scoring ID instead of the number, tournament pages with draws.
+- PBPI court streams, automatic (11 Dec, on branch claude/wonderful-galileo-k9z773, not yet on main): each PBPI tournament page carries a "streams" list (court, day, YouTube link). The API reads it at /v1/streams?provider=pbpi&id=46 (remembered 5 min; a number is matched to its page through the tournaments list, remembered 1 h). The page asks every 5 min and gives every court a "Court stream" button and every match on it a Watch button. Streams typed on the sheet's Matches tab still win. Only court, day and link are passed on (the raw entries also hold venue staff emails and phone numbers). /api/courts-live is still empty everywhere, so it is not used. Checked on Medan (43): 19 streams, 26 Watch buttons on 27 Sep, no console errors.
+- Scoring ID can be the page link (11 Dec, same branch): paste https://www.pbpi.or.id/en/tournaments/<name> or https://www.alfredforpadel.com/tournament/<name>/... instead of the number. The page turns it into the id, the API looks up PBPI's number from the page, and the pasted link also becomes the event's Scores link if that column is empty. Numbers still work.
+- Tests: 18 checks (4 new: link ids, page reading without contact details, number or link, /v1/streams route).
+- Other follow-ups: tournament pages with draws; add one line to the sheet's Guide tab that Scoring ID also takes the page link; after merging, open /v1/streams?provider=pbpi&id=43 on workers.dev once to confirm it runs on Cloudflare.
 
 ## Left
 - Vitto: on the Mac, sync the local source folders so publish.sh does not overwrite the live edits:
@@ -71,4 +73,5 @@ Updated 21 Nov 2026.
 - Sheets: Padel Benchmark Lab (findings), Padel Match Charting, Vitto's Padel Match Charting.
 
 ## Next step
+- Vitto: say "merge" to put the PBPI streams and page-link Scoring ID on main (Cloudflare redeploys the API on push).
 - Vitto runs the four sync lines above, then says which is next: Padel 101 phase 3 or Guide 4.

@@ -27,8 +27,10 @@ export const PROVIDERS = {
     name: "PBPI",
     live: true,
     schedule: true,
-    idPattern: /^\d{1,6}$/,
-    idHelp: "PBPI tournament number, e.g. 46",
+    // The tournament number (46) or the last part of its page link (grand-master-sirkuit-indonesia-open-iv-bali-2026).
+    idPattern: /^(\d{1,6}|(?=[a-z0-9-]*[a-z])[a-z0-9][a-z0-9-]{1,120})$/,
+    idHelp: "PBPI tournament number or page link, e.g. 46",
+    streams: true,
     home: "https://www.pbpi.or.id/en/tournaments"
   },
   alfred: {
@@ -76,6 +78,37 @@ export function validateSchedule(provider, id, date) {
   return "";
 }
 
+export function validateStreams(provider, id) {
+  const bad = validate(provider, id);
+  if (bad) return bad;
+  if (!PROVIDERS[provider].streams) return PROVIDERS[provider].name + " has no stream list";
+  return "";
+}
+
+/** What people type in the sheet's "Scoring ID" column -> the id the adapters expect.
+    Accepts the plain id or the tournament's page link, so nobody has to dig out a number:
+      https://www.pbpi.or.id/en/tournaments/grand-master-sirkuit-indonesia-open-iv-bali-2026 -> grand-master-sirkuit-indonesia-open-iv-bali-2026
+      https://www.alfredforpadel.com/tournament/padel-gp500/match                           -> padel-gp500 */
+export function scoringRef(provider, raw) {
+  const s = tidy(raw);
+  if (provider !== "pbpi" && provider !== "alfred") return s;
+  if (!/^(https?:\/\/)?(www\.)?[a-z0-9.-]+\.[a-z]{2,}\//i.test(s)) return s.toLowerCase();
+  let u;
+  try { u = new URL(/^https?:/i.test(s) ? s : "https://" + s); } catch (e) { return s; }
+  const host = u.hostname.toLowerCase(), parts = u.pathname.split("/").filter(Boolean).map((x) => { try { return decodeURIComponent(x); } catch (e) { return x; } });
+  if (provider === "pbpi" && /(^|\.)pbpi\.or\.id$/.test(host)) {
+    const q = u.searchParams.get("tournamentId");
+    if (q && /^\d{1,6}$/.test(q)) return q;
+    const i = parts.indexOf("tournaments");
+    if (i >= 0 && parts[i + 1]) return parts[i + 1].toLowerCase();
+  }
+  if (provider === "alfred" && /(^|\.)alfredforpadel\.com$/.test(host)) {
+    const i = parts.indexOf("tournament");
+    if (i >= 0 && parts[i + 1]) return parts[i + 1].toLowerCase();
+  }
+  return s;
+}
+
 export function validateLeague(provider, id) {
   const p = PROVIDERS[provider];
   if (!p || !p.league) return "Unknown league provider";
@@ -84,6 +117,7 @@ export function validateLeague(provider, id) {
 }
 
 export function sourceUrl(provider, id) {
+  if (provider === "pbpi" && /[a-z]/.test(String(id))) return PBPI_SITE + "/" + id;
   if (provider === "alfred") return "https://www.alfredforpadel.com/tournament/" + id + "/match";
   const p = PROVIDERS[provider];
   return p ? p.home : "";
@@ -114,6 +148,16 @@ export async function getSchedule(provider, id, date, fetchFn) {
   const err = validateSchedule(provider, id, date);
   if (err) throw new Error(err);
   return stamp(await pbpiSchedule(String(id), date || "", fetchFn || fetch), provider, id);
+}
+
+/** Court streams (YouTube links per court and day) the platform publishes for a tournament. */
+export async function getStreams(provider, id, fetchFn) {
+  const err = validateStreams(provider, id);
+  if (err) throw new Error(err);
+  const t = await pbpiTournament(String(id), fetchFn || fetch, true);
+  const out = stamp({ tournamentId: t.id, streams: t.streams }, provider, id);
+  if (t.slug) out.sourceUrl = PBPI_SITE + "/" + t.slug;
+  return out;
 }
 
 /** League standings and latest results (SKOR). */
@@ -224,13 +268,105 @@ function pbpiMatch(m, status) {
     ]
   };
 }
+// Tournament pages: the page link (slug) gives the tournament number, and the page carries the court stream list.
+const PBPI_SITE = "https://www.pbpi.or.id/en/tournaments";
+const pbpiPages = new Map();   // number or slug -> { id, slug, streams, at, failed }
+let pbpiIndex = null;          // { slugs: { number: slug }, at }
+const PAGE_FRESH = 5 * 60 * 1000, INDEX_FRESH = 60 * 60 * 1000, FAIL_RETRY = 60 * 1000;
+
+async function getText(f, url) {
+  const init = IN_BROWSER ? {} : { headers: { "user-agent": CLIENT, accept: "text/html" } };
+  const r = await f(url, init);
+  if (!r.ok) throw new Error("Provider answered " + r.status);
+  return r.text();
+}
+/** PBPI pages carry their data as JSON written inside a script string (quotes escaped). Undo that one layer. */
+function unescapePage(html) {
+  return String(html).replace(/\\\\/g, "\u0000").replace(/\\"/g, '"').replace(/\u0000/g, "\\");
+}
+/** The JSON array that starts at text[i] ("["), read with strings taken into account. */
+function arrayAt(text, i) {
+  let depth = 0, inStr = false;
+  for (let j = i; j < text.length && j < i + 500000; j++) {
+    const c = text[j];
+    if (inStr) { if (c === "\\") j++; else if (c === '"') inStr = false; continue; }
+    if (c === '"') inStr = true;
+    else if (c === "[" || c === "{") depth++;
+    else if (c === "]" || c === "}") { if (--depth === 0) return JSON.parse(text.slice(i, j + 1)); }
+  }
+  throw new Error("Unfinished list");
+}
+const httpUrl = (u) => (/^https?:\/\/[^\s"<>]+$/i.test(tidy(u)) ? tidy(u) : "");
+/** Tournament number and court streams from a PBPI tournament page. Only court, day and link are kept:
+    the page's stream entries also hold venue staff contact details, which never leave this function. */
+export function pbpiPageData(html) {
+  const t = unescapePage(html);
+  const m = /"tournamentId":(\d{1,6})\b/.exec(t);
+  let streams = [];
+  const i = t.indexOf('"streams":[');
+  if (i >= 0) {
+    try {
+      streams = arrayAt(t, i + '"streams":'.length).map((s) => ({
+        date: s && s.date ? todayJakarta(Date.parse(s.date)) : "",
+        court: tidy(s && (s.courtName || (s.court && s.court.name) || s.label)),
+        url: httpUrl(s && s.url) || (s && /^[\w-]{6,20}$/.test(s.videoId || "") ? "https://www.youtube.com/watch?v=" + s.videoId : "")
+      })).filter((s) => s.court && s.url && (!s.date || DATE.test(s.date)));
+    } catch (e) { streams = []; }
+  }
+  return { id: m ? m[1] : null, streams };
+}
+/** Number -> page slug, from the tournaments list page. */
+export function pbpiSlugFromList(html, id) {
+  const m = new RegExp('"id":' + Number(id) + ',[^{}]{0,600}?"slug":"([a-z0-9-]{1,140})"').exec(unescapePage(html));
+  return m ? m[1] : "";
+}
+/** Number, slug and stream list for a tournament id or slug. Remembered for a few minutes.
+    Unless loud is set, a page that cannot be read only costs the streams, never the scores. */
+async function pbpiTournament(ref, f, loud) {
+  const now = Date.now(), hit = pbpiPages.get(ref);
+  if (hit && now - hit.at < (hit.failed ? FAIL_RETRY : PAGE_FRESH)) {
+    if (hit.failed && (loud || !hit.id)) throw new Error(hit.failed);
+    return hit;
+  }
+  const numeric = /^\d+$/.test(ref);
+  let slug = numeric ? "" : ref;
+  try {
+    if (numeric) {
+      if (!pbpiIndex || now - pbpiIndex.at > INDEX_FRESH || !(ref in pbpiIndex.slugs)) {
+        const list = await getText(f, PBPI_SITE);
+        pbpiIndex = { slugs: Object.assign({}, pbpiIndex && pbpiIndex.slugs), at: now };
+        pbpiIndex.slugs[ref] = pbpiSlugFromList(list, ref);
+      }
+      slug = pbpiIndex.slugs[ref];
+      if (!slug) throw new Error("PBPI tournament " + ref + " is not on PBPI's tournament list");
+    }
+    const page = pbpiPageData(await getText(f, PBPI_SITE + "/" + encodeURIComponent(slug)));
+    if (!page.id) throw new Error("No PBPI tournament at that link");
+    const v = { id: page.id, slug, streams: page.streams, at: now };
+    pbpiPages.set(ref, v); pbpiPages.set(page.id, v); pbpiPages.set(slug, v);
+    if (pbpiPages.size > 200) pbpiPages.delete(pbpiPages.keys().next().value);
+    return v;
+  } catch (e) {
+    const v = { id: numeric ? ref : null, slug, streams: [], at: now, failed: String(e.message || e) };
+    pbpiPages.set(ref, v);
+    if (loud || !v.id) throw e;
+    return v;
+  }
+}
+/** The tournament number for an id typed as a number or as a page slug. */
+async function pbpiNumber(ref, f) {
+  return /^\d+$/.test(ref) ? ref : (await pbpiTournament(ref, f, false)).id;
+}
+
 async function pbpiLive(id, f) {
+  id = await pbpiNumber(id, f);
   const d = await getJson(f, PBPI + "tournament-live?tournamentId=" + encodeURIComponent(id));
   const list = (a, st) => (Array.isArray(a) ? a : []).slice(0, MAX_LIST).map((m) => pbpiMatch(m, st));
   return { live: list(d.now, "live"), recent: list(d.recent, "done"), next: list(d.next, "next") };
 }
 function natural(a, b) { return String(a).localeCompare(String(b), "en", { numeric: true, sensitivity: "base" }); }
 async function pbpiSchedule(id, date, f) {
+  id = await pbpiNumber(id, f);
   const opt = await getJson(f, PBPI + "order-of-play-date-options/" + encodeURIComponent(id));
   const options = ((opt && opt.data && opt.data.dateOption) || []).filter((o) => o && typeof o.value === "string" && DATE.test(o.value.slice(0, 10)));
   options.sort((p, q) => p.value.localeCompare(q.value));

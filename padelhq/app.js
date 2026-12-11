@@ -102,7 +102,9 @@
     if (e.scoring === "padelscoreid") e.scoring = "padelscore";
     e.scorer = SCORERS[e.scoring] || null;
     if (!e.scorer) e.scoring = "";
-    // No scores link typed in: fall back to the scoring platform's own page for this tournament.
+    // No scores link typed in: a page link pasted as the Scoring ID is the tournament's own page, so use it.
+    if (!e.scores && e.scorer && /^https?:\/\//i.test(e.scoringId)) e.scores = safeUrl(e.scoringId);
+    // Otherwise fall back to the scoring platform's own page for this tournament.
     if (!e.scores && e.scorer) {
       e.scores = e.scoring === "alfred" && /^[a-z0-9-]+$/.test(e.scoringId) ? "https://www.alfredforpadel.com/tournament/" + e.scoringId + "/match" : e.scorer.home;
     }
