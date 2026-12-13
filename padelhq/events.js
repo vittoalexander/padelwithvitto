@@ -2,7 +2,7 @@
    Used when no Google Sheet is connected (see config.js), and as the fallback if the sheet fails to load.
    Dates are YYYY-MM-DD in Indonesia time. Leave a field as "" when it is not known yet.
    status: "confirmed" = checked against the organiser or the scoring platform; "unconfirmed" = found online, not yet checked.
-   scoring: which platform keeps the live score: pbpi, alfred (shown live on PadelHQ), or incourta, recourt, skorpad, padelscore (link only).
+   scoring: which platform keeps the live score: pbpi, alfred (shown live on PadelHQ), or incourta, recourt, skorpad, padelscore, turna (link only).
    scoringId: that platform's id for the tournament. PBPI: the tournament number. Alfred: the last part of the tournament link. */
 window.PADELHQ_EVENTS = [
   {

@@ -55,7 +55,9 @@ export const PROVIDERS = {
   incourta: { name: "Incourta", live: false, home: "https://incourta.com/events" },
   recourt: { name: "Recourt", live: false, home: "https://recourt.id/" },
   skorpad: { name: "SkorPad", live: false, home: "https://skorpad.com/" },
-  padelscore: { name: "PadelScore.id", live: false, home: "https://padelscore.id/" }
+  padelscore: { name: "PadelScore.id", live: false, home: "https://padelscore.id/" },
+  // Turna (turna.id): public schedule and bracket pages, but robots.txt disallows /api/, so link only until Turna gives access.
+  turna: { name: "Turna", live: false, home: "https://turna.id/tournaments" }
 };
 
 const MAX_LIST = 12;
@@ -91,6 +93,10 @@ export function validateStreams(provider, id) {
       https://www.alfredforpadel.com/tournament/padel-gp500/match                           -> padel-gp500 */
 export function scoringRef(provider, raw) {
   const s = tidy(raw);
+  if (provider === "turna") {
+    const m = s.toLowerCase().match(/^(?:https?:\/\/)?(?:www\.)?turna\.id\/([a-z0-9][a-z0-9-]{1,120})(?:[\/?#]|$)/);
+    return m ? m[1] : s.toLowerCase();
+  }
   if (provider !== "pbpi" && provider !== "alfred") return s;
   if (!/^(https?:\/\/)?(www\.)?[a-z0-9.-]+\.[a-z]{2,}\//i.test(s)) return s.toLowerCase();
   let u;
@@ -119,6 +125,7 @@ export function validateLeague(provider, id) {
 export function sourceUrl(provider, id) {
   if (provider === "pbpi" && /[a-z]/.test(String(id))) return PBPI_SITE + "/" + id;
   if (provider === "alfred") return "https://www.alfredforpadel.com/tournament/" + id + "/match";
+  if (provider === "turna" && /^[a-z0-9][a-z0-9-]{1,120}$/.test(String(id))) return "https://turna.id/" + id + "/schedule";
   const p = PROVIDERS[provider];
   return p ? p.home : "";
 }

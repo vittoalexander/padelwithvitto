@@ -22,6 +22,7 @@ Updated 11 Dec 2026 (second unattended run, see "Log 11 Dec 2026, run 2").
 - Scoreboards: each event has a scoring platform (Scoring provider) and that platform's id (Scoring ID). A board shows from 2 days before the start until 1 day after the end.
   - PBPI: live matches from pbpi.or.id/api/tournament-live?tournamentId=N (the feed PBPI's own page polls every 15 s) and the order of play from /api/order-of-play-date-options/N and /api/order-of-play/N/<date>. PBPI does not allow other sites' pages to read these from a browser, so PBPI only works through the score API. Sirkuit Nasional Bali = 46, Youth = 48, Medan 2026 = 43 (finished, good for testing).
   - Alfred for Padel: public tRPC endpoints. Works from the browser too, so it is live even without the API (30 s refresh instead of 15 s).
+  - Turna (turna.id, added 13 Dec on branch turna-link, not merged): link-out only. Scoring provider "turna", Scoring ID = the slug or any turna.id page link (e.g. viva-padel-cup-2026). The card's scores button opens turna.id/<slug>/schedule, and Results (after the event) opens /bracket. Turna's robots.txt allows /tournaments and event pages but disallows /api/, and the schedule data loads in the browser, so no live adapter. Ask Turna (hello@turna.id) for access before building one. The cloud environment does not allow turna.id from the shell (WebFetch works). Weekly scheduled task (Mondays) reads turna.id/tournaments, matches events to sheet rows and fills Scoring provider/ID; it adds new rows only if they meet the Silver-and-up rule.
   - Incourta, Recourt, SkorPad, PadelScore.id: link-out only. Incourta's robots.txt disallows its data endpoints and Recourt's disallows Anthropic agents, so neither was read. Ask them for access before adding adapters.
   - Instagram shows a login wall to the cloud session, so captions cannot be read. "SkorApp" could not be matched to a public web score page.
 - Score API: padelhq/api/worker.js, live at https://padelhq-scores.vittoalexander13.workers.dev (config.js -> apiBase). Routes /v1/live and /v1/schedule. 12 s memory for live, 30 s for the order of play, last good answer for 15 min if a platform is down, browser access limited to vittoalexander.github.io and localhost.
@@ -97,6 +98,10 @@ Drafts (unlinked, noindex):
 - drafts/guide-05/index.html "The 7 Habits of highly effective padel players": chapters 00-08 (one per habit plus intro and Your turn), recap, case against, about the material. Book credited once, not affiliated, no quotes beyond the habit names. Uses only the Tournament Cheat Sheet, the principles in Optimal Padel Schedule, Guide 3 and the PPS lesson.
 - drafts/guide-06/outline.md "Peak for tournament day": chapters, claims, sources and PadelHQ links. Note: overlaps with Guide 5 habits 02, 03 and 07.
 - Grep of drafts/ for the 17 sets' and Guide 3's player names: none found. No page links to drafts/.
+
+## Log 13 Dec 2026
+- Events row 59 added: TAO Padel Batam Open (Vol. 1), 2-4 Apr 2027, Batam, Men's Open, prize 400000000 (caption total; Men's Open is Rp 300,000,000). From the organiser's Instagram ad (screenshot from Vitto). Same dates as Level Cup 2027. SKOR logo on the poster; once SKOR lists it, its event id may allow live scores. New rows now go below row 59.
+- Turna link-only provider on branch turna-link (tests 19 of 19).
 
 ## Left
 - Vitto: on the Mac, sync the local source folders so publish.sh does not overwrite the live edits:

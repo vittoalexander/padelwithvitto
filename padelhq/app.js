@@ -18,8 +18,18 @@
     incourta: { name: "Incourta", live: false, home: "https://incourta.com/events" },
     recourt: { name: "Recourt", live: false, home: "https://recourt.id/" },
     skorpad: { name: "SkorPad", live: false, home: "https://skorpad.com/" },
-    padelscore: { name: "PadelScore.id", live: false, home: "https://padelscore.id/" }
+    padelscore: { name: "PadelScore.id", live: false, home: "https://padelscore.id/" },
+    turna: { name: "Turna", live: false, home: "https://turna.id/tournaments" }
   };
+
+  /** Turna tournament slug from what was typed as the Scoring ID: the slug itself or any turna.id page link.
+      https://turna.id/viva-padel-cup-2026/bracket -> viva-padel-cup-2026 */
+  function turnaSlug(raw) {
+    var s = String(raw || "").trim().toLowerCase();
+    var m = s.match(/^(?:https?:\/\/)?(?:www\.)?turna\.id\/([a-z0-9][a-z0-9-]{1,120})(?:[\/?#]|$)/);
+    if (m) s = m[1];
+    return /^[a-z0-9][a-z0-9-]{1,120}$/.test(s) && s !== "tournaments" ? s : "";
+  }
 
   var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   var MON = MONTHS.map(function (m) { return m.slice(0, 3); });
@@ -100,8 +110,12 @@
     };
     if (e.scoring === "alfredforpadel") e.scoring = "alfred";
     if (e.scoring === "padelscoreid") e.scoring = "padelscore";
+    if (e.scoring === "turnaid") e.scoring = "turna";
     e.scorer = SCORERS[e.scoring] || null;
     if (!e.scorer) e.scoring = "";
+    // Turna: the slug (or any turna.id link) gives the order of play; results use the bracket page.
+    e.turna = e.scoring === "turna" ? turnaSlug(e.scoringId) : "";
+    if (!e.scores && e.turna) e.scores = "https://turna.id/" + e.turna + "/schedule";
     // No scores link typed in: a page link pasted as the Scoring ID is the tournament's own page, so use it.
     if (!e.scores && e.scorer && /^https?:\/\//i.test(e.scoringId)) e.scores = safeUrl(e.scoringId);
     // Otherwise fall back to the scoring platform's own page for this tournament.
@@ -302,7 +316,7 @@
       // live.js turns this into a jump to the scoreboard on this page when it has one for the event.
       btns += btn(e.scores, "Live scores", true, ' data-board="' + esc(e.id) + '"') + btn(e.stream, "Watch");
     } else if (st === "done") {
-      btns += btn(e.scores, "Results", false);
+      btns += btn(e.turna && e.scores === "https://turna.id/" + e.turna + "/schedule" ? "https://turna.id/" + e.turna + "/bracket" : e.scores, "Results", false);
     } else {
       if (regOpen) btns += btn(e.register, "Register", true);
       btns += btn(e.scores, "Draws and scores", false) + btn(e.stream, "Watch");

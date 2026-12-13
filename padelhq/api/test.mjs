@@ -2,7 +2,7 @@
    No internet needed: the provider answers below are small hand-made copies of the real formats. */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getLive, getSchedule, getStreams, validate, validateSchedule, validateStreams, scoringRef, pbpiPageData, pbpiSlugFromList, demo, todayJakarta } from "../providers.js";
+import { getLive, getSchedule, getStreams, validate, validateSchedule, validateStreams, scoringRef, sourceUrl, pbpiPageData, pbpiSlugFromList, demo, todayJakarta } from "../providers.js";
 import worker from "./worker.js";
 
 // ---------- hand-made provider answers ----------
@@ -397,6 +397,16 @@ test("Scoring ID: a pasted tournament page link works as well as the plain id", 
   assert.notEqual(validate("pbpi", "1234567"), "");
   assert.equal(validateStreams("pbpi", "46"), "");
   assert.notEqual(validateStreams("alfred", "padel-gp500"), "");
+});
+
+test("Turna: link only, slug or any turna.id page link works as the Scoring ID", () => {
+  assert.equal(scoringRef("turna", "https://turna.id/Viva-Padel-Cup-2026/bracket"), "viva-padel-cup-2026");
+  assert.equal(scoringRef("turna", "turna.id/padeleunyi-vol-02-2026/schedule?x=1"), "padeleunyi-vol-02-2026");
+  assert.equal(scoringRef("turna", "viva-padel-cup-2026"), "viva-padel-cup-2026");
+  assert.equal(scoringRef("turna", "https://evil.example/viva"), "https://evil.example/viva");
+  assert.equal(sourceUrl("turna", "viva-padel-cup-2026"), "https://turna.id/viva-padel-cup-2026/schedule");
+  assert.equal(sourceUrl("turna", "https://evil.example/x"), "https://turna.id/tournaments");
+  assert.notEqual(validate("turna", "viva-padel-cup-2026"), "");   // no score feed is read from Turna
 });
 
 test("PBPI page: tournament number and court streams, without anyone's contact details", () => {

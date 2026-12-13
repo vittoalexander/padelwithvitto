@@ -15,7 +15,7 @@
 
    The sheet's Matches tab (config.js -> matchesCsvUrl) fills in when a platform publishes nothing: an order of play
    typed in by hand, plus YouTube links per court that are added to the platform's matches too. See sheet.js. */
-import { getLive, validate, scoringRef, PROVIDERS, demo } from "./providers.js?v=5";
+import { getLive, validate, scoringRef, PROVIDERS, demo } from "./providers.js?v=6";
 import { parseMatches, sheetLive, sheetSchedule, addStreams, courtStream } from "./sheet.js?v=1";
 
 const cfg = window.PADELHQ_CONFIG || {};
