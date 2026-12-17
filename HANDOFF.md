@@ -98,6 +98,13 @@ Drafts (unlinked, noindex):
 - drafts/guide-06/outline.md "Peak for tournament day": chapters, claims, sources and PadelHQ links. Note: overlaps with Guide 5 habits 02, 03 and 07.
 - Grep of drafts/ for the 17 sets' and Guide 3's player names: none found. No page links to drafts/.
 
+## Log 17 Dec 2026 (guides published)
+- Vitto approved publishing Guides 4-6 and putting them on the landing page. Drafts moved: drafts/guide-04 -> re-test/, drafts/guide-05 -> seven-habits/, Guide 6 built from the outline as peak-day/. drafts/ is gone. noindex removed.
+- Landing page: the "Coming next" box became the Guide 04 card (Guide 3's navy look); Guide 05 and 06 cards added in a new "Field notes" look for qualitative guides (deep teal #0f2e2c, mint #a7dcc9, saffron yellow #f5c542). Lede and footer date updated; layout unchanged (same 2-column card grid).
+- Guide 4 rebuilt with 9 December sets from "Padel Match Charting" (tabs Melero vs Diego Gil S1-2, Mike vs Pol S1-2, Jones/Mario Exodia S1-2, João Pepe X3 R16 S1-2, Patrick/Ariel PPS Master Group R8; 12-15 Dec): now 26 new sets, 1,462 points (664 W, 798 UE, 55%). Set 25 (X3 R16 set 2) has no score and no winner: counts only in point totals. Results: more errors won 7 of 23 error-gap sets; all 7 paid >= 1.4 winners per extra error (new one: +15 W / +6 UE, 2.5); 16 pairs with more W and more UE: 9 below 1.15 lost, 7 at >= 1.4 won; more W & more UE won 7 of 8 (Guide 3: 0 of 8); ties 2, both to more winners (5 of 5 overall); W-E picked 25 of 25; averages new 25 sets winners 15.9 W / 13.6 UE, losers 9.4 / 16.8; December alone 19.1/14.2 vs 12.5/17.2 and fewer errors won 6 of 7 (closer levels). Fit: Guide 3 1.39, new 24 scored 0.90 (0.79-1.00), all 47 1.05 (1.02-1.13).
+- Sheet changes: none this run.
+- Checks: all four pages 0 page errors at 1280 and 390 px, no overflow (home's league fetch is blocked by CORS only on localhost); name grep over the three guides: none.
+
 ## Left
 - Vitto: on the Mac, sync the local source folders so publish.sh does not overwrite the live edits:
     cd ~/padelwithvitto && git pull
@@ -127,5 +134,5 @@ Drafts (unlinked, noindex):
 
 ## Next step
 - Decided 11 Dec: Guide 4 keeps 1.4 as the headline line to clear; chapter 05 now says the 1:1 average is just the scoreboard (a winner and an error are one point each), not a finding. Guide 5 = why, Guide 6 = how: Guide 5 trimmed (habit 07 keeps the ideas, not the timed D-Day routine) and points ahead to Guide 6.
-- Vitto: read the three drafts (live but unlinked at /drafts/guide-04/, /drafts/guide-05/, /drafts/guide-06/outline.md), answer the open decisions (borderline rows, Guide 4's 1.0 vs 1.4 framing, Guide 5/6 overlap), then rewrite and approve.
+- Done 17 Dec: guides published (see log). Old item: read the three drafts (live but unlinked at /drafts/guide-04/, /drafts/guide-05/, /drafts/guide-06/outline.md), answer the open decisions (borderline rows, Guide 4's 1.0 vs 1.4 framing, Guide 5/6 overlap), then rewrite and approve.
 - Vitto runs the four sync lines above when he is back on the Mac.

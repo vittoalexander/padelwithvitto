@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta property="article:modified_time" content="2026-12-17">
+<title>Peak for tournament day</title>
+<meta name="description" content="How to peak for one padel tournament: pick the date, build in blocks, train at match time, sharpen in the last week, and protect the night before and the day itself.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>document.documentElement.classList.add("js")</script>
+<style>
+/* Visual direction: "Field notes" for the qualitative guides. Deep teal ground, mint secondary, saffron yellow as the one accent.
+   Yellow = the key number. Mint = supporting detail. Never white text on yellow. */
+:root{
+  --bg:#0f2e2c; --panel:#173d39; --rule:#2a5751; --muted:#a8c4ba; --soft:#a7dcc9; --text:#ffffff; --coral:#f5c542;
+  --display:"DM Serif Display",Georgia,serif; --body:"DM Sans",system-ui,Arial,sans-serif; --mono:"DM Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--body);font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:var(--coral)}
+:focus-visible{outline:2px solid var(--coral);outline-offset:3px;border-radius:2px}
+h1,h2,h3{font-family:var(--display);font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+p{margin:0 0 16px}
+.mono{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
+em.k{font-style:normal;color:var(--coral)}
+b.w{font-weight:500;color:var(--soft)}
+
+/* top bar */
+.top{position:fixed;inset:0 0 auto 0;z-index:50;height:56px;display:flex;align-items:center;gap:16px;padding:0 clamp(16px,4vw,40px);background:var(--bg);border-bottom:1px solid var(--rule)}
+.back{font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--muted);text-decoration:none;white-space:nowrap}
+.back:hover{color:var(--text)}
+.brand{font-family:var(--display);font-size:20px;color:var(--text);text-decoration:none;white-space:nowrap}
+.brand b{font-weight:400;color:var(--coral)}
+.top nav{display:flex;gap:16px;margin-left:auto}
+.top nav a,.top nav span{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-decoration:none;color:var(--muted);white-space:nowrap}
+.top nav span{opacity:.45}
+.top nav a.on,.top nav a:hover{color:var(--text)}
+.top nav a.on::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--coral);margin-right:6px;vertical-align:1px}
+.counter{font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--muted);white-space:nowrap}
+.ctrl{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;background:none;border:1px solid var(--rule);color:var(--text);padding:7px 12px;min-height:40px;border-radius:6px;cursor:pointer;white-space:nowrap}
+.ctrl:hover{border-color:var(--muted)}
+.progress{position:absolute;left:0;bottom:-1px;height:2px;background:var(--coral);width:0}
+@media (max-width:1180px){.top nav{display:none}.counter{margin-left:auto}}
+@media (max-width:520px){.back span{display:none}.top{gap:10px}.ctrl{padding:7px 9px}}
+@media (max-width:380px){.brand{font-size:17px}.top{padding:0 12px;gap:8px}}
+
+/* hero */
+.hero{padding:132px 0 72px;border-bottom:1px solid var(--rule)}
+.hero h1{font-size:clamp(46px,8.4vw,104px);margin:16px 0 24px;max-width:13ch}
+.hero h1 em{font-style:italic;color:var(--coral)}
+.lede{font-size:20px;color:var(--soft);max-width:46ch;margin-bottom:32px}
+.btn{display:inline-flex;align-items:center;gap:10px;font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;padding:14px 18px;border-radius:6px;background:var(--coral);color:var(--bg);font-weight:500}
+.btn:hover{background:#ffd966}
+.strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:8px;overflow:hidden;margin-top:56px;max-width:720px}
+.strip div{background:var(--bg);padding:18px 16px}
+.strip b{display:block;font-family:var(--display);font-weight:400;font-size:clamp(28px,5vw,40px);line-height:1;margin-bottom:8px}
+.strip span{font-family:var(--mono);font-size:11px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase;line-height:1.4;display:block}
+
+/* chapters */
+.ch{padding:96px 0;border-bottom:1px solid var(--rule)}
+.ch .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,6vw,80px);align-items:start}
+.ch .txt{padding-top:8px}
+.ch h2{font-size:clamp(36px,5.2vw,60px);margin:12px 0 24px}
+.ch .txt p{color:var(--soft);max-width:48ch}
+.ch .txt p strong{color:var(--text);font-weight:500}
+.big{font-family:var(--display);font-size:clamp(64px,10vw,112px);line-height:.95;color:var(--coral);margin:8px 0 4px;font-variant-numeric:tabular-nums}
+.bigcap{font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:24px}
+.note{border-left:2px solid var(--coral);padding:2px 0 2px 16px;margin:24px 0 0;color:var(--text)!important;font-size:16px}
+.note i{font-family:var(--display);font-style:italic;font-size:19px}
+.fig{position:sticky;top:88px;background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:20px}
+.fig-head{display:flex;justify-content:space-between;gap:12px;margin-bottom:14px}
+.fig-head span:last-child{white-space:nowrap}
+.fig svg{display:block;width:100%;height:auto}
+.fig-foot{margin-top:14px;padding-top:12px;border-top:1px solid var(--rule);font-size:13px;line-height:1.5;color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-family:var(--mono);font-size:11px;letter-spacing:.04em;color:var(--soft);margin-top:12px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:-1px}
+.tally{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--rule);border-radius:6px;overflow:hidden;margin-top:14px}
+.tally div{background:var(--panel);padding:12px 4px 4px}
+.tally b{display:block;font-family:var(--display);font-weight:400;font-size:40px;line-height:1;font-variant-numeric:tabular-nums}
+.tally span{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:8px;overflow:hidden;margin:28px 0 0}
+.tiles div{background:var(--bg);padding:16px 12px}
+.tiles b{display:block;white-space:nowrap;font-family:var(--display);font-weight:400;font-size:34px;line-height:1;margin-bottom:8px;color:var(--text)}
+.tiles span{display:block;font-size:13px;line-height:1.4;color:var(--muted)}
+.tiles.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.small{margin-top:20px;font-size:14.5px;color:var(--muted)!important}
+@media (max-width:860px){
+  .ch{padding:72px 0}
+  .ch .wrap{grid-template-columns:1fr}
+}
+/* pinned figure track: the figure holds still while its story plays */
+.track{align-self:stretch}
+@media (max-width:860px){
+  .track::after{content:"";display:block;height:75vh}   /* a spacer, not padding: a sticky box cannot travel into its parent's padding */
+  .track .fig{position:sticky;top:68px}
+  .track .fig svg{max-height:44vh}
+  .track.nopin::after{display:none}
+  .track.nopin .fig{position:static}
+}
+/* gentle reveal for lists */
+.js .rv{opacity:0;transform:translateY(16px);transition:opacity .8s ease,transform .8s ease;transition-delay:calc(var(--i,0)*140ms)}
+.js .rv.in,.js body.still .rv{opacity:1;transform:none}
+.js body.still .rv{transition:none}
+
+/* 05: my sets + flip tool */
+.mine{width:100%;border-collapse:collapse;margin:8px 0 24px;font-size:15px}
+.mine th{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:400;text-align:right;padding:8px 6px;border-bottom:1px solid var(--rule)}
+.mine td{padding:10px 6px;border-bottom:1px solid var(--rule);color:var(--soft);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mine th:first-child,.mine td:first-child{text-align:left;padding-left:0;color:var(--text)}
+.mine td:last-child{color:var(--coral);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.chip{font-family:var(--mono);font-size:11px;letter-spacing:.04em;background:none;border:1px solid var(--rule);color:var(--soft);padding:8px 10px;min-height:36px;border-radius:6px;cursor:pointer}
+.chip:hover{border-color:var(--muted)}
+.chip[aria-pressed="true"]{background:var(--soft);border-color:var(--soft);color:var(--bg);font-weight:500}
+.steps{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.steps[hidden]{display:none}
+.steps>div{display:grid;grid-template-columns:36px 1fr 36px;align-items:center;gap:4px;background:var(--bg);border-radius:6px;padding:8px}
+.steps span{grid-column:1/-1;font-size:10.5px}
+.steps b{font-family:var(--display);font-weight:400;font-size:24px;text-align:center;font-variant-numeric:tabular-nums}
+.steps button{height:36px;border-radius:6px;border:1px solid var(--rule);background:none;color:var(--text);font-size:18px;cursor:pointer}
+.steps button:hover{border-color:var(--muted)}
+.rowlab{display:flex;justify-content:space-between;align-items:baseline;margin:10px 0 6px}
+.rowlab b{font-family:var(--display);font-weight:400;font-size:24px;color:var(--text);letter-spacing:0;font-variant-numeric:tabular-nums}
+.dotsrow{display:flex;flex-wrap:wrap;gap:4px;min-height:14px}
+.dotsrow i{width:13px;height:13px;border-radius:50%;background:var(--coral);border:1.5px solid var(--coral);transition:background .35s ease,border-color .35s ease,transform .35s ease}
+.dotsrow i.off{background:none;border-color:var(--muted);opacity:.7;transform:scale(.8)}
+.dotsrow.them i{background:var(--muted);border-color:var(--muted)}
+.slide{display:block;margin:18px 0 0}
+.slide b{color:var(--text);font-weight:500}
+.tool input[type=range]{width:100%;margin:10px 0 2px;height:32px;accent-color:var(--coral);cursor:pointer}
+.need{font-size:13px;color:var(--muted)}
+.verdict{margin-top:14px;border-radius:8px;padding:14px 16px;border:1px solid var(--rule);background:var(--bg);transition:border-color .35s ease}
+.verdict b{display:block;font-family:var(--display);font-weight:400;font-size:26px;line-height:1.1;margin-bottom:6px}
+.verdict span{font-size:14px;line-height:1.5;color:var(--soft);display:block}
+.verdict.lost{border-color:var(--coral)}.verdict.lost b{color:var(--coral)}
+.verdict.won{border-color:var(--soft)}.verdict.won b{color:var(--soft)}
+
+/* 06: method */
+.how{list-style:none;counter-reset:how;margin:0 0 20px;padding:0}
+.how li{counter-increment:how;position:relative;padding:0 0 16px 44px;color:var(--soft);max-width:46ch}
+.how li::before{content:counter(how);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;border:1px solid var(--rule);display:grid;place-items:center;font-family:var(--mono);font-size:12px;color:var(--soft)}
+.how li strong{display:block;color:var(--text);font-weight:500}
+.cap{min-height:66px;margin-top:10px}
+.cap p{margin:4px 0 0;font-size:15px;line-height:1.4;color:var(--text)}
+
+.dl{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 0}
+.btn.ghost{background:none;border:1px solid var(--rule);color:var(--text)}
+.btn.ghost:hover{background:none;border-color:var(--muted)}
+/* the case against */
+.against{padding:96px 0 24px}
+.against h2{font-size:clamp(34px,5vw,56px);margin:12px 0 16px}
+.against .lead{color:var(--soft);max-width:60ch;margin-bottom:32px}
+.obj{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.obj article{border:1px solid var(--rule);border-radius:10px;padding:22px 20px 20px;display:flex;flex-direction:column}
+.obj h3{font-size:25px;line-height:1.1;margin:10px 0 12px;font-style:italic}
+.obj p{color:var(--soft);font-size:15.5px;margin:0 0 14px}
+.obj .reply{margin:auto 0 0;padding-top:14px;border-top:1px solid var(--rule);color:var(--text)}
+.obj .reply b{color:var(--coral);font-weight:600}
+@media (max-width:860px){.obj{grid-template-columns:1fr}}
+/* recap + next match */
+.recap{padding:96px 0 40px}
+.recap h2,.cta h2{font-size:clamp(34px,5vw,56px);margin:12px 0 32px}
+.lines{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}
+.lines a{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px 24px;align-items:baseline;padding:18px 0;border-bottom:1px solid var(--rule);text-decoration:none;color:var(--soft)}
+.lines a:hover strong{color:var(--coral)}
+.lines b{font-family:var(--display);font-weight:400;font-size:38px;line-height:1;color:var(--coral);font-variant-numeric:tabular-nums;white-space:nowrap}
+.lines strong{color:var(--text);font-weight:500;transition:color .2s}
+.lines span{font-size:16.5px}
+@media (max-width:640px){.lines a{grid-template-columns:1fr;gap:6px}.lines b{font-size:32px}}
+.cta{padding:72px 0 96px;border-bottom:1px solid var(--rule)}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.three article{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:24px 22px 26px}
+.three .num{display:block;font-family:var(--display);font-size:56px;line-height:1;color:var(--coral);margin-bottom:14px}
+.three h3{font-size:26px;line-height:1.1;margin-bottom:10px}
+.three p{margin:0;color:var(--soft);font-size:16px}
+@media (max-width:860px){.three{grid-template-columns:1fr}}
+.cta .small{max-width:60ch}
+.cta .go{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:32px}
+.cta .go a.plain{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;text-decoration:none}
+
+
+/* disclosure */
+.disc{padding:80px 0}
+.disc h2{font-size:clamp(30px,4.4vw,44px);margin:12px 0 12px}
+.disc>.wrap>p{color:var(--soft);max-width:60ch;margin-bottom:28px}
+.disc dl{margin:0;border-top:1px solid var(--rule)}
+.disc dl div{display:grid;grid-template-columns:200px minmax(0,1fr);gap:8px 24px;padding:16px 0;border-bottom:1px solid var(--rule)}
+.disc dt{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding-top:4px}
+.disc dd{margin:0;color:var(--soft);font-size:15.5px;max-width:68ch}
+.disc dd strong{color:var(--text);font-weight:500}
+@media (max-width:640px){.disc dl div{grid-template-columns:1fr}}
+footer{border-top:1px solid var(--rule);padding:24px 0 48px}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
+footer a{text-decoration:none}
+
+/* svg text */
+svg text{font-family:var(--mono);font-size:11px;fill:var(--muted)}
+svg .lbl{fill:var(--soft)}
+/* Guide 05/06 additions */
+.draft{display:inline-block;font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--bg);background:var(--soft);border-radius:4px;padding:4px 8px;margin-left:10px;vertical-align:1px}
+.cheat{list-style:none;margin:0;padding:0}
+.cheat li{display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--rule);color:var(--soft);font-size:15px;line-height:1.45}
+.cheat li:last-child{border-bottom:0}
+.cheat li>b{font-family:var(--mono);font-size:12px;font-weight:400;letter-spacing:.04em;color:var(--coral);padding-top:3px}
+.cheat strong{color:var(--text);font-weight:500}
+.cheat .sub{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+.big.word{font-size:clamp(56px,8vw,96px)}
+.mine.wrapcells td{white-space:normal;text-align:left}
+.mine.wrapcells th{text-align:left}
+.cheat a{color:inherit;text-decoration:underline;text-decoration-color:var(--coral);text-underline-offset:3px}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <a class="back" href="../" aria-label="Back to padelwithvitto">← <span>padelwithvitto</span></a>
+  <a class="brand" href="#top">Peak <b>day</b></a>
+  <nav aria-label="Chapters">
+    <a href="#idea">00 Idea</a><a href="#date">01 Date</a><a href="#blocks">02 Blocks</a><a href="#clock">03 Clock</a><a href="#week">04 Week</a><a href="#night">05 Night</a><a href="#morning">06 Morning</a><a href="#rounds">07 Rounds</a><a href="#turn">08 Your turn</a>
+  </nav>
+  <span class="counter" id="counter">00 / 08</span>
+  <div class="progress" id="progress"></div>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="wrap">
+    <p class="mono">Guide 06 · The how</p>
+    <h1>Peak for <em>tournament</em> day.</h1>
+    <p class="lede">Most players train to get fitter. Few plan for one date. This guide starts from a tournament on the calendar and works back to the night before and the first ball. Guide 5 was the why. This is the how.</p>
+    <a class="btn" href="#idea">Start with the idea →</a>
+    <div class="strip">
+      <div><b>3–4</b><span>key events a season, no more</span></div>
+      <div><b>1</b><span>lighter week before each one</span></div>
+      <div><b>10 pm</b><span>lights off the night before</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 00 -->
+<section class="ch" id="idea" data-ch="0">
+  <div class="wrap">
+    <div class="txt">
+      <p class="mono">00 · The idea</p>
+      <h2>Peaking means being your best combined self on one date.</h2>
+      <p>Not the strongest version of you. Not the fittest, the most mobile or the most technical on its own. <strong>The best mix of all of them, on the day it counts.</strong></p>
+      <p>That is the end goal in my training notes, and every chapter below serves it.</p>
+      <div class="big word">1 date</div>
+      <div class="bigcap">everything in the plan counts back from it</div>
+      <p>The plan runs in four steps: pick the date, build in blocks, sharpen in the last week, then protect the night before and the day itself.</p>
+      <p class="note"><i>Think of the picture on a Lego box.</i><br>A pile of perfect single bricks is not the set. The set is how they fit together, and you build it to match one picture.</p>
+    </div>
+    <div class="track nopin">
+    <div class="fig">
+      <div class="fig-head mono"><span>Counting back from one date</span><span>The plan</span></div>
+      <svg id="countdown" viewBox="0 0 320 250" role="img" aria-label="A timeline counting back from tournament day: strength block, power block, sharpen block, light week, night before, tournament day."></svg>
+      <div class="fig-foot">The order, not the exact length. Block length depends on how many weeks you have.</div>
+    </div>
+    </div>
+  </div>
+</section>
+
+<!-- 01 -->
+<section class="ch" id="date" data-ch="1">
+  <div class="wrap">
+    <div class="txt">
+      <p class="mono">01 · Pick the date first</p>
+      <h2>You cannot peak every weekend.</h2>
+      <p>Peaking costs something: a lighter week, fewer social games, early nights. You can pay that three or four times a season, not every Saturday.</p>
+      <div class="big">3–4</div>
+      <div class="bigcap">key events a season</div>
+      <p>How I choose, in this order:</p>
+      <ol class="how">
+        <li><strong>National ranking points.</strong>PBPI-tiered events first.</li>
+        <li><strong>Close to home.</strong>Less travel means more energy for the matches.</li>
+        <li><strong>Prize money.</strong>Usually a sign of a strong draw.</li>
+        <li><strong>Strong fields.</strong>You peak to be tested, not to win easy.</li>
+        <li><strong>Partner rules.</strong>Some events ask foreign players to pair with a local.</li>
+      </ol>
+      <p class="note"><i>Think of choosing which weddings to go to in December.</i><br>You cannot dress up and stay late for every one. Pick the ones that matter, and rest before them.</p>
+    </div>
+    <div class="track nopin">
+    <div class="fig">
+      <div class="fig-head mono"><span>Open-level events on PadelHQ</span><span>Early 2027</span></div>
+      <ol class="cheat">
+        <li><b>TBC</b><span><strong><a href="../padelhq/#sirkuit-indonesia-open-2027">Sirkuit Indonesia Open 2027</a></strong><span class="sub">PBPI Tier 1, Open men's and women's draws. Dates not out yet.</span></span></li>
+        <li><b>Jan</b><span><strong><a href="../padelhq/#grand-premier-tournament">Grand Premier</a></strong><span class="sub">21–24 Jan, Surabaya. Men's and Women's Open. Organiser says national points.</span></span></li>
+        <li><b>Jan</b><span><strong><a href="../padelhq/#pantheon-padel-series">Pantheon Padel Series</a></strong><span class="sub">23–24 Jan, Bandung. Top stage Silver to Lower Gold.</span></span></li>
+        <li><b>Apr</b><span><strong><a href="../padelhq/#level-cup-2027">Level Cup 2027</a></strong><span class="sub">2–4 Apr, Surabaya. Open Men.</span></span></li>
+      </ol>
+      <div class="fig-foot">From <a href="../padelhq/">PadelHQ</a> on 17 December 2026. The calendar changes; check it before you plan.</div>
+    </div>
+    </div>
+  </div>
+</section>
+
+<!-- 02 -->
+<section class="ch" id="blocks" data-ch="2">
+  <div class="wrap">
+    <div class="txt">
+      <p class="mono">02 · Build in blocks</p>
+      <h2>Train one thing at a time, in the right order.</h2>
+      <p>Planning training in blocks has a name: <strong>periodization</strong>. You split the weeks before an event into stretches, and each stretch has one main job.</p>
+      <p>The order in my notes: build strength, turn it into power, then sharpen. A lighter week sits right before each key tournament.</p>
+      <div class="big word">Force × speed</div>
+      <div class="bigcap">power: heavy work builds the engine, fast work brings it to match speed</div>
+      <p>Strength without speed is slow on court. Speed without strength runs out. You need both, and the order matters: build first, then sharpen.</p>
+      <p class="note"><i>Think of cooking rendang.</i><br>Low and slow for hours first, then the heat at the end. Do it the other way round and it burns.</p>
+    </div>
+    <div class="track nopin">
+    <div class="fig">
+      <div class="fig-head mono"><span>Three blocks and a light week</span><span>In order</span></div>
+      <ol class="cheat">
+        <li><b>1</b><span><strong>Strength</strong><span class="sub">Heavy and controlled. Build the engine.</span></span></li>
+        <li><b>2</b><span><strong>Power</strong><span class="sub">Lighter and fast. Teach the engine to move quickly.</span></span></li>
+        <li><b>3</b><span><strong>Sharpen</strong><span class="sub">Match-like drills and high-level games. Less gym, more court.</span></span></li>
+        <li><b>4</b><span><strong>Light week</strong><span class="sub">Keep the speed, drop the volume. Arrive fresh.</span></span></li>
+      </ol>
+      <div class="fig-foot">The general order from my training notes. How long each block lasts depends on you and the calendar.</div>
+    </div>
+    </div>
+  </div>
+</section>
+
+<!-- 03 -->
+<section class="ch" id="clock" data-ch="3">
+  <div class="wrap">
+    <div class="txt">
+      <p class="mono">03 · Train at match time</p>
+      <h2>Practise in the hours you will play.</h2>
+      <p>Most tournament matches I play run around midday and the early afternoon. If every session is at 7 in the morning or 9 at night, the body meets match-time heat for the first time on match day.</p>
+      <div class="big word">1–3 pm</div>
+      <div class="bigcap">the window my training notes aim for</div>
+      <p>You do not need every session there. One or two a week in that window, especially in the sharpen block, is enough to get used to the heat, the light and the hunger.</p>
+      <p class="note"><i>Think of a golfer who only practises at dawn.</i><br>Cool air, soft greens, no wind. Then the tee time is 1 pm in July. Same swing, different game.</p>
+      <p class="small">The 1–3 pm window fits the events I play. Check your own event's order of play on <a href="../padelhq/">PadelHQ</a> and match that instead.</p>
+    </div>
+    <div class="track nopin">
+    <div class="fig">
+      <div class="fig-head mono"><span>When you train vs when you play</span><span>Illustration</span></div>
+      <svg id="clockfig" viewBox="0 0 320 170" role="img" aria-label="A day from 6 am to 10 pm. Usual sessions at 7 am and 9 pm, far from the match window between 1 and 3 pm."></svg>
+      <div class="fig-foot">The shaded band is the match window. Move one or two sessions a week into it.</div>
+    </div>
+    </div>
+  </div>
+</section>
+
+<!-- 04 -->
+<section class="ch" id="week" data-ch="4">
+  <div class="wrap">
+    <div class="txt">
+      <p class="mono">04 · The last week</p>
+      <h2>Sharpen, don't build.</h2>
+      <p>The week before a tournament is too late to get fitter. Anything you build now, you will still be tired from on the weekend. The job is to stay sharp and arrive fresh.</p>
+      <p>Hard days hard, easy days easy. No medium days. And the day before stays light.</p>
+      <div class="big">2 + 1</div>
+      <div class="bigcap">two focused sessions and one high-level game, instead of six or seven medium ones</div>
+      <p>Each session gets one theme. Take it from your last count: if you gave away most points on the backhand, that is the theme.</p>
+      <p class="note"><i>Think of Jakarta traffic.</i><br>For the important meeting you leave early and keep the morning clear. You do not schedule three coffees on the way.</p>
+    </div>
+    <div class="track nopin">
+    <div class="fig">
+      <div class="fig-head mono"><span>The last week</span><span>Saturday event</span></div>
+      <ol class="cheat">
+        <li><b>Mon</b><span><strong>Focused session</strong><span class="sub">One theme, at match time if you can.</span></span></li>
+        <li><b>Tue</b><span><strong>Easy</strong><span class="sub">Mobility, a walk, nothing that leaves you sore.</span></span></li>
+        <li><b>Wed</b><span><strong>High-level game</strong><span class="sub">Against players at or above your level, played like a match.</span></span></li>
+        <li><b>Thu</b><span><strong>Focused session, shorter</strong><span class="sub">Sharp and quick. Stop while it still feels good.</span></span></li>
+        <li><b>Fri</b><span><strong>Light</strong><span class="sub">A few balls to feel the racket, or nothing.</span></span></li>
+      </ol>
+      <div class="fig-foot">An example week built from my principles, not a prescription.</div>
+    </div>
+    </div>
+  </div>
+</section>
+
+<!-- 05 -->
+<section class="ch" id="night" data-ch="5">
+  <div class="wrap">
+    <div class="txt">
+      <p class="mono">05 · The night before</p>
+      <h2>The cheapest gain of the whole plan.</h2>
+      <p>Weeks of blocks can be undone by one bad night. And a good night costs nothing but a little discipline.</p>
+      <div class="big">10 pm</div>
+      <div class="bigcap">lights off</div>
+      <p>My routine has three lines: no caffeine after 2 pm, phone away at 9:30 pm, lights off at 10 pm. Pack the bag before dinner so there is nothing to think about in the morning.</p>
+      <p class="note"><i>Think of soaking rice before you cook it.</i><br>Five minutes the night before, and the morning is easy.</p>
+      <p class="small">This is my own routine, not medical advice.</p>
+    </div>
+    <div class="track nopin">
+    <div class="fig">
+      <div class="fig-head mono"><span>The night before</span><span>From my cheat sheet</span></div>
+      <ol class="cheat">
+        <li><b>2 pm</b><span><strong>Last coffee</strong><span class="sub">No caffeine after this.</span></span></li>
+        <li><b>Dinner</b><span><strong>Bag packed</strong><span class="sub">Rackets, grips, shoes, water, food for the gaps.</span></span></li>
+        <li><b>9:30</b><span><strong>Phone away</strong><span class="sub">Read the cheat sheet once instead.</span></span></li>
+        <li><b>10 pm</b><span><strong>Lights off</strong><span class="sub">Even if you are not sleepy yet.</span></span></li>
+      </ol>
+      <div class="fig-foot">Times from the tournament-day routine on my cheat sheet. The packing line is mine too.</div>
+    </div>
+    </div>
+  </div>
+</section>
+
+<!-- 06 -->
+<section class="ch" id="morning" data-ch="6">
+  <div class="wrap">
+    <div class="txt">
+      <p class="mono">06 · Tournament morning</p>
+      <h2>Set the morning by the time of match 1.</h2>
+      <p>An early match and a late match need different mornings. For a morning match, wake 2 to 3 hours before it and eat breakfast early. For an afternoon match, sleep in a little and keep the morning calm.</p>
+      <div class="big">3 min</div>
+      <div class="bigcap">to read 30 fundamentals, twice: at breakfast and before match 1</div>
+      <p>On court you only think about one or two of them at a time. The reading is so the other 28 are there without thinking.</p>
+      <p>Before match 1, agree three things with your partner: where you serve, where you return, and who takes the middle lob. Decide them while you are calm, not at 5–5.</p>
+      <p class="note"><i>Think of a pilot's checklist.</i><br>The pilot has flown a thousand times and still reads it before take-off. Not because they forgot. Because the one day they skip it is the day it matters.</p>
+    </div>
+    <div class="track nopin">
+    <div class="fig">
+      <div class="fig-head mono"><span>Two kinds of morning</span><span>By match time</span></div>
+      <table class="mine wrapcells">
+        <thead><tr><th></th><th>Morning match</th><th>Afternoon match</th></tr></thead>
+        <tbody>
+          <tr><td>Wake</td><td>2–3 hours before match 1</td><td>A little later than usual</td></tr>
+          <tr><td>Eat</td><td>Breakfast early</td><td>Normal breakfast, light lunch</td></tr>
+          <tr><td>Read</td><td>Cheat sheet at breakfast</td><td>Cheat sheet at breakfast</td></tr>
+          <tr><td>Before match 1</td><td colspan="2">Read it again. Agree serve, return, middle lob.</td></tr>
+        </tbody>
+      </table>
+      <div class="fig-foot">From the tournament-day routine and fundamentals on my cheat sheet.</div>
+    </div>
+    </div>
+  </div>
+</section>
+
+<!-- 07 -->
+<section class="ch" id="rounds" data-ch="7">
+  <div class="wrap">
+    <div class="txt">
+      <p class="mono">07 · Between rounds</p>
+      <h2>Win the early rounds with fuel left.</h2>
+      <p>I learned this one at a Padel Pro Series event. We played an all-out semi-final, won it, and I had nothing left for the final. We finished 2nd in Gold.</p>
+      <div class="big">2nd</div>
+      <div class="bigcap">in Gold, after an all-out semi-final</div>
+      <p>In the gym I stop most sets 1 to 3 reps before failure. Tournament days work the same way: <strong>75% intensity, 95% quality</strong> in the early rounds. Not half speed, just no wasted effort.</p>
+      <p>Use the gaps. If there are 2 hours or more between matches, lie down for 20 minutes with your eyes closed, even if you don't sleep. Eat a little, drink often.</p>
+      <p>And between points: strings, one breath, next ball.</p>
+      <p class="note"><i>Think of the drive to Bandung.</i><br>You fill the tank before the toll road, not when the warning light comes on halfway up the hill.</p>
+    </div>
+    <div class="track nopin">
+    <div class="fig">
+      <div class="fig-head mono"><span>Fuel left before each match</span><span>Illustration</span></div>
+      <svg id="fuel" viewBox="0 0 320 250" role="img" aria-label="Two rows of four fuel gauges, one per match: group, quarter-final, semi-final, final. All-out: the tank is nearly empty by the final. Paced: almost half a tank is left."></svg>
+      <div class="fig-foot">An illustration of the idea, not a measurement.</div>
+    </div>
+    </div>
+  </div>
+</section>
+
+<section class="recap" id="recap">
+  <div class="wrap">
+    <p class="mono">In short</p>
+    <h2>The whole plan in seven lines.</h2>
+    <ol class="lines">
+      <li class="rv" style="--i:0"><a href="#date"><b>3–4</b><span><strong>Pick the date.</strong> Three or four key events a season, chosen by points, distance, prize and field.</span></a></li>
+      <li class="rv" style="--i:1"><a href="#blocks"><b>3 + 1</b><span><strong>Build in blocks.</strong> Strength, power, sharpen, then a light week.</span></a></li>
+      <li class="rv" style="--i:2"><a href="#clock"><b>1–3 pm</b><span><strong>Train at match time.</strong> One or two sessions a week in the hours you will play.</span></a></li>
+      <li class="rv" style="--i:3"><a href="#week"><b>2 + 1</b><span><strong>Sharpen, don't build.</strong> Two focused sessions and one high-level game in the last week.</span></a></li>
+      <li class="rv" style="--i:4"><a href="#night"><b>10 pm</b><span><strong>Protect the night.</strong> Coffee off at 2, phone away at 9:30, lights off at 10.</span></a></li>
+      <li class="rv" style="--i:5"><a href="#morning"><b>3 min</b><span><strong>Read the sheet twice.</strong> Set the morning by match time and agree the three things.</span></a></li>
+      <li class="rv" style="--i:6"><a href="#rounds"><b>2nd</b><span><strong>Keep fuel for the final.</strong> 75% intensity, 95% quality, and rest in the gaps.</span></a></li>
+    </ol>
+  </div>
+</section>
+
+<!-- 08 -->
+<section class="ch" id="turn" data-ch="8">
+  <div class="wrap">
+    <div class="txt">
+      <p class="mono">08 · Your turn</p>
+      <h2>Plan back from your next event.</h2>
+      <ol class="how">
+        <li><strong>Pick the event.</strong>Open <a href="../padelhq/">PadelHQ</a> and choose one that is worth peaking for.</li>
+        <li><strong>Count back the weeks.</strong>Mark the light week first, then the sharpen block, then what is left for strength and power.</li>
+        <li><strong>Move one session.</strong>Put one session a week in your match window.</li>
+        <li><strong>Set the night.</strong>Put 2 pm, 9:30 pm and 10 pm alarms in your phone for the night before.</li>
+        <li><strong>Count afterwards.</strong>Chart one set the <a href="../people-lose-it/">Guide 3</a> way. The shot that gave away the most points is the next block's theme.</li>
+      </ol>
+      <p class="note"><i>This is my plan, and it is not always right.</i><br>Take what works, change the rest. If you find a better way to peak, <a href="https://instagram.com/padelwithvitto" rel="noopener">tell me</a>.</p>
+    </div>
+    <div class="track nopin">
+    <div class="fig">
+      <div class="fig-head mono"><span>Countdown card</span><span>Fill it in</span></div>
+      <ol class="cheat">
+        <li><b>Event</b><span><strong>Name and date</strong><span class="sub">Picked on PadelHQ.</span></span></li>
+        <li><b>Blocks</b><span><strong>Strength · power · sharpen</strong><span class="sub">Weeks for each, counted back from the light week.</span></span></li>
+        <li><b>Week −1</b><span><strong>Light week</strong><span class="sub">2 focused sessions + 1 high-level game.</span></span></li>
+        <li><b>Night</b><span><strong>2 pm · 9:30 · 10 pm</strong><span class="sub">Coffee, phone, lights.</span></span></li>
+        <li><b>Day</b><span><strong>Sheet twice · agree three things</strong><span class="sub">75% intensity, 95% quality. Rest in the gaps.</span></span></li>
+      </ol>
+      <div class="fig-foot">Everything on this card comes from the chapters above.</div>
+    </div>
+    </div>
+  </div>
+</section>
+
+<section class="against" id="against">
+  <div class="wrap">
+    <p class="mono">Devil's advocate</p>
+    <h2>The case against this guide.</h2>
+    <p class="lead">A plan is only as good as the person following it. Here are the three strongest objections I know of, and how much of each I accept.</p>
+    <div class="obj">
+      <article>
+        <span class="mono">Objection 1</span>
+        <h3>"Amateurs don't need to peak."</h3>
+        <p>Most players have a job. One or two key events a year may be all that fits, and blocks of strength and power sound like a full-time athlete's plan.</p>
+        <p class="reply"><b>Partly true.</b> Skip the blocks if you have to. The last week, the night before and the between-rounds parts cost almost nothing and still apply.</p>
+      </article>
+      <article>
+        <span class="mono">Objection 2</span>
+        <h3>"Peaking needs a coach and testing."</h3>
+        <p>Without measuring strength, speed or fatigue, you cannot tell whether a block worked or just felt like it did.</p>
+        <p class="reply"><b>True.</b> This guide gives an order, not a prescription. With a coach and tests you can set the doses. Without them, the order is still better than none.</p>
+      </article>
+      <article>
+        <span class="mono">Objection 3</span>
+        <h3>"It is one player's plan."</h3>
+        <p>The routine, the times and the tournament story come from one player, with one body and one schedule.</p>
+        <p class="reply"><b>True.</b> Nothing here is a study. Treat it as one player's system to test and keep what holds up for you.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="disc" id="data">
+  <div class="wrap">
+    <p class="mono">Disclosure</p>
+    <h2>About the material.</h2>
+    <p>If I give you a plan, you should be able to see where each part comes from. Here is everything.</p>
+    <dl>
+      <div><dt>The cheat sheet</dt><dd>My own tournament cheat sheet: 30 fundamentals and a four-line tournament-day routine (night before, morning matches, afternoon matches, long gaps). Lines are used with small edits.</dd></div>
+      <div><dt>Training principles</dt><dd>My own notes on how I plan training: the end goal of arriving as the best combined version, periodization and its general order, force and speed, train at match time, dose over volume, rest before key days, and reps in reserve. Only the principles are used, not my personal timetable.</dd></div>
+      <div><dt>The events</dt><dd>From <a href="../padelhq/">PadelHQ</a>, my own calendar of open-level events in Indonesia, as it stood on 17 December 2026.</dd></div>
+      <div><dt>The tournament story</dt><dd>My own result at a Padel Pro Series event: an all-out semi-final, then 2nd place in the Gold category.</dd></div>
+      <div><dt>Illustrations</dt><dd>The countdown, the clock and the fuel gauges show ideas, not measurements.</dd></div>
+      <div><dt>Not advice</dt><dd>Sleep, caffeine, food and gym lines describe my own routine. They are not medical or training prescriptions. Check with a coach or a professional before you change yours.</dd></div>
+      <div><dt>Dates</dt><dd>Written 17 December 2026. Last updated <time datetime="2026-12-17">17 Dec 2026</time>.</dd></div>
+    </dl>
+  </div>
+</section>
+
+</main>
+
+<footer class="mono"><div class="wrap"><span>Guide 06 · Peak for tournament day · Last updated <time datetime="2026-12-17">17 Dec 2026</time></span><span>Made by Vitto · coach · <a href="https://instagram.com/padelwithvitto" rel="noopener">@padelwithvitto</a></span></div></footer>
+
+<script>
+(()=>{
+const NS='http://www.w3.org/2000/svg';
+const el=(p,t,a={},txt)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;p.appendChild(e);return e};
+const C={soft:'#a7dcc9',coral:'#f5c542',rule:'#2a5751',muted:'#a8c4ba',dim:'#1f4a45'};
+const $=id=>document.getElementById(id);
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+
+/* 07: fuel left before each match. Illustration only. */
+{const s=$('fuel'),M=['Group','Quarter','Semi','Final'],R=[['ALL-OUT',[100,72,48,8],C.coral],['PACED',[100,84,68,44],C.soft]];
+  R.forEach(([lab,v,col],r)=>{const y0=20+r*118;el(s,'text',{x:0,y:y0,class:'lbl'},lab);
+    v.forEach((f,i)=>{const x=10+i*78,h=60,bw=46;
+      el(s,'rect',{x,y:y0+10,width:bw,height:h,rx:5,fill:'none',stroke:C.rule,'stroke-width':1.5});
+      el(s,'rect',{x:x+3,y:y0+13+(h-6)*(1-f/100),width:bw-6,height:(h-6)*f/100,rx:3,fill:col,opacity:f<15?.55:1});
+      el(s,'text',{x:x+bw/2,y:y0+h+26,'text-anchor':'middle'},M[i]);
+      if(i<3)el(s,'text',{x:x+bw+16,y:y0+44,'text-anchor':'middle'},'→');
+    });
+  });
+}
+
+
+/* 00: countdown from one date */
+{const s=$('countdown'),B=[['Strength',C.dim],['Power',C.dim],['Sharpen',C.dim],['Light week',C.soft],['Night before',C.soft],['Tournament',C.coral]];
+  let x=10;const Wd=[82,66,56,40,24,28];
+  B.forEach(([lab,col],i)=>{const y=26+i*36,w=Wd[i];
+    el(s,'rect',{x,y,width:w,height:20,rx:4,fill:col,stroke:i<3?C.soft:'none','stroke-width':1});
+    el(s,'text',{x:i>3?x+w:x,y:y-6,'text-anchor':i>3?'end':'start',class:i>2?'lbl':''},lab);x+=w;});
+  el(s,'line',{x1:10,x2:306,y1:238,y2:238,stroke:C.rule});el(s,'text',{x:306,y:232,'text-anchor':'end'},'time →');
+}
+/* 03: the training clock */
+{const s=$('clockfig'),x0=26,x1=294,X=h=>x0+(x1-x0)*(h-6)/16;
+  el(s,'rect',{x:X(13),y:30,width:X(15)-X(13),height:86,fill:C.coral,opacity:.22});
+  el(s,'text',{x:(X(13)+X(15))/2,y:24,'text-anchor':'middle',class:'lbl'},'MATCH WINDOW');
+  el(s,'line',{x1:x0,x2:x1,y1:116,y2:116,stroke:C.rule});
+  [6,9,12,15,18,21].forEach(h=>{el(s,'line',{x1:X(h),x2:X(h),y1:116,y2:122,stroke:C.muted});el(s,'text',{x:X(h),y:138,'text-anchor':'middle'},(h>12?h-12:h)+(h>=12?' pm':' am'))});
+  [[7,'usual'],[21,'usual']].forEach(([h,t])=>{el(s,'circle',{cx:X(h),cy:80,r:9,fill:C.soft});el(s,'text',{x:X(h),y:60,'text-anchor':'middle'},t)});
+  el(s,'circle',{cx:X(14),cy:80,r:9,fill:C.coral});el(s,'text',{x:X(14),y:104,'text-anchor':'middle',class:'lbl'},'move one here');
+}
+/* top bar: chapter counter, active link, reading progress */
+const chs=[...document.querySelectorAll('.ch')],links=[...document.querySelectorAll('.top nav a')];
+function chrome(){const vh=innerHeight;let cur=0;chs.forEach((c,i)=>{if(c.getBoundingClientRect().top<vh*.5)cur=i});
+  const started=chs[0].getBoundingClientRect().top<vh*.5;$('counter').textContent=String(cur).padStart(2,'0')+' / 08';
+  links.forEach((a,i)=>a.classList.toggle('on',started&&i===cur));
+  const max=document.documentElement.scrollHeight-vh;$('progress').style.width=(max>0?clamp(scrollY/max)*100:0)+'%'}
+addEventListener('scroll',chrome,{passive:true});addEventListener('resize',chrome);chrome();
+
+/* lists reveal one line at a time */
+const rv=[...document.querySelectorAll('.rv')];
+if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{rootMargin:'0px 0px -12% 0px'});rv.forEach(e=>io.observe(e))}
+else rv.forEach(e=>e.classList.add('in'));
+})();
+</script>
+</body>
+</html>
