@@ -1,0 +1,55 @@
+# Decisions and assumptions
+
+Where the brief left something open, I made the simplest sensible choice and wrote it down here.
+
+## Scoring
+
+1. **Race to N** = the first team to win N games wins the match. No tiebreak and no need to win by two (8-7 ends a race to 8). It counts as one set.
+2. **Tiebreak at 6-6** in full sets: first to 7 points, win by two. **Super tiebreak** (third set of "best of 3 + super TB"): first to 10, win by two. Both count as one game for the server rotation.
+3. **Deuce rules** as "the deciding point comes at deuce number N": advantage = never, star point = 3rd deuce, silver point = 2nd deuce, golden point = 1st deuce.
+4. **Pressure points** (`is_pressure`): every point played at deuce, which includes golden, silver and star deciding points. Tiebreak points are not flagged.
+5. **Score text** uses an en dash ("6–4") so Google Sheets does not turn "6-4" into a date. A lost tiebreak shows its points in brackets: "7–6(5)". A super tiebreak shows as "[10–5]".
+6. The score is never stored as running state. It is replayed from the point list every time, so undo, redo, deleting a point and fixing a point can never leave the score out of step. Changing the format or deuce rule mid-match re-scores all points with the new rule (treated as a correction).
+7. Once the match is won, extra taps are refused with a message. Undo or the settings can reopen it.
+
+## Serving
+
+8. Server 1 can be any player; server 2 is picked from the other team. Server 3 = partner of server 1, server 4 = partner of server 2, then the order repeats, across sets too.
+9. **Tiebreaks**: the player whose turn it is serves the first point, then each player serves two points in rotation order. After a tiebreak the rotation simply continues (a tiebreak counts as one game).
+10. **Changing the server mid-match** (tap a server chip or use settings) applies from the start of the current game and keeps the team alternation. "Re-pick servers 1 and 2" restarts the rotation from game 1 and clears later changes.
+11. Servers can be skipped at setup ("Skip, pick later"); points are still tagged, with no server stored until servers are picked.
+
+## Tagging screen
+
+12. **The tap or hold logs the point immediately.** Shot, first bounce, miss direction and court spot are optional follow-ups in the side panel and never block the next point: tapping the next player just starts the next point. This is what makes "one tap per point" possible.
+13. **Hold** = 0.45 seconds. A finger that moves more than 16 px cancels (so scrolling never tags). On a laptop a right-click is also an error, and keys 1-4 tag a winner for boxes 1-4, Shift+1-4 an error, Ctrl/Cmd+Z undo (with confirm), Ctrl/Cmd+Shift+Z redo.
+14. **Winner first-bounce quadrant**: the opponent's half split into four (net side left/right, back left/right). Like the court diagram, every tap asks to confirm.
+15. **Court diagram** for misses, per half: back glass 1-5, side glass 1-2 on both sides (1 is next to the back wall), fence on both sides, net left/right, out of court. That is 14 spots per half, 28 in all. Left and right are as seen on the screen.
+16. Redo is cleared as soon as a new point is tagged (standard undo/redo behaviour). Undo always asks to confirm; redo does not.
+17. A coach can tag only matches they created (the tagger); an admin can tag any match. Other staff see the tagging screen as view-only.
+18. The match clock starts when servers are picked (or the first tag). The set clock starts at the last point of the previous set.
+
+## Data and security
+
+19. **Role** lives in `profiles.role` and new sign-ups are always `player` (the sign-up trigger only trusts `app_metadata`, which users cannot set). Only an admin can change a role; a database trigger enforces it. An admin cannot change their own role in the app, so there is always one admin.
+20. **A player** reads only: their own player row, their own points, the matches they played in, and the team names of those matches. They do not see partners' or opponents' points. Match pages say so.
+21. Coaches see all profiles (for tagger names); players see only their own.
+22. Anonymous visitors get no access at all (grants revoked from `anon`).
+23. Points use the client UUID as primary key, so sync upserts are idempotent. Derived columns (seq, set, game, server, scores, pressure) are recomputed on the device before saving.
+24. Deleting a match deletes its points (on delete cascade). An undo or delete on one device reaches other devices on their next sync: when a match row changes, the device re-checks which of its points still exist.
+25. The seed has no auth users or passwords. Test accounts are created separately and never committed.
+26. Signing in as a different user on the same iPad, signing out, or the first sign-in on a device clears the local copy (shared iPad privacy).
+
+## Stats
+
+27. **Plus-minus** = winners minus unforced errors, per player; a team's plus-minus is the sum of its two players.
+28. **5-set moving average**: the standard simple moving average of the last 5 sets the player played, oldest first. It is blank until the 5th set. A race and a super tiebreak each count as one set.
+29. **Serving / Returning** filter on the Stats tab: "serving" means the tagged player's team served that point.
+
+## Tech
+
+30. **HashRouter** (`#/match/...`) and relative asset paths, so the build runs from any static host or sub-folder with no rewrite rules.
+31. **Device-only mode** when no Supabase keys are set: you act as a local admin, data stays on the device, and there is demo data and a role preview. It is for trying the app and for development; the deployed app always uses Supabase.
+32. **Vercel** for deploy, as the brief says. (The repository's Cloudflare token in the handoff notes is invalid, and the main site's Cloudflare Worker is untouched.)
+33. The app lives in its own folder, `padel-stats/`, so the existing static sites and the Worker in this repository are not affected.
+34. Charts follow the Navy Pro colours from the brief: Team A navy, Team B gold. Gold on white is a little below 3:1 contrast, so lines are 2 px, both lines carry direct end labels with the team name and value, and every chart has a table view.
