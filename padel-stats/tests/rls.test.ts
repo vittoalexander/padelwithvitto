@@ -181,3 +181,29 @@ describe('anonymous visitors', () => {
     });
   });
 });
+
+describe('hardening (Supabase advisors)', () => {
+  it('role helpers are private and trigger functions cannot be called directly', async () => {
+    await as(null, async () => {
+      await expect(pg.query('select private.is_admin()')).rejects.toThrow(/permission denied/);
+    });
+    await as(PLAYER, async () => {
+      await expect(pg.query('select public.is_admin()')).rejects.toThrow(/does not exist/);
+      await expect(pg.query('select public.handle_new_user()')).rejects.toThrow(/permission denied/);
+      await expect(pg.query('select public.touch_updated_at()')).rejects.toThrow(/permission denied/);
+    });
+  });
+
+  it('sign-up still makes a profile when the inserting role has no EXECUTE right on the trigger', async () => {
+    const id = '00000000-0000-4000-8000-0000000000f1';
+    await pg.exec(`
+      create role auth_sim nologin;
+      grant usage on schema auth to auth_sim;
+      grant insert on auth.users to auth_sim;
+      set role auth_sim;
+      insert into auth.users (id, email, raw_user_meta_data) values ('${id}', 'new@example.com', '{"full_name":"New Coach"}');
+      reset role;
+    `);
+    expect(await rows(`select full_name, role from public.profiles where id = '${id}'`)).toEqual([{ full_name: 'New Coach', role: 'player' }]);
+  });
+});

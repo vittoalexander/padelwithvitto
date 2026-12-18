@@ -7,3 +7,4 @@ dev-dist
 *.tsbuildinfo
 test-results
 .secrets
+.vercel

@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import type { Session } from '@supabase/supabase-js';
-import { supabase } from './supabase';
+import { isAuthRetryableFetchError, type Session } from '@supabase/supabase-js';
+import { AUTH_STORAGE_KEY, supabase } from './supabase';
 import { db } from './db';
 import type { Profile, Role } from './types';
 
@@ -26,6 +26,16 @@ export async function clearLocalData() {
   await db.transaction('rw', db.tables, async () => {
     for (const t of db.tables) await t.clear();
   });
+}
+
+/** The sign-in saved on this device, read straight from storage, with no network call. */
+function savedSession(): Session | null {
+  try {
+    const s = JSON.parse(localStorage.getItem(AUTH_STORAGE_KEY) ?? 'null');
+    return s?.user?.id && s.refresh_token ? (s as Session) : null;
+  } catch {
+    return null;
+  }
 }
 
 function localProfile(): Profile {
@@ -63,16 +73,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!supabase) return;
     let alive = true;
-    supabase.auth.getSession().then(async ({ data }) => {
+    // Open at once with the sign-in saved on this iPad. At a court with no signal the login token may have
+    // expired, and supabase-js would keep retrying the refresh before answering; tagging must not wait for that.
+    // supabase-js refreshes the token by itself once there is a connection (before the first sync call).
+    const saved = savedSession();
+    if (saved) {
+      setSession(saved);
+      loadProfile(saved);
+      setReady(true);
+    }
+    supabase.auth.getSession().then(async ({ data, error }) => {
       if (!alive) return;
-      setSession(data.session);
-      await loadProfile(data.session);
+      if (data.session) {
+        setSession(data.session);
+        if (!saved) await loadProfile(data.session);
+      } else if (!saved || !isAuthRetryableFetchError(error)) {
+        // Signed out, or the saved sign-in was refused by the server (not just unreachable).
+        setSession(null);
+        setProfile(null);
+      }
       setReady(true);
     });
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => {
-      setSession(s);
-      if (s) loadProfile(s);
-      else setProfile(null);
+    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      if (s) {
+        setSession(s);
+        loadProfile(s);
+      } else if (event === 'SIGNED_OUT') {
+        setSession(null);
+        setProfile(null);
+      }
+      // No session for any other reason (offline start): keep the saved sign-in.
     });
     return () => {
       alive = false;
@@ -94,10 +124,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     if (!supabase) return;
-    await supabase.auth.signOut();
-    await clearLocalData();
-    localStorage.removeItem('ps.lastUser');
+    setSession(null);
     setProfile(null);
+    localStorage.removeItem('ps.lastUser');
+    // 'local' ends this iPad's session only (not the coach's phone). With no signal the server cannot be
+    // reached, so do not wait long for it: the saved sign-in is removed here either way.
+    await Promise.race([supabase.auth.signOut({ scope: 'local' }).catch(() => undefined), new Promise((r) => setTimeout(r, 3000))]);
+    localStorage.removeItem(AUTH_STORAGE_KEY);
+    await clearLocalData();
   }, []);
 
   const setLocalRole = useCallback((r: Role) => {

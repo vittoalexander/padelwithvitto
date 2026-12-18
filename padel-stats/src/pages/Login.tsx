@@ -4,6 +4,16 @@ import { supabase } from '../lib/supabase';
 import { Logo } from '../components/Logo';
 import { Segmented } from '../components/ui';
 
+// Supabase's built-in email only reaches the project team's own addresses, so most sign-ups cannot get their
+// confirmation email until the owner adds an email sender. Say what to do instead of a raw server message.
+function signUpError(error: { code?: string; message: string }): string {
+  if (error.code === 'email_address_not_authorized' || error.code === 'over_email_send_rate_limit' || /confirmation email/i.test(error.message)) {
+    return 'This app cannot email new accounts yet. Ask your admin to add you (Supabase: Authentication → Users → Add user).';
+  }
+  if (error.message === 'Failed to fetch') return 'No internet connection. Create your account once online.';
+  return error.message;
+}
+
 export default function Login() {
   const { signIn } = useAuth();
   const [mode, setMode] = useState<'in' | 'up'>('in');
@@ -30,7 +40,7 @@ export default function Login() {
           password,
           options: { data: { full_name: name.trim() || undefined } },
         });
-        if (error) setErr(error.message);
+        if (error) setErr(signUpError(error));
         else if (!data.session) setOk('Account created. Check your email to confirm it, then sign in. Your coach sets your role.');
         else setOk('Account created. Your coach or admin sets your role.');
       }

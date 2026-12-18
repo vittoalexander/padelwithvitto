@@ -4,6 +4,11 @@ A live point-tagging app for padel coaches on iPad. Tag the **last shot of every
 
 It is an installable web app (PWA): add it to the iPad Home Screen and it opens full screen and keeps working offline. Every tag is saved on the iPad first and synced to Supabase when there is internet.
 
+## Live
+
+- **App:** https://padel-stats-seven.vercel.app. On the iPad: open it in Safari, tap Share, then **Add to Home Screen**.
+- **Database:** Supabase project `lbdrmemfzipyjkcovpqp` (US East), with both migrations, the demo data (2 teams, 4 players, 4 matches) and 3 test logins: `admin.test@example.com`, `coach.test@example.com` and `player.test@example.com` (linked to Andi). Their passwords are not in this repository.
+
 ## What is in it
 
 | Screen | What it does |
@@ -35,7 +40,7 @@ Open the address it prints. Without a database the app runs in **device-only mod
 ## Connect Supabase
 
 1. Create a project at [supabase.com](https://supabase.com) (region: Singapore is closest to Jakarta).
-2. Open **SQL Editor** and run `supabase/migrations/20261218000000_init.sql`. This creates the tables, the role helpers and every row level security rule. Optional: run `supabase/seed.sql` for the demo teams, players and 4 matches.
+2. Open **SQL Editor** and run every file in `supabase/migrations/`, in name order: `20261218000000_init.sql` creates the tables, the role helpers and every row level security rule; `20261218000001_hardening.sql` moves the helpers out of reach of the web API, makes the rules faster and adds indexes (from Supabase's security and performance advisors). Optional: run `supabase/seed.sql` for the demo teams, players and 4 matches.
 3. In **Project Settings → API** copy the project URL and the **anon** public key. Never use the `service_role` key in the app.
 4. Create `padel-stats/.env.local`:
 
@@ -44,19 +49,20 @@ Open the address it prints. Without a database the app runs in **device-only mod
    VITE_SUPABASE_ANON_KEY=your-anon-key
    ```
 
-5. Make yourself admin. Sign up in the app first (Create account), then in the SQL Editor:
+5. Make yourself admin. Add your account in **Authentication → Users → Add user → Create new user** (tick **Auto Confirm User**), then in the SQL Editor:
 
    ```sql
    update public.profiles set role = 'admin'
    where id = (select id from auth.users where email = 'you@example.com');
    ```
 
-6. Optional, for a shared coaching iPad: in **Authentication → Providers → Email**, turn off "Confirm email" if you do not want people to confirm by email before their first sign-in.
+6. In **Authentication → URL Configuration**, set the Site URL to your deployed address (done for the live project).
+7. Email sign-up: Supabase's built-in email sends only to members of your Supabase team, at most 2 emails an hour. So **Create account** on the sign-in screen works for other people only once you add your own email sender (**Authentication → Emails → SMTP settings**) or turn off **Confirm email** (**Authentication → Sign In / Providers → Email**). Adding people in the dashboard (step 5) always works.
 
 ## Add players and users
 
 - **Players** (people who appear in matches) do not need an account. Add them in **Roster** (+ Player, or "Add an existing player" on a team), or straight from **New match** with "+ Player" and "+ Team".
-- **Users** (people who sign in) create an account on the sign-in screen, or you invite them from the Supabase dashboard (Authentication → Users → Invite). Every new account starts as a **player**.
+- **Users** (people who sign in): add them in the Supabase dashboard, **Authentication → Users → Add user → Create new user**, tick **Auto Confirm User**, and give them their password. (Create account on the sign-in screen works too once email sending is set up; see Connect Supabase, step 7.) Every new account starts as a **player**.
 - An admin opens **Users** to make someone a **coach** or **admin**, and links a player account to its player. A linked player sees only their own stats: their player row, their own points and the matches they played. This is enforced by row level security on the server, not just hidden in the app.
 
 | Role | Can do |
@@ -67,10 +73,13 @@ Open the address it prints. Without a database the app runs in **device-only mod
 
 ## Deploy (Vercel)
 
-1. On [vercel.com](https://vercel.com): **Add New → Project**, import this GitHub repository.
-2. Set **Root Directory** to `padel-stats`. The framework preset is Vite; build command `npm run build`, output `dist` (also set in `vercel.json`).
-3. Add the environment variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
-4. Deploy. Every push to the branch redeploys.
+The live app is the Vercel project **padel-stats**. It already holds `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (public values; the database is protected by row level security). The first deploys were uploads of the built `dist/` folder. To redeploy automatically on every push:
+
+1. In Vercel, open **padel-stats → Settings → Git** and connect `vittoalexander/padelwithvitto`.
+2. In **Settings → Build and Deployment**, set **Root Directory** to `padel-stats`. `padel-stats/vercel.json` sets the Vite build (`npm run build`, output `dist`).
+3. Choose the production branch (`main` once this work is merged). Other branches get preview deploys.
+
+For a new project instead: **Add New → Project**, import this repository, Root Directory `padel-stats`, add the two environment variables, deploy.
 
 The build is plain static files with relative paths and hash routing (`#/match/...`), so any static host works (Netlify, Cloudflare Pages, GitHub Pages under a sub-folder).
 
@@ -82,18 +91,29 @@ Install on iPad: open the URL in Safari, tap Share, then **Add to Home Screen**.
 - The sync engine pushes the outbox in order whenever the device is online (on reconnect, after each change, and every 20 seconds), then pulls what the user may read.
 - Every point has a client-made UUID (`client_uuid`) and every push is an upsert on that key, so a retried push can never create a duplicate.
 - The dot in the top bar shows the state: green synced, yellow waiting or syncing, grey offline, red a problem (tap it to retry).
-- Signing out clears the device (a shared iPad never shows the last person's data); the app warns first if changes are still waiting.
+- Signing out clears the device (a shared iPad never shows the last person's data); the app warns first if changes are still waiting. It ends only this iPad's session (not the coach's phone) and works with no signal.
+- Opening the app with no signal works even when the 1-hour login token has expired: the app opens with the sign-in saved on the iPad, and Supabase refreshes the token at the next connection, before the first sync.
 
 ## Tests and checks
 
 ```bash
-npm test          # 46 unit tests: scoring engine, RLS on real Postgres (PGlite), offline sync, stats and CSV
+npm test          # 48 unit tests: scoring engine, RLS on real Postgres (PGlite), offline sync, stats and CSV
 npm run build     # type check and production build
-npm run e2e       # 16 browser checks on an iPad-sized screen (needs Playwright with Chromium)
+npm run e2e       # 16 browser checks on an iPad-sized screen, device-only build (needs Playwright with Chromium)
 ```
 
+Live checks against your real Supabase project, with real logins (9 checks: the 3 roles, the airplane test with a lost server reply, what a player can see, opening offline after the login token expired, signing out offline). Build with your project's settings first; set `E2E_URL` to test the deployed site instead of a local preview:
+
+```bash
+export VITE_SUPABASE_URL=https://YOUR-PROJECT.supabase.co VITE_SUPABASE_ANON_KEY=your-anon-key
+npm run build
+E2E_ADMIN='admin-email:password' E2E_COACH='coach-email:password' E2E_PLAYER='player-email:password' npm run e2e:live
+```
+
+The player login must be linked to Andi (or a player in South Navy, left side). The test removes the matches it creates.
+
 - `tests/engine.test.ts`: advantage, star, silver and golden points; pressure flags; 6-6 tiebreak; super tiebreak to 10; race to 4/6/8/9; set and match end; server rotation for games 1-8, across sets, in tiebreaks and after a change.
-- `tests/rls.test.ts`: runs the real migration on PGlite and signs in as admin, coach, player and anonymous to prove what each can read and write.
+- `tests/rls.test.ts`: runs the real migrations on PGlite and signs in as admin, coach, player and anonymous to prove what each can read and write; also checks the helpers are private and sign-up still works after the hardening.
 - `tests/sync.test.ts`: airplane mode (20 points offline sync as exactly 20 rows), a lost response does not duplicate, undo/redo/fix offline, changes during a push, pull never overwrites unsent changes, an undo on one device reaches another.
 - `tests/stats.test.ts`: seeded data: evolution = sum of player boxes, stats totals = history counts, 5-set moving average, CSV headers and one row per point.
 

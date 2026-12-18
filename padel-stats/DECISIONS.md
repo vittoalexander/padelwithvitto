@@ -53,3 +53,14 @@ Where the brief left something open, I made the simplest sensible choice and wro
 32. **Vercel** for deploy, as the brief says. (The repository's Cloudflare token in the handoff notes is invalid, and the main site's Cloudflare Worker is untouched.)
 33. The app lives in its own folder, `padel-stats/`, so the existing static sites and the Worker in this repository are not affected.
 34. Charts follow the Navy Pro colours from the brief: Team A navy, Team B gold. Gold on white is a little below 3:1 contrast, so lines are 2 px, both lines carry direct end labels with the team name and value, and every chart has a table view.
+
+## Going live (Supabase and Vercel)
+
+35. **Supabase project**: the account's only project (created the same day, empty) is used, in US East. Singapore would be closer to Jakarta, but sync runs in the background and tagging never waits for it, so the extra ~250 ms per sync does not matter. Moving later means a new project, the migrations and a data copy.
+36. **Hardening migration** after Supabase's security and performance advisors: the role helpers live in a `private` schema (the rules use them, the web API cannot call them), every rule wraps `auth.uid()` and the helpers in `(select ...)` so they run once per query instead of once per row, trigger functions cannot be called directly, every function has a fixed `search_path`, and the foreign keys have indexes. The advisors now report one item: leaked-password protection, which needs Supabase's Pro plan.
+37. **Test logins** use `@example.com` addresses (reserved, never real inboxes) and were added straight into the database, confirmed. Their passwords are kept out of git.
+38. **Email confirmation stays on.** Supabase's built-in email only reaches the Supabase team's own addresses, so people are added in the dashboard (Add user, Auto Confirm). Turning confirmation off or adding an email sender is the owner's call.
+39. **Offline start**: the app opens with the sign-in saved on the iPad instead of waiting for supabase-js, which otherwise retries an expired token for up to a minute before showing the sign-in screen. Only a real sign-out (or a refused refresh token) signs the user out.
+40. **Sign-out** ends this device's session only (`scope: 'local'`), clears the iPad at once and does not wait for the server, so it also works with no signal.
+41. **Deploy**: the first deploys upload the built `dist/` folder to the Vercel project `padel-stats` (production domain `padel-stats-seven.vercel.app`, chosen by Vercel because `padel-stats` was taken). Connecting the GitHub repository for automatic deploys is a one-time step in Vercel (README).
+42. Supabase's Site URL points at the deployed app, so links in sign-in emails open the app instead of localhost.

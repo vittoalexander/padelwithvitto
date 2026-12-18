@@ -47,8 +47,8 @@ export default function Users() {
         </button>
       </div>
       <p className="subtitle">
-        People create their own account on the sign-in screen (or you invite them from the Supabase dashboard). New accounts are players. Make coaches
-        here, and link each player account to its player so they see their own stats only.
+        Add people in the Supabase dashboard: Authentication → Users → Add user, with Auto Confirm User ticked. New accounts are players. Make
+        coaches here, and link each player account to its player so they see their own stats only.
       </p>
       <div className="table-wrap">
         <table className="t">
