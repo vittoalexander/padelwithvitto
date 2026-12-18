@@ -17,12 +17,15 @@ import {
 } from '../lib/engine';
 import { bounceLabel, missSpotLabel, shotLabel, spotName, type Half } from '../lib/catalog';
 import { tallyByPlayer, emptyTally } from '../lib/stats';
-import { fmtClock, useLookups, useNow } from '../lib/hooks';
+import { fmtClock, useLookups, useMediaQuery, useNow, useStoredState } from '../lib/hooks';
 import { isStaff, useAuth } from '../lib/auth';
 import { uuid, nowIso } from '../lib/ids';
+import { setName } from '../lib/slots';
 import type { PointRow } from '../lib/types';
 import { Confirm, Modal, Segmented, useToast } from '../components/ui';
 import { SyncDot } from '../components/Nav';
+import { StatsPanel } from '../components/StatsPanel';
+import { IconBack, IconFlag, IconGear, IconStats, IconSwap } from '../components/icons';
 import { CourtDiagram, HistoryRow, MissDirPad, PlayerBox, PointEditor, QuadrantPicker, ShotTiles, describePoint } from '../components/tagging';
 
 type Step = 'shot' | 'bounce' | 'dir' | 'spot' | 'done';
@@ -31,6 +34,7 @@ type Dialog =
   | { kind: 'finish' }
   | { kind: 'history' }
   | { kind: 'settings' }
+  | { kind: 'stats' }
   | { kind: 'edit'; id: string }
   | { kind: 'diagram'; id: string }
   | { kind: 'confirm-spot'; id: string; field: 'bounce_zone' | 'miss_spot'; code: string }
@@ -43,8 +47,12 @@ function Clocks({ startedAt, endedAt, setStart }: { startedAt: string | null; en
   const end = endedAt ? Date.parse(endedAt) : now;
   return (
     <div className="clocks" aria-label="Match clock and set clock">
-      <div className="c1" data-testid="match-clock">{startedAt ? fmtClock(end - Date.parse(startedAt)) : '0:00'}</div>
-      <div className="c2">Set {setStart ? fmtClock(end - Date.parse(setStart)) : '0:00'}</div>
+      <span className="c1" data-testid="match-clock" title="Match clock">
+        {startedAt ? fmtClock(end - Date.parse(startedAt)) : '0:00'}
+      </span>
+      <span className="c2" title="Set clock">
+        set {setStart ? fmtClock(end - Date.parse(setStart)) : '0:00'}
+      </span>
     </div>
   );
 }
@@ -61,6 +69,13 @@ export default function LiveMatch() {
   const [active, setActive] = useState<{ id: string; step: Step } | null>(null);
   const [flash, setFlash] = useState<{ pid: string; kind: 'w' | 'e' } | null>(null);
   const [dialog, setDialog] = useState<Dialog | null>(null);
+  // Swap ends is a view setting per match (which team shows at the top); it never changes the data.
+  const [swapIds, setSwapIds] = useStoredState<string[]>('ps.swapEnds', []);
+  const swapped = swapIds.includes(id);
+  const toggleSwap = () => setSwapIds(swapped ? swapIds.filter((x) => x !== id) : [...swapIds, id].slice(-50));
+  // Phone: one tap per point stays the rule, so the shot panel opens only on "+ Detail" (it would cover two players).
+  const isPhone = useMediaQuery('(max-width: 640px)');
+  const [sheet, setSheet] = useState(false);
 
   useEffect(() => {
     loadPoints(id).then(setPoints);
@@ -129,6 +144,7 @@ export default function LiveMatch() {
       }
       setRedo([]);
       setActive({ id: p.client_uuid, step: 'shot' });
+      setSheet(false);
       setFlash({ pid: playerId, kind: outcome === 'winner' ? 'w' : 'e' });
     },
     [view, points, canEdit, finished, id, save, toast, match],
@@ -298,56 +314,132 @@ export default function LiveMatch() {
   };
 
   const confirmSpot = dialog?.kind === 'confirm-spot' ? dialog : null;
+  // Team at the top of the court; "Swap ends" flips it (left player stays on the left).
+  const top: Team = swapped ? 'B' : 'A';
+  const bottom: Team = swapped ? 'A' : 'B';
+  const half = (t: Team) =>
+    t === 'A' ? (
+      <div className="half">
+        {box(match.a_left_id, 'A', 'left', 1)}
+        {box(match.a_right_id, 'A', 'right', 2)}
+      </div>
+    ) : (
+      <div className="half">
+        {box(match.b_left_id, 'B', 'left', 3)}
+        {box(match.b_right_id, 'B', 'right', 4)}
+      </div>
+    );
+  const teamLabel = (t: Team) => (
+    <div className={`team-label ${t === 'A' ? 'a' : 'b'}`}>
+      <i className={`sw ${t === 'A' ? 'a' : 'b'}`} />
+      {teamName[t]}
+    </div>
+  );
+  // On a phone the shot panel slides up as a sheet only after "+ Detail", and closes when the point is described.
+  const sheetOpen = isPhone && sheet && !!activePoint && !!active && active.step !== 'done';
+  const openDetail = () => {
+    if (!lastPoint) return;
+    if (!(active && active.id === lastPoint.client_uuid && active.step !== 'done')) setActive({ id: lastPoint.client_uuid, step: 'shot' });
+    setSheet(true);
+  };
 
   return (
-    <div className="live-screen" data-testid="live">
+    <div className={`live-screen ${sheetOpen ? 'sheet-open' : ''}`} data-testid="live">
       <div className="live-top">
-        <button className="icon-btn" onClick={() => nav(`/match/${id}`)} aria-label="Leave tagging">
-          ‹
+        <button className="icon-btn back" onClick={() => nav(`/match/${id}`)} aria-label="Leave tagging" title="Back to the match page">
+          <IconBack />
         </button>
-        <div className="scoreboard" style={{ ['--cols' as string]: setCols }} data-testid="scoreboard">
-          {(['A', 'B'] as Team[]).map((t) => (
-            <Fragment key={t}>
-              <div className="tn">
-                <i className={`ball ${ctx.servingTeam === t && !s.finished ? '' : 'hide'}`} />
-                {teamName[t]}
+        <div className="scorecard">
+          <div className="scoreboard" style={{ ['--cols' as string]: setCols }} data-testid="scoreboard">
+            <div className="hd" aria-hidden="true" />
+            {s.sets.map((st, i) => (
+              <div className="hd" key={`h${i}`}>
+                {st.super ? 'STB' : `S${i + 1}`}
               </div>
-              {s.sets.map((st, i) => (
-                <div className="g" key={i}>
-                  {st.super ? (t === 'A' ? st.tbA : st.tbB) : st[t]}
-                  {st.tbA != null && !st.super && st.winner !== t ? <sup>{t === 'A' ? st.tbA : st.tbB}</sup> : null}
+            ))}
+            {!s.finished && <div className="hd">{s.mode === 'super' ? '' : 'Games'}</div>}
+            <div className="hd">{s.mode === 'super' ? 'Super TB' : s.mode === 'tiebreak' ? 'Tiebreak' : 'Points'}</div>
+            {(['A', 'B'] as Team[]).map((t) => (
+              <Fragment key={t}>
+                <div className="tn">
+                  <i className={`ball ${ctx.servingTeam === t && !s.finished ? '' : 'hide'}`} />
+                  <span>{teamName[t]}</span>
                 </div>
-              ))}
-              {!s.finished && <div className="g cur" data-testid={`games-${t}`}>{s.mode === 'super' ? '' : s.games[t]}</div>}
-              <div className="p" data-testid={`points-${t}`}>{s.finished ? (s.winner === t ? 'WIN' : '') : gp[t]}</div>
-            </Fragment>
-          ))}
+                {s.sets.map((st, i) => (
+                  <div className={`g ${st.winner === t ? 'won' : ''}`} key={i}>
+                    {st.super ? (t === 'A' ? st.tbA : st.tbB) : st[t]}
+                    {st.tbA != null && !st.super && st.winner !== t ? <sup>{t === 'A' ? st.tbA : st.tbB}</sup> : null}
+                  </div>
+                ))}
+                {!s.finished && <div className="g cur" data-testid={`games-${t}`}>{s.mode === 'super' ? '' : s.games[t]}</div>}
+                <div className="p" data-testid={`points-${t}`}>{s.finished ? (s.winner === t ? 'WIN' : '') : gp[t]}</div>
+              </Fragment>
+            ))}
+          </div>
         </div>
-        <div className="stack" style={{ justifyContent: 'center', gap: 4 }}>
-          {ctx.label && !s.finished && <span className={`badge ${ctx.isDeciding ? 'hot' : ''}`} data-testid="badge">{ctx.label}</span>}
-          <span className="small" style={{ opacity: 0.8 }}>Set {s.setNo}</span>
+        <div className="live-actions">
+          <button className={`icon-btn ${swapped ? 'on' : ''}`} onClick={toggleSwap} aria-pressed={swapped} aria-label="Swap ends: show the other team at the top" title="Swap ends" data-testid="swap">
+            <IconSwap />
+            <small>Swap</small>
+          </button>
+          <button className="icon-btn" onClick={() => setDialog({ kind: 'stats' })} aria-label="Live stats" title="Live stats" data-testid="live-stats">
+            <IconStats />
+            <small>Stats</small>
+          </button>
+          <button className="icon-btn" onClick={() => setDialog({ kind: 'settings' })} aria-label="Match settings" title="Match settings">
+            <IconGear />
+            <small>Settings</small>
+          </button>
+          <button className="icon-btn flag" onClick={() => setDialog({ kind: 'finish' })} aria-label="Finish match" title="Finish match" data-testid="finish">
+            <IconFlag />
+            <small>Finish</small>
+          </button>
         </div>
-        <Clocks startedAt={match.started_at} endedAt={match.ended_at} setStart={view.setStart} />
-        <button className="icon-btn" onClick={() => setDialog({ kind: 'settings' })} aria-label="Match settings">
-          ⚙
-        </button>
-        <button className="icon-btn flag" onClick={() => setDialog({ kind: 'finish' })} aria-label="Finish match" data-testid="finish">
-          ⚑
-        </button>
+        <div className="live-status">
+          <span className="serve-line" data-testid="serve-line">
+            {s.finished ? (
+              <>
+                Match over: <b>{teamName[s.winner!]}</b> win
+              </>
+            ) : ctx.serverId ? (
+              <>
+                <i className="ball" />
+                <b>{lk.playerName(ctx.serverId)}</b>&nbsp;is serving<span className="team">&nbsp;· {teamName[ctx.servingTeam!]}</span>
+              </>
+            ) : (
+              'Pick servers 1 and 2 to start'
+            )}
+          </span>
+          {ctx.label && !s.finished && (
+            <span className={`badge ${ctx.isDeciding ? 'hot' : ''}`} data-testid="badge">
+              {ctx.label}
+            </span>
+          )}
+          {!canEdit && <span className="pill gold">View only</span>}
+          {finished && <span className="pill done">Finished</span>}
+          <span className="grow" />
+          <span className="set-no">{s.finished ? 'Final' : setName(match, s.setNo)}</span>
+          <Clocks startedAt={match.started_at} endedAt={match.ended_at} setStart={view.setStart} />
+          <SyncDot />
+        </div>
       </div>
 
       <div className="live-chips">
-        <span className="label">Serve</span>
+        <span className="label">Serving order</span>
         {rot ? (
           rot.order.map((pid, i) => (
             <button
               key={`${pid}-${i}`}
-              className={`chip ${teamOf(pid) === 'B' ? 'b' : ''} ${i === rot.index && !s.finished ? 'on' : ''}`}
+              className={`chip ${teamOf(pid) === 'B' ? 'b' : 'a'} ${i === rot.index && !s.finished ? 'on' : ''}`}
               onClick={() => canEdit && setDialog({ kind: 'server', playerId: pid })}
+              aria-label={`Server ${i + 1}: ${lk.playerName(pid)}, ${teamName[teamOf(pid)]}`}
               data-testid={`chip-${i + 1}`}
             >
               <span className="n">{i + 1}</span>
-              {lk.playerName(pid)}
+              <span className="who">
+                <b>{lk.playerName(pid)}</b>
+                <small>{teamName[teamOf(pid)]}</small>
+              </span>
             </button>
           ))
         ) : (
@@ -355,31 +447,15 @@ export default function LiveMatch() {
             Pick servers 1 and 2
           </button>
         )}
-        <span className="grow" />
-        {!canEdit && <span className="pill gold">View only</span>}
-        {finished && <span className="pill done">Finished</span>}
-        <SyncDot dark={false} />
       </div>
 
       <div className="live-main">
         <div className="court">
-          <div className="team-label a">
-            <i className="sw a" style={{ width: 10, height: 10, borderRadius: 3, display: 'inline-block' }} />
-            {teamName.A}
-          </div>
-          <div className="half">
-            {box(match.a_left_id, 'A', 'left', 1)}
-            {box(match.a_right_id, 'A', 'right', 2)}
-          </div>
+          {teamLabel(top)}
+          {half(top)}
           <div className="net" />
-          <div className="half">
-            {box(match.b_left_id, 'B', 'left', 3)}
-            {box(match.b_right_id, 'B', 'right', 4)}
-          </div>
-          <div className="team-label b">
-            <i className="sw b" style={{ width: 10, height: 10, borderRadius: 3, display: 'inline-block' }} />
-            {teamName.B}
-          </div>
+          {half(bottom)}
+          {teamLabel(bottom)}
         </div>
         <div className="side-panel">{panel()}</div>
       </div>
@@ -391,11 +467,17 @@ export default function LiveMatch() {
         <button className="btn" disabled={!redo.length || !canEdit} onClick={doRedo} data-testid="redo">
           ↷ Redo
         </button>
+        {isPhone && (
+          <button className="btn" disabled={!lastPoint || !canEdit || finished} onClick={openDetail} data-testid="detail">
+            + Detail
+          </button>
+        )}
         <button className="btn" onClick={() => setDialog({ kind: 'history' })} data-testid="history">
           History ({rows.length})
         </button>
       </div>
 
+      {sheetOpen && <div className="sheet-backdrop" onClick={() => setSheet(false)} aria-hidden="true" />}
       {dialog?.kind === 'undo' && lastPoint && (
         <Confirm
           question={`Undo point #${lastPoint.seq}?`}
@@ -427,6 +509,11 @@ export default function LiveMatch() {
           {[...rows].reverse().map((p) => (
             <HistoryRow key={p.client_uuid} p={p} lk={lk} onClick={canEdit ? () => setDialog({ kind: 'edit', id: p.client_uuid }) : undefined} />
           ))}
+        </Modal>
+      )}
+      {dialog?.kind === 'stats' && (
+        <Modal title={`Live stats · ${rows.length} points`} onClose={() => setDialog(null)} size="wide">
+          <StatsPanel match={match} rows={rows} lk={lk} teamName={teamName} />
         </Modal>
       )}
       {dialog?.kind === 'edit' && (() => {

@@ -247,6 +247,71 @@ try {
   check('iPad portrait: court and panel fit on one screen', fits && boxH >= 64, `player box ${Math.round(boxH)} px tall`);
   await portrait.close();
 
+  // ---------- Phone: all four players on screen, one tap per point, shot details on demand ----------
+  const phone = await browser.newContext({ ...devices['iPhone 14'], deviceScaleFactor: 1 });
+  const ph = await phone.newPage();
+  watch(ph, 'phone');
+  await ph.goto(`${base}#/`);
+  await ph.getByTestId('load-demo').click();
+  await ph.getByTestId('match-card').first().waitFor();
+  await ph.goto(`${base}#/new`);
+  await ph.getByTestId('team-a').selectOption({ label: 'South Navy' });
+  await ph.getByTestId('team-b').selectOption({ label: 'South Gold' });
+  const phSeg = (group, name) => ph.getByRole('radiogroup', { name: group }).getByRole('radio', { name });
+  await phSeg('Match type', 'Training').click();
+  await phSeg('Category', 'Training').click();
+  await phSeg('Level', /^2/).click();
+  await phSeg('Source', 'Live').click();
+  await ph.getByTestId('setup-next').click();
+  await ph.locator('.big-choice button', { hasText: 'Andi' }).click();
+  await ph.locator('.big-choice button', { hasText: 'Raka' }).click();
+  await ph.getByTestId('live').waitFor();
+  const phHist = async () => Number(/\((\d+)\)/.exec(await ph.getByTestId('history').innerText())[1]);
+  let phOneTap = true;
+  for (const id of ['box-A-left', 'box-B-right', 'box-A-right', 'box-B-left', 'box-A-left', 'box-B-right', 'box-A-right', 'box-B-left']) {
+    const before = await phHist();
+    await ph.getByTestId(id).tap();
+    if ((await phHist()) !== before + 1 || (await ph.locator('.side-panel').isVisible()) || (await ph.locator('[role=dialog], [role=alertdialog]').count())) phOneTap = false;
+  }
+  const phFit = await ph.evaluate(() => {
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const boxes = [...document.querySelectorAll('[data-testid^=box-]')].map((b) => b.getBoundingClientRect());
+    return {
+      noScroll: document.documentElement.scrollWidth <= vw && document.documentElement.scrollHeight <= vh + 1,
+      inView: boxes.length === 4 && boxes.every((r) => r.left >= 0 && r.right <= vw && r.top >= 0 && r.bottom <= vh),
+      minH: Math.min(...boxes.map((r) => r.height)),
+    };
+  });
+  await ph.screenshot({ path: join(shots, 'live-phone.png') });
+  await ph.getByTestId('detail').click();
+  await ph.getByTestId('panel-shot').waitFor();
+  await ph.getByTestId('shot-smash').click();
+  const sheetStep = await ph.getByTestId('panel-bounce').isVisible();
+  await ph.getByTestId('skip').click();
+  const sheetClosed = !(await ph.locator('.side-panel').isVisible());
+  check(
+    'Phone: four players fit, one tap per point, shot details only on "+ Detail"',
+    phOneTap && phFit.noScroll && phFit.inView && phFit.minH >= 64 && sheetStep && sheetClosed,
+    `8 taps = 8 points with no panel; no scrolling; smallest player box ${Math.round(phFit.minH)} px; "+ Detail" opened shots, then Skip closed it`,
+  );
+  await phone.close();
+
+  // ---------- Swap ends (view only) ----------
+  const yOf = async (id) => (await page.getByTestId(id).boundingBox()).y;
+  const aTop = (await yOf('box-A-left')) < (await yOf('box-B-left'));
+  await page.getByTestId('swap').click();
+  const bTop = (await yOf('box-B-left')) < (await yOf('box-A-left'));
+  const wBefore = Number(await page.getByTestId('box-A-left').getByTestId('winners').innerText());
+  const hBefore = await histCount();
+  await page.getByTestId('box-A-left').tap();
+  const wAfter = Number(await page.getByTestId('box-A-left').getByTestId('winners').innerText());
+  const hAfter = await histCount();
+  await page.getByTestId('skip').click();
+  await page.getByTestId('swap').click();
+  const backTop = (await yOf('box-A-left')) < (await yOf('box-B-left'));
+  check('Swap ends: the other team moves to the top, and a tap still counts for the right player', aTop && bTop && backTop && wAfter === wBefore + 1 && hAfter === hBefore + 1, `Andi winners ${wBefore} → ${wAfter} while swapped`);
+
   // ---------- Phase 2 ----------
   // Evolution chart vs the player boxes, on the match just tagged.
   const boxPm = {};
@@ -266,6 +331,12 @@ try {
     `chart end labels "${endA}", "${endB}"; boxes Andi ${pmStr(boxPm.Andi)} + Bima ${pmStr(boxPm.Bima)}, Raka ${pmStr(boxPm.Raka)} + Dimas ${pmStr(boxPm.Dimas)}`,
   );
   await page.screenshot({ path: join(shots, 'match-evolution.png') });
+  const evoRadio = (group, name) => page.getByRole('radiogroup', { name: group }).getByRole('radio', { name });
+  await evoRadio('Lines per pair or per player', 'Individual').click();
+  const indLabels = await page.getByTestId('evolution-chart').locator('svg text').allTextContents();
+  const indOk = Object.keys(boxPm).every((n) => indLabels.includes(`${n} ${pmStr(boxPm[n])}`));
+  check('Individual view: one line per player, each ending at that player\'s box', indOk, Object.keys(boxPm).map((n) => `${n} ${pmStr(boxPm[n])}`).join(', '));
+  await evoRadio('Lines per pair or per player', 'Pair').click();
 
   // Seeded matches: stats totals = history counts; CSV = one row per point.
   await go('/');
@@ -321,6 +392,32 @@ try {
   const leagueCards = await page.getByTestId('match-card').count();
   await page.getByTestId('filter-type').selectOption('');
   check('Dashboard filter by type works', leagueCards === 1, `${leagueCards} league match`);
+
+  // Seeded 3-set match: per-set chart = per-set stats, and the MVP badge sits on the best plus-minus.
+  await page.getByTestId('match-card').filter({ hasText: '7–6(6)' }).first().getByRole('link', { name: 'Open' }).click();
+  await page.getByTestId('tab-home').click();
+  const cardsTxt = await page.getByTestId('pcard').allInnerTexts();
+  const pmOfCard = (t) => Number(/\n([+-]?\d+)\n/.exec(t)[1]);
+  const bestPm = Math.max(...cardsTxt.map(pmOfCard));
+  const mvpCards = cardsTxt.filter((t) => t.includes('MVP'));
+  check('MVP badge on the player with the best plus-minus', mvpCards.length === 1 && pmOfCard(mvpCards[0]) === bestPm, `${mvpCards[0]?.split('\n')[0]} ${pmStr(bestPm)}`);
+  const setRadio = (group, name) => page.getByRole('radiogroup', { name: group }).getByRole('radio', { name });
+  let perSetOk = true;
+  const perSet = [];
+  for (const sn of ['Set 1', 'Set 2', 'Set 3']) {
+    await page.getByTestId('tab-evolution').click();
+    await setRadio('Which part of the match', sn).click();
+    const fa = Number((await text('[data-testid=evo-final-A]')).replace('+', ''));
+    const fb = Number((await text('[data-testid=evo-final-B]')).replace('+', ''));
+    const sa = Number((await text('[data-testid=box-sum-A]')).replace('+', ''));
+    const sb = Number((await text('[data-testid=box-sum-B]')).replace('+', ''));
+    await page.getByTestId('tab-stats').click();
+    await setRadio('Set', sn).click();
+    const net = Number(await text('[data-testid=stats-total-w]')) - Number(await text('[data-testid=stats-total-e]'));
+    if (fa !== sa || fb !== sb || fa + fb !== net) perSetOk = false;
+    perSet.push(`${sn}: ${pmStr(fa)} / ${pmStr(fb)}`);
+  }
+  check('Per-set chart view: each set starts at 0 and matches that set\'s stats', perSetOk, perSet.join('; '));
 } catch (e) {
   check('E2E script ran to the end', false, e.message.split('\n')[0]);
   await page.screenshot({ path: join(shots, 'failure.png') }).catch(() => {});

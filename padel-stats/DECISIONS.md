@@ -64,3 +64,16 @@ Where the brief left something open, I made the simplest sensible choice and wro
 40. **Sign-out** ends this device's session only (`scope: 'local'`), clears the iPad at once and does not wait for the server, so it also works with no signal.
 41. **Deploy**: the first deploys upload the built `dist/` folder to the Vercel project `padel-stats` (production domain `padel-stats-seven.vercel.app`, chosen by Vercel because `padel-stats` was taken). Connecting the GitHub repository for automatic deploys is a one-time step in Vercel (README).
 42. Supabase's Site URL points at the deployed app, so links in sign-in emails open the app instead of localhost.
+
+## Interface v2 (from Coach Putra's app photos)
+
+43. **Score card** with labelled columns (one per finished set, then games, then points), and a status strip under it: who is serving and for which team, the deuce / deciding-point badge, the set, both clocks and the sync dot.
+44. **Serving order chips** show each server's team under the name; the current server's number is filled in.
+45. **Swap ends** only changes the view: the other team moves to the top of the court, the left player stays on the left (as in the brief), the score card keeps Team A first, and keys 1-4 still mean Team A left/right, Team B left/right. It is remembered per match on that device.
+46. **Live stats** on the tagging screen opens the same Stats view as the match page (player, set, serving/returning filters), so a coach can check it at a changeover without leaving.
+47. **Player cards** on the tagging screen: a team-coloured band with the name, winner and error counts in green and red capsules next to their bars, and a big plus-minus. Team B's band uses dark text on gold, because white on gold is below the contrast floor.
+48. **Phone layout**: the shot panel would cover two players, which breaks "one tap per point", so on screens up to 640 px wide it stays closed and opens as a sheet from the "+ Detail" button for the last point. iPad keeps the panel open beside or below the court.
+49. **MVP** on the match page goes to the best plus-minus, then the most winners, then the fewest errors. No badge on a full tie, and none for player logins (they see only their own points).
+50. **Performance evolution** has Whole match / Set N tabs (a set on its own starts at 0) and Pair / Individual lines. The team cards under the chart follow the same view, so "chart = sum of the boxes" holds in every view.
+51. **Player colours** by court place, in team families: Team A left navy #1F3864, right blue #4F81BD; Team B left gold #BF9000, right dark gold #7F6000. Checked with a colour-blind palette validator on all pairs (worst separation 16.8, the two golds; passes). Navy is darker than the validator's band, but it is the brand colour. Right-side players get dashed lines, and every line has a label at its end, so colour is never the only clue.
+

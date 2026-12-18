@@ -34,25 +34,58 @@ export function tallyByTeam(points: PointRow[]): Record<Team, Tally> {
   return out;
 }
 
-export interface EvoPoint {
+export type EvoPoint = {
   n: number;
   A: number;
   B: number;
   set: number;
-}
+};
 
-/** Running team plus-minus after each point (n = point number; n = 0 is the start). */
+/**
+ * Running team plus-minus after each point (n = point number). The first entry is the start at 0:
+ * n = 0 for a whole match, or the point just before the first one given (one set on its own).
+ */
 export function evolution(points: PointRow[]): EvoPoint[] {
-  const out: EvoPoint[] = [{ n: 0, A: 0, B: 0, set: 1 }];
+  const sorted = sortPoints(points);
+  const out: EvoPoint[] = [{ n: sorted.length ? sorted[0].seq - 1 : 0, A: 0, B: 0, set: sorted[0]?.set_no ?? 1 }];
   let a = 0;
   let b = 0;
-  for (const p of sortPoints(points)) {
+  for (const p of sorted) {
     const d = p.outcome === 'winner' ? 1 : -1;
     if (p.team === 'A') a += d;
     else b += d;
     out.push({ n: p.seq, A: a, B: b, set: p.set_no });
   }
   return out;
+}
+
+/** Running plus-minus of each player after each point: { n, set, [playerId]: pm }. Same start rule as evolution(). */
+export function playerEvolution(points: PointRow[], playerIds: string[]): Array<{ n: number; set: number } & Record<string, number>> {
+  const sorted = sortPoints(points);
+  const run: Record<string, number> = Object.fromEntries(playerIds.map((id) => [id, 0]));
+  const out: Array<{ n: number; set: number } & Record<string, number>> = [
+    { ...run, n: sorted.length ? sorted[0].seq - 1 : 0, set: sorted[0]?.set_no ?? 1 },
+  ];
+  for (const p of sorted) {
+    if (p.player_id in run) run[p.player_id] += p.outcome === 'winner' ? 1 : -1;
+    out.push({ ...run, n: p.seq, set: p.set_no });
+  }
+  return out;
+}
+
+/**
+ * Most valuable player: best plus-minus, then more winners, then fewer errors.
+ * None when nobody has a point yet or the best two are level on all three.
+ */
+export function mvpOf(tallies: Record<string, Tally>, playerIds: string[]): string | null {
+  const ranked = playerIds
+    .map((id) => ({ id, t: tallies[id] ?? emptyTally() }))
+    .filter((x) => x.t.winners + x.t.errors > 0)
+    .sort((x, y) => y.t.pm - x.t.pm || y.t.winners - x.t.winners || x.t.errors - y.t.errors);
+  if (!ranked.length) return null;
+  const [a, b] = ranked;
+  if (b && a.t.pm === b.t.pm && a.t.winners === b.t.winners && a.t.errors === b.t.errors) return null;
+  return a.id;
 }
 
 export type Context = 'all' | 'serve' | 'return';

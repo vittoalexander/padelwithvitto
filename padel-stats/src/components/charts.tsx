@@ -12,58 +12,104 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import type { EvoPoint, SetPm } from '../lib/stats';
+import type { SetPm } from '../lib/stats';
 import { fmtAvg, fmtPm } from '../lib/stats';
 
 const NAVY = '#1F3864';
-const GOLD = '#BF9000';
 const POS = '#1D7B45';
 const NEG = '#BF0000';
 const AXIS = { fontSize: 12, fill: '#595959' };
 const GRID = '#E6EAF2';
 const legendText = (value: string) => <span style={{ color: '#333333' }}>{value}</span>;
 
-/** Running team plus-minus by point number, one line per team, set boundaries marked. */
-export function EvolutionChart({ data, teamA, teamB }: { data: EvoPoint[]; teamA: string; teamB: string }) {
+export interface EvoSeries {
+  key: string;
+  name: string;
+  color: string;
+  /** Dashed line: the second player of a team, so colour is never the only clue. */
+  dashed?: boolean;
+}
+
+const LEGEND_PAD = 28; // legend row is HTML, above the chart
+const CHART_H = 360;
+const PLOT_H = CHART_H - 16 - 8 - 30; // margins and the x axis
+
+/**
+ * Running plus-minus by point number, one line per series (two teams, or four players),
+ * labelled at the end of each line. Set boundaries are marked when `marks` is on.
+ */
+export function EvolutionChart({ data, series, marks = true }: { data: Array<Record<string, number>>; series: EvoSeries[]; marks?: boolean }) {
   const boundaries: { n: number; set: number }[] = [];
-  for (let i = 1; i < data.length; i++) if (data[i].set !== data[i - 1].set && i > 1) boundaries.push({ n: data[i - 1].n, set: data[i].set });
+  if (marks) for (let i = 2; i < data.length; i++) if (data[i].set !== data[i - 1].set) boundaries.push({ n: data[i - 1].n, set: data[i].set });
   const last = data[data.length - 1];
+  const values = data.flatMap((d) => series.map((s) => d[s.key]));
+  const lo = Math.min(0, ...values);
+  const hi = Math.max(0, ...values);
+  // Even ticks (1, 2, 5, 10 ... apart) with a step of headroom, so the axis reads cleanly.
+  const raw = Math.max(1, (hi - lo) / 5);
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 5, 10].map((m) => m * mag).find((x) => x >= raw) ?? 10 * mag;
+  const domain: [number, number] = [Math.floor(lo / step) * step - (lo % step === 0 ? step : 0), Math.ceil(hi / step) * step + (hi % step === 0 ? step : 0)];
+  const ticks: number[] = [];
+  for (let t = domain[0]; t <= domain[1]; t += step) ticks.push(t);
+  // End labels: keep them at least 16 px apart, top to bottom, so four lines that end close together stay readable.
+  const pxPerUnit = PLOT_H / (domain[1] - domain[0]);
+  const dy: Record<string, number> = {};
+  let prev = -Infinity;
+  for (const s of [...series].sort((a, b) => last[b.key] - last[a.key])) {
+    const y = (domain[1] - last[s.key]) * pxPerUnit;
+    const yy = Math.max(y, prev + 16);
+    dy[s.key] = yy - y;
+    prev = yy;
+  }
+  const longest = Math.max(...series.map((s) => `${s.name} ${fmtPm(last[s.key])}`.length));
   return (
-    <div className="chart-box" data-testid="evolution-chart">
-      <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={data} margin={{ top: 16, right: 110, bottom: 8, left: 0 }}>
-          <CartesianGrid stroke={GRID} vertical={false} />
-          <XAxis dataKey="n" type="number" domain={[0, 'dataMax']} tick={AXIS} tickLine={false} axisLine={{ stroke: '#BFBFBF' }} allowDecimals={false} label={{ value: 'Point number', position: 'insideBottomRight', offset: -2, ...AXIS }} />
-          <YAxis tick={AXIS} tickLine={false} axisLine={false} allowDecimals={false} width={40} />
-          <ReferenceLine y={0} stroke="#7F7F7F" />
-          {boundaries.map((b) => (
-            <ReferenceLine key={b.n} x={b.n} stroke="#BFBFBF" strokeDasharray="4 4" label={{ value: `Set ${b.set}`, position: 'insideTopLeft', ...AXIS }} />
-          ))}
-          <Tooltip
-            formatter={(v, name) => [fmtPm(Number(v)), name]}
-            labelFormatter={(n) => `After point ${n}`}
-            itemSorter="dataKey"
-            cursor={{ stroke: '#7F7F7F', strokeWidth: 1 }}
-          />
-          <Legend verticalAlign="top" height={28} itemSorter={null} formatter={legendText} />
-          <Line type="linear" dataKey="A" name={teamA} stroke={NAVY} strokeWidth={2} dot={false} activeDot={{ r: 5 }} isAnimationActive={false}
-            label={(p: { index?: number; x?: number | string; y?: number | string }) =>
-              p.index === data.length - 1 ? (
-                <text x={Number(p.x) + 8} y={Number(p.y)} dy={4} fontSize={13} fontWeight="bold" fill="#1a1a1a">
-                  {teamA} {fmtPm(last.A)}
-                </text>
-              ) : <g />}
-          />
-          <Line type="linear" dataKey="B" name={teamB} stroke={GOLD} strokeWidth={2} dot={false} activeDot={{ r: 5 }} isAnimationActive={false}
-            label={(p: { index?: number; x?: number | string; y?: number | string }) =>
-              p.index === data.length - 1 ? (
-                <text x={Number(p.x) + 8} y={Number(p.y)} dy={last.A === last.B ? 18 : 4} fontSize={13} fontWeight="bold" fill="#1a1a1a">
-                  {teamB} {fmtPm(last.B)}
-                </text>
-              ) : <g />}
-          />
-        </LineChart>
-      </ResponsiveContainer>
+    <div data-testid="evolution-chart">
+      <div className="legend" style={{ minHeight: LEGEND_PAD }} aria-hidden="true">
+        {series.map((s) => (
+          <span key={s.key}>
+            <i className={`pline ${s.dashed ? 'dashed' : ''}`} style={{ ['--c' as string]: s.color }} />
+            {s.name}
+          </span>
+        ))}
+      </div>
+      <div className="chart-box" style={{ height: CHART_H }}>
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={data} margin={{ top: 16, right: Math.min(150, 24 + longest * 7.4), bottom: 8, left: 0 }}>
+            <CartesianGrid stroke={GRID} vertical={false} />
+            <XAxis dataKey="n" type="number" domain={['dataMin', 'dataMax']} tick={AXIS} tickLine={false} axisLine={{ stroke: '#BFBFBF' }} allowDecimals={false} label={{ value: 'Point number', position: 'insideBottomRight', offset: -2, ...AXIS }} />
+            <YAxis tick={AXIS} tickLine={false} axisLine={false} allowDecimals={false} width={40} domain={domain} ticks={ticks} interval={0} />
+            <ReferenceLine y={0} stroke="#7F7F7F" />
+            {boundaries.map((b) => (
+              <ReferenceLine key={b.n} x={b.n} stroke="#BFBFBF" strokeDasharray="4 4" label={{ value: `Set ${b.set}`, position: 'insideTopLeft', ...AXIS }} />
+            ))}
+            <Tooltip formatter={(v, name) => [fmtPm(Number(v)), name]} labelFormatter={(n) => `After point ${n}`} cursor={{ stroke: '#7F7F7F', strokeWidth: 1 }} />
+            {series.map((s) => (
+              <Line
+                key={s.key}
+                type="linear"
+                dataKey={s.key}
+                name={s.name}
+                stroke={s.color}
+                strokeWidth={2}
+                strokeDasharray={s.dashed ? '6 4' : undefined}
+                dot={false}
+                activeDot={{ r: 5, stroke: '#fff', strokeWidth: 2 }}
+                isAnimationActive={false}
+                label={(p: { index?: number; x?: number | string; y?: number | string }) =>
+                  p.index === data.length - 1 ? (
+                    <text x={Number(p.x) + 8} y={Number(p.y)} dy={4 + dy[s.key]} fontSize={13} fontWeight="bold" fill="#1a1a1a">
+                      {s.name} {fmtPm(last[s.key])}
+                    </text>
+                  ) : (
+                    <g />
+                  )
+                }
+              />
+            ))}
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
     </div>
   );
 }

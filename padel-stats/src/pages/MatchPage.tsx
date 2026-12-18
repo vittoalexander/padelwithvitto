@@ -6,13 +6,15 @@ import { commitPoints, deleteMatch, loadPoints } from '../lib/repo';
 import { derive, matchDate, playerIdsOf } from '../lib/matchData';
 import { deuceInfo, formatInfo, setText, type Team } from '../lib/engine';
 import { bounceLabel, missSpotLabel, sourceLabel, typeLabel, COURT_SPEEDS, OUTSIDE_PLAY, TIMES_OF_DAY } from '../lib/catalog';
-import { evolution, fmtPm, missDirTotals, servingContext, shotTable, tallyByPlayer, tallyByTeam, emptyTally, type Context } from '../lib/stats';
+import { evolution, fmtPm, mvpOf, playerEvolution, tallyByPlayer, tallyByTeam, emptyTally } from '../lib/stats';
 import { downloadText, pointsCsv, safeFileName } from '../lib/csv';
 import { fmtClock, fmtDate, fmtTime, useLookups, useStoredState } from '../lib/hooks';
 import { isStaff, useAuth } from '../lib/auth';
 import { Confirm, Modal, Segmented, Tile, pmClass, useToast } from '../components/ui';
 import { HistoryRow, PointEditor } from '../components/tagging';
-import { EvolutionChart } from '../components/charts';
+import { EvolutionChart, type EvoSeries } from '../components/charts';
+import { Dot, StatsPanel } from '../components/StatsPanel';
+import { TEAM_COLOR, setName, slotsOf } from '../lib/slots';
 import type { PointRow } from '../lib/types';
 
 type Tab = 'home' | 'stats' | 'evolution' | 'history';
@@ -24,6 +26,7 @@ const TABS: { id: Tab; label: string }[] = [
 ];
 
 const cell = (n: number, cls: 'w' | 'e') => <td className={n ? cls : 'zero'}>{n}</td>;
+const sideLabel = (side: 'left' | 'right') => (side === 'left' ? 'Left' : 'Right');
 
 export default function MatchPage() {
   const { id = '' } = useParams();
@@ -34,8 +37,8 @@ export default function MatchPage() {
   const match = useLiveQuery(() => db.matches.get(id), [id]);
   const points = useLiveQuery(() => loadPoints(id), [id]);
   const [tab, setTab] = useStoredState<Tab>('ps.matchTab', 'home');
-  const [who, setWho] = useState<string>('all');
-  const [ctx, setCtx] = useState<Context>('all');
+  const [evoSet, setEvoSet] = useState<number>(0); // 0 = whole match
+  const [evoMode, setEvoMode] = useState<'pair' | 'individual'>('pair');
   const [histFilter, setHistFilter] = useState<'all' | 'winner' | 'error' | 'pressure'>('all');
   const [editId, setEditId] = useState<string | null>(null);
   const [askDelete, setAskDelete] = useState(false);
@@ -52,17 +55,14 @@ export default function MatchPage() {
 
   const canEdit = mode === 'local' || profile?.role === 'admin' || (staff && match.tagger_id === profile?.id);
   const teamName: Record<Team, string> = { A: lk.teamName(match.team_a_id), B: lk.teamName(match.team_b_id) };
-  const slots: { id: string; team: Team; side: string }[] = [
-    { id: match.a_left_id, team: 'A', side: 'Left' },
-    { id: match.a_right_id, team: 'A', side: 'Right' },
-    { id: match.b_left_id, team: 'B', side: 'Left' },
-    { id: match.b_right_id, team: 'B', side: 'Right' },
-  ];
+  const slots = slotsOf(match);
   const byPlayer = tallyByPlayer(rows);
   const byTeam = tallyByTeam(rows);
   const final = full?.result.final;
   const duration = match.started_at ? (match.ended_at ? Date.parse(match.ended_at) : Date.now()) - Date.parse(match.started_at) : null;
   const pressure = rows.filter((p) => p.is_pressure);
+  // MVP only when the whole match is here (staff); a player sees just their own points.
+  const mvp = staff ? mvpOf(byPlayer, slots.map((s) => s.id)) : null;
 
   const exportCsv = () => {
     const name = `${teamName.A} vs ${teamName.B} ${matchDate(match).slice(0, 10)}`;
@@ -116,6 +116,49 @@ export default function MatchPage() {
       )}
 
       <div className="section">
+        <div className="bar">Players</div>
+        <div className="box">
+          <div className="pcards">
+            {slots.map((s) => {
+              const tl = byPlayer[s.id] ?? emptyTally();
+              const pw = pressure.filter((p) => p.player_id === s.id && p.outcome === 'winner').length;
+              const pe = pressure.filter((p) => p.player_id === s.id && p.outcome === 'error').length;
+              return (
+                <Link key={s.id} to={`/player/${s.id}`} className={`pcard ${mvp === s.id ? 'is-mvp' : ''}`} style={{ ['--c' as string]: s.color }} data-testid="pcard">
+                  <div className="pc-head">
+                    <Dot color={s.color} />
+                    <b className="pc-name">{lk.playerName(s.id)}</b>
+                    {mvp === s.id && (
+                      <span className="mvp" data-testid="mvp" title="Best plus-minus of the match">
+                        ★ MVP
+                      </span>
+                    )}
+                  </div>
+                  <div className="pc-sub">
+                    {teamName[s.team]} · {sideLabel(s.side)}
+                  </div>
+                  <div className={`pc-pm ${pmClass(tl.pm)}`}>{fmtPm(tl.pm)}</div>
+                  <div className="pc-stats">
+                    <div className="w">
+                      <b>{tl.winners}</b>
+                      <span>Winners</span>
+                    </div>
+                    <div className="e">
+                      <b>{tl.errors}</b>
+                      <span>Unforced errors</span>
+                    </div>
+                  </div>
+                  <div className="pc-foot">
+                    Pressure points: {pw} W · {pe} E
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      <div className="section">
         <div className="bar">Per-player summary</div>
         <div className="box table-wrap">
           <table className="t" data-testid="player-summary">
@@ -146,7 +189,7 @@ export default function MatchPage() {
                             <Link to={`/player/${s.id}`}>{lk.playerName(s.id)}</Link>
                           </td>
                           <td>{teamName[t]}</td>
-                          <td>{s.side}</td>
+                          <td>{sideLabel(s.side)}</td>
                           {cell(tl.winners, 'w')}
                           {cell(tl.errors, 'e')}
                           <td className={pmClass(tl.pm)} style={{ fontWeight: 'bold' }}>
@@ -177,118 +220,60 @@ export default function MatchPage() {
   );
 
   // ---------- Stats ----------
-  const statPts = rows.filter((p) => (who === 'all' || p.player_id === who) && (ctx === 'all' || servingContext(match, p) === ctx));
-  const shots = shotTable(statPts);
-  const dirs = missDirTotals(statPts);
-  const sum = statPts.reduce(
-    (a, p) => {
-      if (p.outcome === 'winner') a.w++;
-      else a.e++;
-      return a;
-    },
-    { w: 0, e: 0 },
-  );
-  const stats = (
-    <>
-      <div className="row" style={{ marginBottom: 10 }}>
-        <Segmented
-          value={who}
-          options={[{ id: 'all', label: 'All players' }, ...slots.map((s) => ({ id: s.id, label: lk.playerName(s.id), sub: teamName[s.team] }))]}
-          onChange={setWho}
-          ariaLabel="Player"
-        />
-      </div>
-      <div className="row" style={{ marginBottom: 14 }}>
-        <Segmented
-          value={ctx}
-          options={[
-            { id: 'all', label: 'All points' },
-            { id: 'serve', label: 'Serving' },
-            { id: 'return', label: 'Returning' },
-          ]}
-          onChange={setCtx}
-          ariaLabel="Serve or return"
-        />
-        <span className="small muted">Serving = the tagged player's team served the point.</span>
-      </div>
-      <div className="bar">Shots{who !== 'all' ? `: ${lk.playerName(who)}` : ''}</div>
-      <div className="box table-wrap">
-        <table className="t" data-testid="stats-table">
-          <thead>
-            <tr>
-              <th className="l">Shot</th>
-              <th>Winners</th>
-              <th>Errors</th>
-              <th>Plus-minus</th>
-              <th>Out back ↑</th>
-              <th>Out left ←</th>
-              <th>Out right →</th>
-              <th>Net / short ↓</th>
-            </tr>
-          </thead>
-          <tbody>
-            {shots.map((s) => (
-              <tr key={s.shot}>
-                <td className="l">{s.label}</td>
-                {cell(s.winners, 'w')}
-                {cell(s.errors, 'e')}
-                <td className={pmClass(s.pm)} style={{ fontWeight: 'bold' }}>
-                  {fmtPm(s.pm)}
-                </td>
-                <td className={s.long ? '' : 'zero'}>{s.long}</td>
-                <td className={s.left ? '' : 'zero'}>{s.left}</td>
-                <td className={s.right ? '' : 'zero'}>{s.right}</td>
-                <td className={s.net ? '' : 'zero'}>{s.net}</td>
-              </tr>
-            ))}
-            {!shots.length && (
-              <tr>
-                <td colSpan={8} className="muted">
-                  No points here yet.
-                </td>
-              </tr>
-            )}
-            <tr className="total">
-              <td className="l">Total</td>
-              <td data-testid="stats-total-w">{sum.w}</td>
-              <td data-testid="stats-total-e">{sum.e}</td>
-              <td className={pmClass(sum.w - sum.e)}>{fmtPm(sum.w - sum.e)}</td>
-              <td>{dirs.long}</td>
-              <td>{dirs.left}</td>
-              <td>{dirs.right}</td>
-              <td>{dirs.net}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <p className="small muted">
-        {dirs.none} error{dirs.none === 1 ? '' : 's'} without a miss direction. Winners are the last shot that won the point; errors are unforced errors only.
-      </p>
-    </>
-  );
+  const stats = <StatsPanel match={match} rows={rows} lk={lk} teamName={teamName} />;
 
   // ---------- Performance evolution ----------
-  const evo = evolution(rows);
+  const evoSets = [...new Set(rows.map((p) => p.set_no))].sort((a, b) => a - b);
+  const evoRows = evoSet ? rows.filter((p) => p.set_no === evoSet) : rows;
+  const evo = evolution(evoRows);
   const last = evo[evo.length - 1];
+  const evoTally = tallyByPlayer(evoRows);
+  const pairSeries: EvoSeries[] = (['A', 'B'] as Team[]).map((t) => ({ key: t, name: teamName[t], color: TEAM_COLOR[t] }));
+  const playerSeries: EvoSeries[] = slots.map((s) => ({ key: s.id, name: lk.playerName(s.id), color: s.color, dashed: s.dashed }));
+  const individual = evoMode === 'individual';
+  const chartData = individual ? playerEvolution(evoRows, slots.map((s) => s.id)) : evo;
   const evolutionTab = (
     <>
       {!staff && <p className="small muted">Only your own points are counted here.</p>}
-      <EvolutionChart data={evo} teamA={teamName.A} teamB={teamName.B} />
+      <div className="filter-row">
+        {evoSets.length > 1 && (
+          <Segmented
+            value={evoSet}
+            options={[{ id: 0, label: 'Whole match' }, ...evoSets.map((n) => ({ id: n, label: setName(match, n) }))]}
+            onChange={setEvoSet}
+            ariaLabel="Which part of the match"
+          />
+        )}
+        <Segmented
+          value={evoMode}
+          options={[
+            { id: 'pair', label: 'Pair' },
+            { id: 'individual', label: 'Individual' },
+          ]}
+          onChange={setEvoMode}
+          ariaLabel="Lines per pair or per player"
+        />
+      </div>
+      <p className="small muted" style={{ margin: '0 0 6px' }}>
+        {individual ? 'One line per player: winners minus unforced errors.' : 'One line per pair: the two players added up.'}
+        {evoSet ? ` ${setName(match, evoSet)} only, starting from 0.` : ''}
+      </p>
+      <EvolutionChart data={chartData} series={individual ? playerSeries : pairSeries} marks={!evoSet} />
       <div className="section grid2">
         {(['A', 'B'] as Team[]).map((t) => {
           const ps = slots.filter((s) => s.team === t);
-          const boxSum = ps.reduce((a, s) => a + (byPlayer[s.id]?.pm ?? 0), 0);
+          const boxSum = ps.reduce((a, s) => a + (evoTally[s.id]?.pm ?? 0), 0);
           return (
             <div className="card" key={t}>
               <div className="row">
-                <i className={`sw ${t === 'A' ? 'a' : 'b'}`} style={{ width: 12, height: 4, display: 'inline-block', borderRadius: 2 }} />
+                <i className="pline" style={{ ['--c' as string]: TEAM_COLOR[t] }} />
                 <b className="grow">{teamName[t]}</b>
                 <span className={`${pmClass(last[t])}`} style={{ fontSize: 22, fontWeight: 'bold' }} data-testid={`evo-final-${t}`}>
                   {fmtPm(last[t])}
                 </span>
               </div>
               <div className="small muted">
-                = {ps.map((s) => `${lk.playerName(s.id)} ${fmtPm(byPlayer[s.id]?.pm ?? 0)}`).join(' + ')} ={' '}
+                = {ps.map((s) => `${lk.playerName(s.id)} ${fmtPm(evoTally[s.id]?.pm ?? 0)}`).join(' + ')} ={' '}
                 <span data-testid={`box-sum-${t}`}>{fmtPm(boxSum)}</span>
               </div>
             </div>
@@ -305,19 +290,26 @@ export default function MatchPage() {
               <tr>
                 <th>Point</th>
                 <th>Set</th>
-                <th>{teamName.A} +/-</th>
-                <th>{teamName.B} +/-</th>
+                {(individual ? playerSeries : pairSeries).map((s) => (
+                  <th key={s.key}>{s.name} +/-</th>
+                ))}
                 <th className="l">Score after</th>
               </tr>
             </thead>
             <tbody>
-              {evo.slice(1).map((e, i) => (
+              {chartData.slice(1).map((e, i) => (
                 <tr key={e.n}>
                   <td>{e.n}</td>
                   <td>{e.set}</td>
-                  <td className={pmClass(e.A)}>{fmtPm(e.A)}</td>
-                  <td className={pmClass(e.B)}>{fmtPm(e.B)}</td>
-                  <td className="l">{rows[i]?.score_after}</td>
+                  {(individual ? playerSeries : pairSeries).map((s) => {
+                    const v = (e as Record<string, number>)[s.key];
+                    return (
+                      <td key={s.key} className={pmClass(v)}>
+                        {fmtPm(v)}
+                      </td>
+                    );
+                  })}
+                  <td className="l">{evoRows[i]?.score_after}</td>
                 </tr>
               ))}
             </tbody>

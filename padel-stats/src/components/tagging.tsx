@@ -92,36 +92,42 @@ export function PlayerBox({
   return (
     <button
       type="button"
-      className={`pbox ${team === 'B' ? 'b' : ''} ${pressing ? 'pressing' : ''} ${flash === 'w' ? 'flash-w' : flash === 'e' ? 'flash-e' : ''} ${disabled ? 'disabled' : ''}`}
+      className={`pbox ${team === 'B' ? 'b' : 'a'} ${pressing ? 'pressing' : ''} ${flash === 'w' ? 'flash-w' : flash === 'e' ? 'flash-e' : ''} ${disabled ? 'disabled' : ''}`}
       data-testid={`box-${team}-${side}`}
-      aria-label={`${player?.name ?? 'Player'}: tap for a winner, hold for an unforced error. Key ${index}`}
+      aria-label={`${player?.name ?? 'Player'}${serving ? ' (serving)' : ''}: tap for a winner, hold for an unforced error. Key ${index}`}
       {...handlers}
     >
-      <div className="pname">
+      <div className="pbox-head">
         {serving && <i className="serving" title="Serving" data-testid="serving" />}
-        <span>{player?.name ?? '—'}</span>
+        <span className="pname">{player?.name ?? '—'}</span>
         <span className="side">{side}</span>
       </div>
-      <div className="bars">
-        <div className="bar-row">
-          <span className="k w">W</span>
-          <div className="track">
-            <div className="fill w" style={{ width: `${(tally.winners / scale) * 100}%` }} />
+      <div className="pbox-body">
+        <div className="bars">
+          <div className="bar-row">
+            <span className="cap w" title="Winners">
+              <span className="k">W</span>
+              <span className="n" data-testid="winners">{tally.winners}</span>
+            </span>
+            <div className="track">
+              <div className="fill w" style={{ width: `${(tally.winners / scale) * 100}%` }} />
+            </div>
           </div>
-          <span data-testid="winners">{tally.winners}</span>
+          <div className="bar-row">
+            <span className="cap e" title="Unforced errors">
+              <span className="k">E</span>
+              <span className="n" data-testid="errors">{tally.errors}</span>
+            </span>
+            <div className="track">
+              <div className="fill e" style={{ width: `${(tally.errors / scale) * 100}%` }} />
+            </div>
+          </div>
         </div>
-        <div className="bar-row">
-          <span className="k e">E</span>
-          <div className="track">
-            <div className="fill e" style={{ width: `${(tally.errors / scale) * 100}%` }} />
-          </div>
-          <span data-testid="errors">{tally.errors}</span>
+        <div className={`pm ${pmClass(tally.pm)}`} data-testid="pm">
+          {fmtPm(tally.pm)}
         </div>
       </div>
       <div className="hint">Tap = winner · Hold = error</div>
-      <div className={`pm ${pmClass(tally.pm)}`} data-testid="pm">
-        {fmtPm(tally.pm)}
-      </div>
     </button>
   );
 }

@@ -49,6 +49,19 @@ export function useLookups(): LookupData {
 
 const sideRank = (p: PlayerRow) => (p.preferred_side === 'left' ? 0 : p.preferred_side === 'right' ? 1 : 2);
 
+/** True while the media query matches, e.g. useMediaQuery('(max-width: 640px)') for phones. */
+export function useMediaQuery(query: string): boolean {
+  const [match, setMatch] = useState(() => typeof window !== 'undefined' && window.matchMedia(query).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(query);
+    const on = () => setMatch(mq.matches);
+    on();
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, [query]);
+  return match;
+}
+
 export function useNow(ms = 1000): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {

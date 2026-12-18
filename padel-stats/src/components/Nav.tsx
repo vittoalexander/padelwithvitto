@@ -5,7 +5,7 @@ import { useSync } from '../lib/syncContext';
 import { Confirm } from './ui';
 import { Logo } from './Logo';
 
-export function SyncDot({ dark = true }: { dark?: boolean }) {
+export function SyncDot({ dark = true, className = '' }: { dark?: boolean; className?: string }) {
   const { status, pending, syncNow, enabled } = useSync();
   let cls: string = status.state;
   let label: string;
@@ -21,7 +21,7 @@ export function SyncDot({ dark = true }: { dark?: boolean }) {
   } else label = 'Synced';
   return (
     <button
-      className={`sync ${cls}`}
+      className={`sync ${cls} ${className}`}
       style={dark ? undefined : { background: '#eef1f6' }}
       onClick={syncNow}
       title={status.lastError ?? label}
@@ -31,7 +31,7 @@ export function SyncDot({ dark = true }: { dark?: boolean }) {
       data-pending={pending}
     >
       <span className="dot" />
-      <span>{label}</span>
+      <span className="sync-label">{label}</span>
     </button>
   );
 }

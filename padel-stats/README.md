@@ -16,8 +16,8 @@ It is an installable web app (PWA): add it to the iPad Home Screen and it opens 
 | Matches | All matches, filters by type, category, level and player, CSV export |
 | New match | Teams and left/right players, type, category, level, source, tagger, format, deuce rule; optional details under "More details" |
 | Servers | Pick server 1 and server 2; servers 3 and 4 and the tiebreak rotation are automatic |
-| Tagging | 4 player boxes (Team A on top), tap = winner, hold = unforced error, optional shot, first bounce, miss direction and court spot; undo (with confirm), redo, history, fix a point, change server / format / deuce rule, finish flag |
-| Match page | Home (score and per-player summary), Stats (player x shot, serving or returning), Performance evolution (running team plus-minus), History (fix or delete a point) |
+| Tagging | Score card (sets, games, points), who is serving, deuce or deciding-point badge, match and set clocks; serving order 1-4; 4 player cards (Team A on top, "Swap ends" flips it), tap = winner, hold = unforced error, optional shot, first bounce, miss direction and court spot; live stats; undo (with confirm), redo, history, fix a point, change server / format / deuce rule, finish flag. On a phone the shot panel opens with "+ Detail", so tagging stays one tap per point |
+| Match page | Home (score, player cards with an MVP badge, per-player table), Stats (player x shot, by set, serving or returning), Performance evolution (whole match or one set, one line per pair or per player), History (fix or delete a point) |
 | Player | Plus-minus per set with a 5-set moving average, match history, shots, CSV export |
 | Roster | Teams and players |
 | Users (admin) | Roles and linking a player account to its player |
@@ -97,9 +97,9 @@ Install on iPad: open the URL in Safari, tap Share, then **Add to Home Screen**.
 ## Tests and checks
 
 ```bash
-npm test          # 48 unit tests: scoring engine, RLS on real Postgres (PGlite), offline sync, stats and CSV
+npm test          # 51 unit tests: scoring engine, RLS on real Postgres (PGlite), offline sync, stats and CSV
 npm run build     # type check and production build
-npm run e2e       # 16 browser checks on an iPad-sized screen, device-only build (needs Playwright with Chromium)
+npm run e2e       # 21 browser checks on iPad (landscape and portrait) and phone screens, device-only build (needs Playwright with Chromium)
 ```
 
 Live checks against your real Supabase project, with real logins (9 checks: the 3 roles, the airplane test with a lost server reply, what a player can see, opening offline after the login token expired, signing out offline). Build with your project's settings first; set `E2E_URL` to test the deployed site instead of a local preview:
@@ -115,7 +115,7 @@ The player login must be linked to Andi (or a player in South Navy, left side). 
 - `tests/engine.test.ts`: advantage, star, silver and golden points; pressure flags; 6-6 tiebreak; super tiebreak to 10; race to 4/6/8/9; set and match end; server rotation for games 1-8, across sets, in tiebreaks and after a change.
 - `tests/rls.test.ts`: runs the real migrations on PGlite and signs in as admin, coach, player and anonymous to prove what each can read and write; also checks the helpers are private and sign-up still works after the hardening.
 - `tests/sync.test.ts`: airplane mode (20 points offline sync as exactly 20 rows), a lost response does not duplicate, undo/redo/fix offline, changes during a push, pull never overwrites unsent changes, an undo on one device reaches another.
-- `tests/stats.test.ts`: seeded data: evolution = sum of player boxes, stats totals = history counts, 5-set moving average, CSV headers and one row per point.
+- `tests/stats.test.ts`: seeded data: evolution = sum of player boxes (whole match, one set, per player), stats totals = history counts, MVP rule, 5-set moving average, CSV headers and one row per point.
 
 To regenerate the demo data after changing the engine: `npm run seed` (writes `supabase/seed.sql` and `src/demo/demoData.json`). App icons: `npm run icons`.
 

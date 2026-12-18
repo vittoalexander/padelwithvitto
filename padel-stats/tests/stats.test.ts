@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import demo from '../src/demo/demoData.json';
 import { derive, engineConfigOf } from '../src/lib/matchData';
-import { evolution, playerSets, shotTable, sma, tallyByPlayer, tallyByTeam, missDirTotals } from '../src/lib/stats';
+import { emptyTally, evolution, mvpOf, playerEvolution, playerSets, shotTable, sma, tallyByPlayer, tallyByTeam, missDirTotals } from '../src/lib/stats';
 import { CSV_HEADERS, parseCsv, pointsCsv } from '../src/lib/csv';
 import { replay } from '../src/lib/engine';
 import type { MatchRow, PlayerRow, PointRow, TeamRow } from '../src/lib/types';
@@ -62,6 +62,47 @@ describe('match pages', () => {
     }
     const all = shotTable(pts);
     expect(all.reduce((s, r) => s + r.winners + r.errors, 0)).toBe(pts.length);
+  });
+});
+
+describe('match page views (whole match or one set, pair or individual)', () => {
+  it('one set on its own starts at 0 and ends at that set\'s plus-minus', () => {
+    for (const m of matches) {
+      const pts = ptsOf(m.id);
+      for (const set of new Set(pts.map((p) => p.set_no))) {
+        const inSet = pts.filter((p) => p.set_no === set);
+        const evo = evolution(inSet);
+        const first = Math.min(...inSet.map((p) => p.seq));
+        expect(evo[0]).toEqual({ n: first - 1, A: 0, B: 0, set });
+        const t = tallyByTeam(inSet);
+        expect([evo[evo.length - 1].A, evo[evo.length - 1].B]).toEqual([t.A.pm, t.B.pm]);
+      }
+    }
+  });
+
+  it('individual lines end at each player\'s box, and the two players of a team add up to the team line', () => {
+    for (const m of matches) {
+      const pts = ptsOf(m.id);
+      const ids = [m.a_left_id, m.a_right_id, m.b_left_id, m.b_right_id];
+      const ind = playerEvolution(pts, ids);
+      const team = evolution(pts);
+      expect(ind.length).toBe(team.length);
+      const box = tallyByPlayer(pts);
+      for (const id of ids) expect(ind[ind.length - 1][id]).toBe(box[id]?.pm ?? 0);
+      ind.forEach((row, i) => {
+        expect(row[m.a_left_id] + row[m.a_right_id]).toBe(team[i].A);
+        expect(row[m.b_left_id] + row[m.b_right_id]).toBe(team[i].B);
+      });
+    }
+  });
+
+  it('MVP: best plus-minus, then more winners, then fewer errors; none on a full tie or with no points', () => {
+    const t = (winners: number, errors: number) => ({ winners, errors, pm: winners - errors });
+    expect(mvpOf({ a: t(5, 3), b: t(4, 1), c: t(2, 2) }, ['a', 'b', 'c'])).toBe('b');
+    expect(mvpOf({ a: t(6, 3), b: t(4, 1) }, ['a', 'b'])).toBe('a'); // both +3, a has more winners
+    expect(mvpOf({ a: t(4, 1), b: t(4, 1) }, ['a', 'b'])).toBeNull();
+    expect(mvpOf({}, ['a', 'b'])).toBeNull();
+    expect(mvpOf({ a: emptyTally(), b: t(0, 2) }, ['a', 'b'])).toBe('b'); // the only player with a point
   });
 });
 
