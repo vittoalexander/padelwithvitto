@@ -13,15 +13,29 @@ export const Dot = ({ color }: { color: string }) => (
 );
 
 /** Shots per player: winners, errors, plus-minus and miss direction, with player, serve/return and set filters. */
-export function StatsPanel({ match, rows, lk, teamName }: { match: MatchRow; rows: PointRow[]; lk: LookupData; teamName: Record<Team, string> }) {
+export function StatsPanel({
+  match,
+  rows,
+  lk,
+  teamName,
+  setNo: fixedSet,
+}: {
+  match: MatchRow;
+  rows: PointRow[];
+  lk: LookupData;
+  teamName: Record<Team, string>;
+  /** When given, the set comes from the page's period toggle and this panel shows no set filter. */
+  setNo?: number;
+}) {
   const [who, setWho] = useState<string>('all');
-  const [ctx, setCtx] = useState<Context>('all');
-  const [setNo, setSetNo] = useState<number>(0); // 0 = every set
+  const [ctx, setCtx] = useState<Context | 'pressure'>('all');
+  const [ownSet, setSetNo] = useState<number>(0); // 0 = every set
+  const setNo = fixedSet ?? ownSet;
   const slots = slotsOf(match);
   const sets = [...new Set(rows.map((p) => p.set_no))].sort((a, b) => a - b);
 
   const statPts = rows.filter(
-    (p) => (who === 'all' || p.player_id === who) && (ctx === 'all' || servingContext(match, p) === ctx) && (!setNo || p.set_no === setNo),
+    (p) => (who === 'all' || p.player_id === who) && (ctx === 'all' || (ctx === 'pressure' ? !!p.is_pressure : servingContext(match, p) === ctx)) && (!setNo || p.set_no === setNo),
   );
   const shots = shotTable(statPts);
   const dirs = missDirTotals(statPts);
@@ -33,7 +47,7 @@ export function StatsPanel({ match, rows, lk, teamName }: { match: MatchRow; row
     },
     { w: 0, e: 0 },
   );
-  const scope = [who !== 'all' ? lk.playerName(who) : '', setNo ? setName(match, setNo) : ''].filter(Boolean).join(' · ');
+  const scope = [who !== 'all' ? lk.playerName(who) : '', setNo ? setName(match, setNo) : '', ctx === 'serve' ? 'serving' : ctx === 'return' ? 'returning' : ctx === 'pressure' ? 'pressure points' : ''].filter(Boolean).join(' · ');
 
   return (
     <>
@@ -58,7 +72,7 @@ export function StatsPanel({ match, rows, lk, teamName }: { match: MatchRow; row
         />
       </div>
       <div className="filter-row">
-        {sets.length > 1 && (
+        {fixedSet === undefined && sets.length > 1 && (
           <Segmented
             value={setNo}
             options={[{ id: 0, label: 'All sets' }, ...sets.map((n) => ({ id: n, label: setName(match, n) }))]}
@@ -72,6 +86,7 @@ export function StatsPanel({ match, rows, lk, teamName }: { match: MatchRow; row
             { id: 'all', label: 'All points' },
             { id: 'serve', label: 'Serving' },
             { id: 'return', label: 'Returning' },
+            { id: 'pressure', label: 'Pressure points' },
           ]}
           onChange={setCtx}
           ariaLabel="Serve or return"

@@ -17,7 +17,7 @@ import Settings from './pages/Settings';
 // Chart pages pull in Recharts: load them on demand (still precached for offline use).
 const MatchPage = lazy(() => import('./pages/MatchPage'));
 const PlayerProfile = lazy(() => import('./pages/PlayerProfile'));
-const Users = lazy(() => import('./pages/Users'));
+const Guide = lazy(() => import('./pages/Guide'));
 
 function Loading({ what = 'Loading…' }: { what?: string }) {
   return <div className="page muted">{what}</div>;
@@ -101,7 +101,8 @@ function Shell() {
       <Route path="/match/:id" element={<WithNav><MatchPage /></WithNav>} />
       <Route path="/player/:id" element={<WithNav><PlayerRoute /></WithNav>} />
       <Route path="/roster" element={<WithNav><StaffOnly><Roster /></StaffOnly></WithNav>} />
-      <Route path="/users" element={<WithNav>{profile.role === 'admin' ? <Users /> : <Navigate to="/" replace />}</WithNav>} />
+      <Route path="/users" element={<Navigate to="/roster" replace />} />
+      <Route path="/guide" element={<WithNav><Guide /></WithNav>} />
       <Route path="/settings" element={<WithNav><Settings /></WithNav>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

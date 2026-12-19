@@ -34,10 +34,16 @@ export interface Lookups {
   teams: Map<string, TeamRow>;
 }
 
+/** Side names: the team names, or the pairs when both sides come from the same team. */
+export function sideNamesOf(m: MatchRow, lk: Lookups): Record<'A' | 'B', string> {
+  const pn = (id: string) => lk.players.get(id)?.name ?? '?';
+  if (m.team_a_id === m.team_b_id) return { A: `${pn(m.a_left_id)} / ${pn(m.a_right_id)}`, B: `${pn(m.b_left_id)} / ${pn(m.b_right_id)}` };
+  return { A: lk.teams.get(m.team_a_id)?.name ?? 'Team A', B: lk.teams.get(m.team_b_id)?.name ?? 'Team B' };
+}
+
 export function matchTitle(m: MatchRow, lk: Lookups): string {
-  const a = lk.teams.get(m.team_a_id)?.name ?? 'Team A';
-  const b = lk.teams.get(m.team_b_id)?.name ?? 'Team B';
-  return `${a} vs ${b}`;
+  const n = sideNamesOf(m, lk);
+  return `${n.A} vs ${n.B}`;
 }
 
 /** One row per point, oldest match first. */
@@ -49,6 +55,7 @@ export function pointsCsv(matches: MatchRow[], points: PointRow[], lk: Lookups):
     const pts = sortPoints(points.filter((p) => p.match_id === m.id));
     for (const p of pts) {
       const ctx = servingContext(byMatch.get(p.match_id)!, p);
+      const sides = sideNamesOf(m, lk);
       rows.push([
         sheetDate(matchDate(m)),
         matchTitle(m, lk),
@@ -61,14 +68,14 @@ export function pointsCsv(matches: MatchRow[], points: PointRow[], lk: Lookups):
         p.seq,
         sheetDateTime(p.created_at),
         lk.players.get(p.player_id)?.name ?? p.player_id,
-        lk.teams.get(p.team === 'A' ? m.team_a_id : m.team_b_id)?.name ?? `Team ${p.team}`,
+        sides[p.team],
         p.team,
         p.outcome === 'winner' ? 'Winner' : 'Unforced error',
         p.outcome === 'winner' ? 1 : -1,
         shotLabel(p.shot),
         missDirLabel(p.miss_dir),
-        bounceLabel(p.bounce_zone),
-        missSpotLabel(p.miss_spot),
+        bounceLabel(p.bounce_zone, p.team),
+        missSpotLabel(p.miss_spot, p.team),
         p.server_id ? lk.players.get(p.server_id)?.name ?? '' : '',
         ctx === 'serve' ? 'Serve' : ctx === 'return' ? 'Return' : '',
         p.score_before,

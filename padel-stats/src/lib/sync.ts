@@ -22,17 +22,20 @@ export interface RemoteReader {
 export class NetworkError extends Error {}
 
 const COLUMNS: Record<SyncTable, string[]> = {
-  teams: ['id', 'name', 'created_at'],
-  players: ['id', 'name', 'profile_id', 'hand', 'preferred_side', 'created_at'],
+  teams: ['id', 'name', 'roster_limit', 'created_at'],
+  players: ['id', 'name', 'profile_id', 'hand', 'preferred_side', 'goals', 'created_at'],
   team_players: ['team_id', 'player_id', 'created_at'],
   matches: MATCH_COLUMNS as string[],
   points: POINT_COLUMNS as string[],
 };
 
+// Columns the server keeps NOT NULL: a row made before the column existed sends this instead.
+const DEFAULTS: Partial<Record<SyncTable, Record<string, unknown>>> = { players: { goals: [] } };
+
 function pick(table: SyncTable, row: Record<string, unknown>, op: 'upsert' | 'delete') {
   const cols = op === 'delete' ? KEY_COLS[table] : COLUMNS[table];
   const out: Record<string, unknown> = {};
-  for (const c of cols) out[c] = row[c] === undefined ? null : row[c];
+  for (const c of cols) out[c] = row[c] === undefined || row[c] === null ? (op === 'upsert' ? DEFAULTS[table]?.[c] ?? null : null) : row[c];
   return out;
 }
 

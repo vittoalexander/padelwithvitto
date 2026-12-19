@@ -38,11 +38,19 @@ export function savePlayer(p: PlayerRow) {
   });
 }
 
+/** Thrown when a team already has as many players as its roster limit allows. */
+export class RosterFullError extends Error {}
+
 export function addToTeam(teamId: string, playerId: string) {
   return serial(async () => {
-    await db.transaction('rw', db.team_players, db.outbox, async () => {
+    await db.transaction('rw', db.team_players, db.teams, db.outbox, async () => {
       const row = { team_id: teamId, player_id: playerId, created_at: nowIso() };
       if (await db.team_players.get([teamId, playerId])) return;
+      const team = await db.teams.get(teamId);
+      const count = await db.team_players.where('team_id').equals(teamId).count();
+      if (team?.roster_limit && count >= team.roster_limit) {
+        throw new RosterFullError(`${team.name} is full: ${count} of ${team.roster_limit} players. Raise the limit in the team settings first.`);
+      }
       await db.team_players.put(row);
       await enqueue('team_players', 'upsert', row);
     });

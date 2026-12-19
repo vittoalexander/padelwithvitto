@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CATEGORIES, COURT_SPEEDS, LEVELS, LEVEL_HINT, MATCH_TYPES, OUTSIDE_PLAY, SOURCES, TIMES_OF_DAY } from '../lib/catalog';
+import { CATEGORIES, CATEGORY_TONE, COURT_SPEEDS, LEVELS, LEVEL_INFO, LEVEL_TONE, MATCH_TYPES, OUTSIDE_PLAY, SOURCES, TIMES_OF_DAY, TYPE_TONE } from '../lib/catalog';
 import { DEUCE_RULES, FORMATS, type DeuceRule, type FormatId, type Team } from '../lib/engine';
 import { addToTeam, createMatch, savePlayer, saveTeam } from '../lib/repo';
-import { useLookups, type LookupData } from '../lib/hooks';
+import { useLookups } from '../lib/hooks';
 import { useAuth } from '../lib/auth';
 import { nowIso, uuid } from '../lib/ids';
 import { Modal, Segmented, useToast } from '../components/ui';
+import { ToneDot } from '../components/pills';
 import type { Category, MatchRow, MatchType, PlayerRow, Source } from '../lib/types';
 
 interface Required {
@@ -79,46 +80,17 @@ function YesNo({ value, onChange }: { value: boolean | null; onChange: (v: boole
   );
 }
 
-function PlayerSelect({
-  lk,
-  teamId,
-  value,
-  onChange,
-  testid,
-}: {
-  lk: LookupData;
-  teamId: string;
-  value: string;
-  onChange: (id: string) => void;
-  testid: string;
-}) {
-  const mine = teamId ? lk.playersOfTeam(teamId) : [];
-  const mineIds = new Set(mine.map((p) => p.id));
-  const others = lk.players.filter((p) => !mineIds.has(p.id));
-  return (
-    <select value={value} onChange={(e) => onChange(e.target.value)} data-testid={testid}>
-      <option value="">Pick a player</option>
-      {mine.length > 0 && (
-        <optgroup label="This team">
-          {mine.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </optgroup>
-      )}
-      {others.length > 0 && (
-        <optgroup label="Other players">
-          {others.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </optgroup>
-      )}
-    </select>
-  );
-}
+type SlotKey = 'a_left_id' | 'a_right_id' | 'b_left_id' | 'b_right_id';
+const SLOTS: { key: SlotKey; team: Team; side: 'left' | 'right' }[] = [
+  { key: 'a_left_id', team: 'A', side: 'left' },
+  { key: 'a_right_id', team: 'A', side: 'right' },
+  { key: 'b_left_id', team: 'B', side: 'left' },
+  { key: 'b_right_id', team: 'B', side: 'right' },
+];
+const slotName = (k: SlotKey) => {
+  const sl = SLOTS.find((x) => x.key === k)!;
+  return `${sl.team} ${sl.side}`;
+};
 
 export default function MatchSetup() {
   const lk = useLookups();
@@ -145,7 +117,8 @@ export default function MatchSetup() {
   });
   const [o, setO] = useState<Optional>(EMPTY_OPT);
   const [newTeamFor, setNewTeamFor] = useState<Team | null>(null);
-  const [newPlayerFor, setNewPlayerFor] = useState<{ team: Team; side: 'left' | 'right' } | null>(null);
+  const [newPlayerFor, setNewPlayerFor] = useState<SlotKey | null>(null);
+  const [active, setActive] = useState<SlotKey | null>(null);
   const [saving, setSaving] = useState(false);
   const [tried, setTried] = useState(false);
 
@@ -163,19 +136,37 @@ export default function MatchSetup() {
       }
     : r;
 
+  // Picking a team fills that side with the team's first two players not already on court.
+  // The same team can be on both sides (training): the other side then gets the next two players.
   const pickTeam = (t: Team, teamId: string) => {
-    const roster = teamId ? lk.playersOfTeam(teamId) : [];
+    const keys: SlotKey[] = t === 'A' ? ['a_left_id', 'a_right_id'] : ['b_left_id', 'b_right_id'];
+    const otherIds = new Set(SLOTS.filter((x) => !keys.includes(x.key)).map((x) => cur[x.key]).filter(Boolean));
+    const roster = (teamId ? lk.playersOfTeam(teamId) : []).filter((p) => !otherIds.has(p.id));
     const left = roster.find((p) => p.preferred_side === 'left') ?? roster[0];
     const right = roster.find((p) => p !== left && p.preferred_side !== 'left') ?? roster.find((p) => p !== left);
-    if (t === 'A') setR({ ...cur, team_a_id: teamId, a_left_id: left?.id ?? '', a_right_id: right?.id ?? '' });
-    else setR({ ...cur, team_b_id: teamId, b_left_id: left?.id ?? '', b_right_id: right?.id ?? '' });
+    const next = { ...cur, [t === 'A' ? 'team_a_id' : 'team_b_id']: teamId, [keys[0]]: left?.id ?? '', [keys[1]]: right?.id ?? '' };
+    setR(next);
+    setActive(SLOTS.find((x) => !next[x.key])?.key ?? null);
+  };
+
+  // Tap a player: they fill the highlighted spot, then the next empty spot lights up.
+  const usedBy = (pid: string) => SLOTS.find((x) => cur[x.key] === pid)?.key ?? null;
+  const target = active ?? SLOTS.find((x) => !cur[x.key])?.key ?? null;
+  const placePlayer = (pid: string, slot: SlotKey | null = target) => {
+    if (!slot || usedBy(pid)) return;
+    const next = { ...cur, [slot]: pid };
+    setR(next);
+    setActive(SLOTS.find((x) => !next[x.key])?.key ?? null);
+  };
+  const clearSlot = (k: SlotKey) => {
+    setR({ ...cur, [k]: '' });
+    setActive(k);
   };
 
   const missing = useMemo(() => {
     const m: string[] = [];
     if (!cur.team_a_id) m.push('Team A');
     if (!cur.team_b_id) m.push('Team B');
-    if (cur.team_a_id && cur.team_a_id === cur.team_b_id) m.push('two different teams');
     const ps = [cur.a_left_id, cur.a_right_id, cur.b_left_id, cur.b_right_id];
     if (ps.some((p) => !p)) m.push('all 4 players');
     else if (new Set(ps).size < 4) m.push('4 different players');
@@ -240,19 +231,14 @@ export default function MatchSetup() {
     }
   };
 
-  const teamCol = (t: Team) => {
+  const teamPicker = (t: Team) => {
     const teamId = t === 'A' ? cur.team_a_id : cur.team_b_id;
-    const left = t === 'A' ? cur.a_left_id : cur.b_left_id;
-    const right = t === 'A' ? cur.a_right_id : cur.b_right_id;
-    const set = (side: 'left' | 'right', id: string) =>
-      setR({ ...cur, [t === 'A' ? (side === 'left' ? 'a_left_id' : 'a_right_id') : side === 'left' ? 'b_left_id' : 'b_right_id']: id });
     const k = t.toLowerCase();
     return (
-      <div className={`team-col ${t === 'B' ? 'b' : ''}`}>
-        <h3>
-          <i className={`sw ${k}`} style={{ width: 12, height: 12, borderRadius: 3, display: 'inline-block' }} />
-          Team {t} <span className="small muted">({t === 'A' ? 'top of the court screen' : 'bottom of the court screen'})</span>
-        </h3>
+      <div className={`team-pick ${k}`}>
+        <span className="field-label req">
+          <i className={`sw ${k}`} /> Team {t} <span className="small muted">· {t === 'A' ? 'top' : 'bottom'} of the tagging screen</span>
+        </span>
         <div className="row" style={{ flexWrap: 'nowrap' }}>
           <select value={teamId} onChange={(e) => pickTeam(t, e.target.value)} data-testid={`team-${k}`} aria-label={`Team ${t}`}>
             <option value="">Pick a team</option>
@@ -266,29 +252,46 @@ export default function MatchSetup() {
             + Team
           </button>
         </div>
-        {(['left', 'right'] as const).map((side) => (
-          <label className="field" key={side}>
-            <span className="req">{side === 'left' ? 'Left player' : 'Right player'}</span>
-            <div className="row" style={{ flexWrap: 'nowrap' }}>
-              <PlayerSelect lk={lk} teamId={teamId} value={side === 'left' ? left : right} onChange={(id) => set(side, id)} testid={`${k}-${side}`} />
-              <button type="button" className="btn small" onClick={() => setNewPlayerFor({ team: t, side })}>
-                + Player
-              </button>
-            </div>
-          </label>
-        ))}
-        {left && right && (
-          <button
-            type="button"
-            className="btn small ghost"
-            onClick={() => setR({ ...cur, ...(t === 'A' ? { a_left_id: right, a_right_id: left } : { b_left_id: right, b_right_id: left }) })}
-          >
-            ⇄ Swap sides
+      </div>
+    );
+  };
+
+  const slotBtn = (k: SlotKey) => {
+    const sl = SLOTS.find((x) => x.key === k)!;
+    const pid = cur[k];
+    const on = target === k;
+    return (
+      <div className={`slot ${sl.team === 'B' ? 'b' : 'a'} ${on ? 'on' : ''} ${pid ? 'filled' : ''}`} key={k}>
+        <button type="button" className="slot-main" onClick={() => setActive(k)} aria-pressed={on} data-testid={`slot-${k.replace('_id', '').replace('_', '-')}`}>
+          <small>{sl.side === 'left' ? 'Left' : 'Right'}</small>
+          <b>{pid ? lk.playerName(pid) : on ? 'Tap a player below' : 'Empty'}</b>
+        </button>
+        {pid && (
+          <button type="button" className="slot-x" onClick={() => clearSlot(k)} aria-label={`Clear ${slotName(k)}`}>
+            ×
           </button>
         )}
       </div>
     );
   };
+
+  // Roster chips grouped by team: the teams on court first, then other teams, then players with no team.
+  const groups = (() => {
+    const out: { id: string; name: string; players: PlayerRow[] }[] = [];
+    const seen = new Set<string>();
+    const order = [cur.team_a_id, cur.team_b_id, ...lk.teams.map((t) => t.id)].filter((x, i, a) => x && a.indexOf(x) === i);
+    for (const tid of order) {
+      const ps = lk.playersOfTeam(tid).filter((p) => !seen.has(p.id));
+      ps.forEach((p) => seen.add(p.id));
+      if (ps.length) out.push({ id: tid, name: lk.teamName(tid), players: ps });
+    }
+    const rest = lk.players.filter((p) => !seen.has(p.id));
+    if (rest.length) out.push({ id: 'none', name: 'No team', players: rest });
+    return out;
+  })();
+
+  const swapSides = (t: Team) =>
+    setR({ ...cur, ...(t === 'A' ? { a_left_id: cur.a_right_id, a_right_id: cur.a_left_id } : { b_left_id: cur.b_right_id, b_right_id: cur.b_left_id }) });
 
   if (!lk.ready) return <div className="page muted">Loading roster…</div>;
 
@@ -299,16 +302,79 @@ export default function MatchSetup() {
       </div>
       <p className="subtitle">Required: teams and players, match type, category and level, source and tagger. Everything else can wait.</p>
 
-      <div className="grid2">
-        {teamCol('A')}
-        {teamCol('B')}
-      </div>
+      <section className="card players-card" aria-label="Teams and players">
+        <div className="team-picks">
+          {teamPicker('A')}
+          {teamPicker('B')}
+        </div>
+        {cur.team_a_id && cur.team_a_id === cur.team_b_id && (
+          <p className="small muted" data-testid="same-team-note">
+            Same team on both sides (training): each side is named after its two players.
+          </p>
+        )}
+        <div className="slot-court" aria-label="Players on court">
+          <div className="slot-row">
+            <span className="slot-team a">A</span>
+            {slotBtn('a_left_id')}
+            {slotBtn('a_right_id')}
+            <button type="button" className="btn small ghost" onClick={() => swapSides('A')} disabled={!cur.a_left_id || !cur.a_right_id} aria-label="Swap Team A sides">
+              ⇄
+            </button>
+          </div>
+          <div className="slot-net" />
+          <div className="slot-row">
+            <span className="slot-team b">B</span>
+            {slotBtn('b_left_id')}
+            {slotBtn('b_right_id')}
+            <button type="button" className="btn small ghost" onClick={() => swapSides('B')} disabled={!cur.b_left_id || !cur.b_right_id} aria-label="Swap Team B sides">
+              ⇄
+            </button>
+          </div>
+        </div>
+        <p className="small muted" style={{ margin: '4px 0 8px' }}>
+          {target ? `Tap a player for ${slotName(target)}. A player already on court can't be picked twice.` : 'All 4 players picked. Tap a spot to change it.'}
+        </p>
+        <div className="roster-pick">
+          {groups.map((g) => (
+            <div className="rp-group" key={g.id}>
+              <span className="rp-name">{g.name}</span>
+              <div className="rp-chips">
+                {g.players.map((pl) => {
+                  const used = usedBy(pl.id);
+                  return (
+                    <button
+                      type="button"
+                      key={pl.id}
+                      className={`rp-chip ${used ? 'used' : ''}`}
+                      disabled={!!used || !target}
+                      onClick={() => placePlayer(pl.id)}
+                      data-testid={`pick-${pl.id}`}
+                      aria-label={used ? `${pl.name}, already ${slotName(used)}` : `Put ${pl.name} at ${target ? slotName(target) : ''}`}
+                    >
+                      {pl.name}
+                      {used && <small>{slotName(used)}</small>}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+          <button type="button" className="btn small" onClick={() => setNewPlayerFor(target ?? 'a_left_id')} disabled={!target}>
+            + New player
+          </button>
+        </div>
+      </section>
 
       <div className="section stack" style={{ gap: 16 }}>
         <div className="fields-grid grid2">
           <div className="stack">
             <span className="field-label req">Match type</span>
-            <Segmented value={cur.type} options={MATCH_TYPES.map((t) => ({ id: t.id, label: t.label }))} onChange={(v) => setR({ ...cur, type: v })} ariaLabel="Match type" />
+            <Segmented
+              value={cur.type}
+              options={MATCH_TYPES.map((t) => ({ id: t.id, label: <><ToneDot color={TYPE_TONE[t.id].fg} />{t.label}</> }))}
+              onChange={(v) => setR({ ...cur, type: v })}
+              ariaLabel="Match type"
+            />
           </div>
           <div className="stack">
             <span className="field-label req">Source</span>
@@ -316,16 +382,26 @@ export default function MatchSetup() {
           </div>
           <div className="stack">
             <span className="field-label req">Category</span>
-            <Segmented value={cur.category} options={CATEGORIES.map((c) => ({ id: c, label: c }))} onChange={(v) => setR({ ...cur, category: v })} ariaLabel="Category" />
+            <Segmented
+              value={cur.category}
+              options={CATEGORIES.map((c) => ({ id: c, label: <><ToneDot color={CATEGORY_TONE[c].fg} />{c}</> }))}
+              onChange={(v) => setR({ ...cur, category: v })}
+              ariaLabel="Category"
+            />
           </div>
           <div className="stack">
             <span className="field-label req">Level</span>
             <Segmented
               value={cur.level}
-              options={LEVELS.map((l) => ({ id: l, label: String(l), sub: LEVEL_HINT[l] }))}
+              options={LEVELS.map((l) => ({ id: l, label: <><ToneDot color={LEVEL_TONE[l].bg} />{l}</>, sub: LEVEL_INFO[l].name }))}
               onChange={(v) => setR({ ...cur, level: v })}
               ariaLabel="Level"
             />
+            <span className="small muted" data-testid="level-help">
+              {cur.level
+                ? `Level ${cur.level}: ${LEVEL_INFO[cur.level].name}, Playtomic ${LEVEL_INFO[cur.level].range}. ${LEVEL_INFO[cur.level].desc}`
+                : "Playtomic scale: the 4 players' average Playtomic level, rounded (3.6 → level 4)."}
+            </span>
           </div>
           <div className="stack">
             <span className="field-label req">Format</span>
@@ -429,20 +505,19 @@ export default function MatchSetup() {
           onClose={() => setNewTeamFor(null)}
           onSaved={(id) => {
             setNewTeamFor(null);
-            if (newTeamFor === 'A') setR({ ...cur, team_a_id: id, a_left_id: '', a_right_id: '' });
-            else setR({ ...cur, team_b_id: id, b_left_id: '', b_right_id: '' });
+            setR({ ...cur, [newTeamFor === 'A' ? 'team_a_id' : 'team_b_id']: id });
           }}
         />
       )}
       {newPlayerFor && (
         <NewPlayerModal
-          teamId={newPlayerFor.team === 'A' ? cur.team_a_id : cur.team_b_id}
-          side={newPlayerFor.side}
+          teamId={newPlayerFor.startsWith('a') ? cur.team_a_id : cur.team_b_id}
+          side={newPlayerFor.includes('left') ? 'left' : 'right'}
           onClose={() => setNewPlayerFor(null)}
-          onSaved={(p) => {
-            const key = newPlayerFor.team === 'A' ? (newPlayerFor.side === 'left' ? 'a_left_id' : 'a_right_id') : newPlayerFor.side === 'left' ? 'b_left_id' : 'b_right_id';
+          onSaved={(pl) => {
+            const slot = newPlayerFor;
             setNewPlayerFor(null);
-            setR({ ...cur, [key]: p.id });
+            placePlayer(pl.id, slot);
           }}
         />
       )}
@@ -487,14 +562,21 @@ export function NewPlayerModal({
   onClose: () => void;
   onSaved: (p: PlayerRow) => void;
 }) {
+  const toast = useToast();
   const [name, setName] = useState('');
   const [pref, setPref] = useState<'left' | 'right' | null>(side ?? null);
   const [hand, setHand] = useState<'R' | 'L' | null>('R');
   const save = async () => {
     if (!name.trim()) return;
-    const p: PlayerRow = { id: uuid(), name: name.trim(), profile_id: null, hand, preferred_side: pref, created_at: nowIso() };
+    const p: PlayerRow = { id: uuid(), name: name.trim(), profile_id: null, hand, preferred_side: pref, goals: [], created_at: nowIso() };
     await savePlayer(p);
-    if (teamId) await addToTeam(teamId, p.id);
+    if (teamId) {
+      try {
+        await addToTeam(teamId, p.id);
+      } catch (e) {
+        toast(`${p.name} saved, but not added to the team: ${(e as Error).message}`);
+      }
+    }
     onSaved(p);
   };
   return (

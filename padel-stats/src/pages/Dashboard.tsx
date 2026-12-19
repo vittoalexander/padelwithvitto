@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../lib/db';
-import { CATEGORIES, LEVELS, MATCH_TYPES, sourceLabel, typeLabel } from '../lib/catalog';
+import { CATEGORIES, LEVELS, LEVEL_INFO, MATCH_TYPES, sourceLabel } from '../lib/catalog';
 import { formatInfo } from '../lib/engine';
 import { matchDate, playerIdsOf } from '../lib/matchData';
 import { downloadText, pointsCsv, safeFileName } from '../lib/csv';
@@ -10,6 +10,7 @@ import { fmtDate, useLookups, useStoredState } from '../lib/hooks';
 import { useAuth } from '../lib/auth';
 import { loadDemoData } from '../lib/demo';
 import { Tile, useToast } from '../components/ui';
+import { MatchTags } from '../components/pills';
 import type { MatchRow } from '../lib/types';
 
 interface Filters {
@@ -110,7 +111,7 @@ export default function Dashboard() {
             <option value="">All levels</option>
             {LEVELS.map((l) => (
               <option key={l} value={l}>
-                Level {l}
+                Level {l} · {LEVEL_INFO[l].name}
               </option>
             ))}
           </select>
@@ -167,10 +168,7 @@ export default function Dashboard() {
             <div className="card match-card" key={m.id} data-testid="match-card">
               <div className="row small" style={{ gap: 6 }}>
                 <b>{fmtDate(matchDate(m))}</b>
-                <span className="pill">{typeLabel(m.type)}</span>
-                <span className="pill">
-                  {m.category} · L{m.level}
-                </span>
+                <MatchTags m={m} />
                 <span className="pill">{sourceLabel(m.source)}</span>
                 <span className="right">
                   <StatusPill m={m} />
@@ -181,7 +179,7 @@ export default function Dashboard() {
                   <div key={t}>
                     <div className="tname">
                       <i className={`sw ${t === 'A' ? 'a' : 'b'}`} />
-                      {lk.teamName(t === 'A' ? m.team_a_id : m.team_b_id)}
+                      {lk.sideNames(m)[t]}
                       {m.status === 'finished' && m.winner_team === t && <span className="pill done">Won</span>}
                     </div>
                     <div className="tplayers">
@@ -208,7 +206,7 @@ export default function Dashboard() {
                     Tag points
                   </Link>
                 )}
-                <button className="btn small ghost" onClick={() => exportMatches([m], `${lk.teamName(m.team_a_id)} vs ${lk.teamName(m.team_b_id)} ${matchDate(m).slice(0, 10)}`)}>
+                <button className="btn small ghost" onClick={() => exportMatches([m], `${lk.sideNames(m).A} vs ${lk.sideNames(m).B} ${matchDate(m).slice(0, 10)}`)}>
                   CSV
                 </button>
               </div>

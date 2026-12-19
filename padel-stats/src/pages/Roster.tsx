@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { addToTeam, removeFromTeam, savePlayer, saveTeam } from '../lib/repo';
+import { LoginsSection } from './Users';
 import { useLookups } from '../lib/hooks';
 import { useAuth } from '../lib/auth';
 import { Confirm, Modal, Segmented, useToast } from '../components/ui';
@@ -78,7 +79,7 @@ export function PlayerEditor({ player, onClose }: { player: PlayerRow; onClose: 
 export default function Roster() {
   const lk = useLookups();
   const toast = useToast();
-  const { mode } = useAuth();
+  const { mode, profile } = useAuth();
   const [newTeam, setNewTeam] = useState(false);
   const [newPlayerTeam, setNewPlayerTeam] = useState<string | null>(null);
   const [editPlayer, setEditPlayer] = useState<PlayerRow | null>(null);
@@ -100,7 +101,19 @@ export default function Roster() {
           + Team
         </button>
       </div>
-      <p className="subtitle">Teams and players for match setup. A player can be on more than one team.</p>
+      <p className="subtitle">
+        A team is a squad: a group of players you pick from in match setup (a club, an academy group or a league team). A player can be on more than one
+        team, and a team can play itself in training.
+      </p>
+      {(() => {
+        const over = lk.teams.filter((t) => t.roster_limit && lk.playersOfTeam(t.id).length > t.roster_limit);
+        return over.length ? (
+          <div className="warn-box" role="alert" data-testid="roster-check">
+            <b>Roster check:</b>{' '}
+            {over.map((t) => `${t.name} has ${lk.playersOfTeam(t.id).length} players, over its limit of ${t.roster_limit}`).join('; ')}. Remove players or raise the limit.
+          </div>
+        ) : null;
+      })()}
 
       <div className="grid2">
         {lk.teams.map((t) => {
@@ -110,8 +123,12 @@ export default function Roster() {
             <div className="card stack" key={t.id} data-testid="team-card">
               <div className="row">
                 <h2 className="grow">{t.name}</h2>
+                <span className={`pill ${t.roster_limit && ps.length >= t.roster_limit ? (ps.length > t.roster_limit ? 'live' : 'gold') : ''}`} data-testid="roster-count">
+                  {ps.length}
+                  {t.roster_limit ? ` / ${t.roster_limit}` : ''} players
+                </span>
                 <button className="btn small ghost" onClick={() => setRenameTeam(t)}>
-                  Rename
+                  Team settings
                 </button>
               </div>
               {ps.map((p) => (
@@ -131,8 +148,12 @@ export default function Roster() {
                   value=""
                   onChange={async (e) => {
                     if (!e.target.value) return;
-                    await addToTeam(t.id, e.target.value);
-                    toast('Added to the team');
+                    try {
+                      await addToTeam(t.id, e.target.value);
+                      toast('Added to the team');
+                    } catch (err) {
+                      toast((err as Error).message);
+                    }
                   }}
                   aria-label={`Add a player to ${t.name}`}
                 >
@@ -189,6 +210,8 @@ export default function Roster() {
         </div>
       </div>
 
+      {profile?.role === 'admin' && mode === 'supabase' && <LoginsSection />}
+
       {newTeam && <NewTeamModal onClose={() => setNewTeam(false)} onSaved={() => setNewTeam(false)} />}
       {newPlayerTeam !== null && <NewPlayerModal teamId={newPlayerTeam} onClose={() => setNewPlayerTeam(null)} onSaved={() => setNewPlayerTeam(null)} />}
       {editPlayer && <PlayerEditor player={editPlayer} onClose={() => setEditPlayer(null)} />}
@@ -211,25 +234,35 @@ export default function Roster() {
 
 function RenameTeam({ team, onClose }: { team: TeamRow; onClose: () => void }) {
   const [name, setName] = useState(team.name);
+  const [limit, setLimit] = useState(team.roster_limit ? String(team.roster_limit) : '');
+  const n = limit.trim() ? Math.round(Number(limit)) : null;
+  const ok = !!name.trim() && (n === null || (Number.isFinite(n) && n >= 2 && n <= 60));
   const save = async () => {
-    if (!name.trim()) return;
-    await saveTeam({ ...team, name: name.trim() });
+    if (!ok) return;
+    await saveTeam({ ...team, name: name.trim(), roster_limit: n });
     onClose();
   };
   return (
     <Modal
-      title="Rename team"
+      title="Team settings"
       onClose={onClose}
       footer={
-        <button className="btn primary" disabled={!name.trim()} onClick={save}>
+        <button className="btn primary" disabled={!ok} onClick={save} data-testid="save-team-settings">
           Save
         </button>
       }
     >
-      <label className="field">
-        <span>Team name</span>
-        <input type="text" autoFocus value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save()} />
-      </label>
+      <div className="stack">
+        <label className="field">
+          <span>Team name</span>
+          <input type="text" autoFocus value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save()} />
+        </label>
+        <label className="field">
+          <span>Roster limit (most players on this team; empty = no limit)</span>
+          <input type="number" min={2} max={60} inputMode="numeric" value={limit} onChange={(e) => setLimit(e.target.value)} data-testid="roster-limit" />
+        </label>
+        {n !== null && !ok && <span className="err-msg">Use a number from 2 to 60.</span>}
+      </div>
     </Modal>
   );
 }

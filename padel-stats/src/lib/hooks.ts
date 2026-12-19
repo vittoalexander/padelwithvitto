@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from './db';
-import type { PlayerRow, Profile, TeamPlayerRow, TeamRow } from './types';
+import type { MatchRow, PlayerRow, Profile, TeamPlayerRow, TeamRow } from './types';
+import type { Team } from './engine';
+
+type SideFields = Pick<MatchRow, 'team_a_id' | 'team_b_id' | 'a_left_id' | 'a_right_id' | 'b_left_id' | 'b_right_id'>;
 
 export interface LookupData {
   ready: boolean;
@@ -14,6 +17,11 @@ export interface LookupData {
   playersOfTeam(teamId: string): PlayerRow[];
   playerName(id: string | null | undefined): string;
   teamName(id: string | null | undefined): string;
+  /**
+   * Names of the two sides of a match: the team names, or the pairs ("Andi / Bima") when both
+   * sides come from the same team (a training match inside one squad).
+   */
+  sideNames(m: SideFields): Record<Team, string>;
 }
 
 export function useLookups(): LookupData {
@@ -27,6 +35,8 @@ export function useLookups(): LookupData {
     const tp = teamPlayers ?? [];
     const teamById = new Map(t.map((x) => [x.id, x]));
     const playerById = new Map(p.map((x) => [x.id, x]));
+    const playerName = (id: string | null | undefined) => (id ? playerById.get(id)?.name ?? 'Unknown player' : '');
+    const teamName = (id: string | null | undefined) => (id ? teamById.get(id)?.name ?? 'Unknown team' : '');
     return {
       ready: !!(teams && players && teamPlayers),
       teams: t,
@@ -41,8 +51,12 @@ export function useLookups(): LookupData {
           .map((x) => playerById.get(x.player_id))
           .filter((x): x is PlayerRow => !!x)
           .sort((a, b) => sideRank(a) - sideRank(b) || a.name.localeCompare(b.name)),
-      playerName: (id) => (id ? playerById.get(id)?.name ?? 'Unknown player' : ''),
-      teamName: (id) => (id ? teamById.get(id)?.name ?? 'Unknown team' : ''),
+      playerName,
+      teamName,
+      sideNames: (m: SideFields) =>
+        m.team_a_id && m.team_a_id === m.team_b_id
+          ? { A: `${playerName(m.a_left_id)} / ${playerName(m.a_right_id)}`, B: `${playerName(m.b_left_id)} / ${playerName(m.b_right_id)}` }
+          : { A: teamName(m.team_a_id), B: teamName(m.team_b_id) },
     };
   }, [teams, players, teamPlayers, profiles]);
 }

@@ -1,7 +1,7 @@
 import { finalScoreText, replay, scoreText, type EngineConfig, type ReplayResult, type Team } from './engine';
 import type { MatchRow, PointRow } from './types';
 
-type EngineFields = Pick<
+export type EngineFields = Pick<
   MatchRow,
   'format' | 'deuce_rule' | 'a_left_id' | 'a_right_id' | 'b_left_id' | 'b_right_id' | 'server_order' | 'server_changes'
 >;
@@ -58,6 +58,21 @@ export function matchSummary(result: ReplayResult): { score_summary: string; win
     score_summary: result.final.finished ? finalScoreText(result.final) : scoreText(result.final),
     winner_team: result.final.winner,
   };
+}
+
+/** The describing steps every point needs; a step is listed while its answer is still missing. */
+export type DetailStep = 'shot' | 'bounce' | 'dir' | 'spot';
+
+/**
+ * The next detail a point still needs: the shot, then for a winner the first-bounce quadrant, for an
+ * unforced error the miss direction and then the court spot. Null once the point is fully described.
+ */
+export function missingDetail(p: Pick<PointRow, 'outcome' | 'shot' | 'bounce_zone' | 'miss_dir' | 'miss_spot'> | undefined): DetailStep | null {
+  if (!p) return null;
+  if (!p.shot) return 'shot';
+  if (p.outcome === 'winner') return p.bounce_zone ? null : 'bounce';
+  if (!p.miss_dir) return 'dir';
+  return p.miss_spot ? null : 'spot';
 }
 
 export function playerIdsOf(m: MatchRow): string[] {

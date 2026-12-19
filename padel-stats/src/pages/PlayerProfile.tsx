@@ -3,14 +3,19 @@ import { Link, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../lib/db';
 import { matchDate, teamOfPlayer } from '../lib/matchData';
-import { MATCH_TYPES, typeLabel } from '../lib/catalog';
-import { emptyTally, addTo, fmtAvg, fmtPm, playerSets, shotTable } from '../lib/stats';
+import { MATCH_TYPES } from '../lib/catalog';
+import { emptyTally, addTo, fmtAvg, fmtPm, playerSets, shotTable, type SetPm } from '../lib/stats';
 import { downloadText, pointsCsv, safeFileName } from '../lib/csv';
 import { fmtDate, useLookups } from '../lib/hooks';
 import { useAuth, isStaff } from '../lib/auth';
-import { Segmented, Tile, pmClass } from '../components/ui';
+import { Modal, Segmented, Tile, pmClass } from '../components/ui';
 import { SetPmChart } from '../components/charts';
+import { CategoryPill, LevelPill, TypePill } from '../components/pills';
 import { PlayerEditor } from './Roster';
+import { GOAL_METRICS, goalMetric, goalProgress, personalBests } from '../lib/goals';
+import { savePlayer } from '../lib/repo';
+import { nowIso, uuid } from '../lib/ids';
+import type { Goal, GoalMetric, MatchRow, PlayerRow, PointRow } from '../lib/types';
 
 export default function PlayerProfile() {
   const { id = '' } = useParams();
@@ -43,6 +48,7 @@ export default function PlayerProfile() {
   const perSet = sets.length ? total.pm / sets.length : null;
   const ordered = [...matches].sort((a, b) => matchDate(b).localeCompare(matchDate(a)));
   const shots = shotTable(pts);
+  const bests = personalBests(id, matches, pts, sets, (m) => `${lk.sideNames(m).A} vs ${lk.sideNames(m).B}`);
 
   const exportCsv = () =>
     downloadText(`${safeFileName(`${player.name} points`)}.csv`, pointsCsv(matches, pts, { players: lk.playerById, teams: lk.teamById }));
@@ -80,6 +86,27 @@ export default function PlayerProfile() {
         <Tile label="Last 5 sets" value={<span data-testid="last-sma">{fmtAvg(lastAvg)}</span>} cap={sets.length < 5 ? 'needs 5 sets' : '5-set moving average'} />
       </div>
 
+      <GoalsSection player={player} staff={isStaff(profile)} sets={sets} matches={matches} pts={pts} />
+
+      <div className="section">
+        <div className="bar">Personal bests</div>
+        <div className="box">
+          {bests.length ? (
+            <div className="bests" data-testid="bests">
+              {bests.map((b) => (
+                <div className="best" key={b.id}>
+                  <span className="b-label">{b.label}</span>
+                  <b className="b-value">{b.value}</b>
+                  {b.detail && (b.matchId ? <Link to={`/match/${b.matchId}`} className="small">{b.detail}</Link> : <span className="small muted">{b.detail}</span>)}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="muted">No matches yet.</p>
+          )}
+        </div>
+      </div>
+
       <div className="section">
         <div className="bar">Plus-minus per set, with the 5-set moving average</div>
         <div className="box">
@@ -113,7 +140,7 @@ export default function PlayerProfile() {
                         <td>{i + 1}</td>
                         <td>{fmtDate(s.date)}</td>
                         <td className="l">
-                          {lk.teamName(m.team_a_id)} vs {lk.teamName(m.team_b_id)}
+                          {lk.sideNames(m).A} vs {lk.sideNames(m).B}
                         </td>
                         <td>{s.setNo}</td>
                         <td>{s.winners}</td>
@@ -158,12 +185,17 @@ export default function PlayerProfile() {
                     <td>{fmtDate(matchDate(m))}</td>
                     <td className="l">
                       <Link to={`/match/${m.id}`}>
-                        {lk.teamName(m.team_a_id)} vs {lk.teamName(m.team_b_id)}
+                        {lk.sideNames(m).A} vs {lk.sideNames(m).B}
                       </Link>
                     </td>
-                    <td>{typeLabel(m.type)}</td>
                     <td>
-                      {m.category} {m.level}
+                      <TypePill type={m.type} />
+                    </td>
+                    <td>
+                      <span className="match-tags">
+                        <CategoryPill category={m.category} />
+                        <LevelPill level={m.level} />
+                      </span>
                     </td>
                     <td className={res === 'Won' ? 'w' : res === 'Lost' ? 'e' : ''}>{res}</td>
                     <td className="l">{m.score_summary}</td>
@@ -222,5 +254,99 @@ export default function PlayerProfile() {
       </div>
       {edit && <PlayerEditor player={player} onClose={() => setEdit(false)} />}
     </div>
+  );
+}
+
+/** Goals a coach sets for the player, with progress over the last 5 sets (or matches). */
+function GoalsSection({ player, staff, sets, matches, pts }: { player: PlayerRow; staff: boolean; sets: SetPm[]; matches: MatchRow[]; pts: PointRow[] }) {
+  const [adding, setAdding] = useState(false);
+  const goals = player.goals ?? [];
+  const remove = async (g: Goal) => savePlayer({ ...player, goals: goals.filter((x) => x.id !== g.id) });
+  if (!goals.length && !staff) return null;
+  return (
+    <div className="section">
+      <div className="bar">Goals</div>
+      <div className="box">
+        {!goals.length && <p className="muted">No goals yet. Add one: for example, unforced errors per set at 3 or fewer.</p>}
+        <div className="goals" data-testid="goals">
+          {goals.map((g) => {
+            const m = goalMetric(g.metric);
+            const pr = goalProgress(g, sets, matches, pts);
+            const f = (n: number) => (g.metric === 'ue_set' || g.metric === 'w_set' ? n.toFixed(1) : (n > 0 ? '+' : '') + n.toFixed(1));
+            return (
+              <div className={`goal ${pr.current == null ? '' : pr.met ? 'met' : 'notyet'}`} key={g.id} data-testid="goal">
+                <div className="g-top">
+                  <b>{m.label}</b>
+                  <span className={`pill ${pr.current == null ? '' : pr.met ? 'done' : 'gold'}`}>{pr.current == null ? 'No data yet' : pr.met ? 'On target' : 'Not yet'}</span>
+                </div>
+                <div className="g-nums">
+                  <span>
+                    Target <b>{m.higher ? '≥' : '≤'} {f(g.target)}</b> {m.unit}
+                  </span>
+                  <span>
+                    Now <b>{pr.current == null ? '–' : f(pr.current)}</b>
+                    {pr.over ? ` (last ${pr.over} ${g.metric === 'pressure_pm' ? (pr.over === 1 ? 'match' : 'matches') : pr.over === 1 ? 'set' : 'sets'})` : ''}
+                  </span>
+                  {pr.current != null && !pr.met && <span className="muted">{pr.toGo.toFixed(1)} to go</span>}
+                </div>
+                {g.note && <p className="small muted" style={{ margin: '4px 0 0' }}>{g.note}</p>}
+                {staff && (
+                  <button className="btn small ghost" onClick={() => remove(g)} aria-label={`Remove goal ${m.label}`}>
+                    Remove
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+        {staff && (
+          <button className="btn small" onClick={() => setAdding(true)} data-testid="add-goal">
+            + Goal
+          </button>
+        )}
+      </div>
+      {adding && <GoalEditor onClose={() => setAdding(false)} onSave={(g) => savePlayer({ ...player, goals: [...goals, g] }).then(() => setAdding(false))} />}
+    </div>
+  );
+}
+
+function GoalEditor({ onClose, onSave }: { onClose: () => void; onSave: (g: Goal) => void }) {
+  const [metric, setMetric] = useState<GoalMetric>('ue_set');
+  const [target, setTarget] = useState('3');
+  const [note, setNote] = useState('');
+  const m = goalMetric(metric);
+  const n = Number(target);
+  const ok = target.trim() !== '' && Number.isFinite(n);
+  return (
+    <Modal
+      title="New goal"
+      onClose={onClose}
+      footer={
+        <button
+          className="btn primary"
+          disabled={!ok}
+          onClick={() => onSave({ id: uuid(), metric, target: n, note: note.trim() || null, created_at: nowIso() })}
+          data-testid="save-goal"
+        >
+          Save goal
+        </button>
+      }
+    >
+      <div className="stack">
+        <span className="field-label">What to measure</span>
+        <Segmented value={metric} options={GOAL_METRICS.map((g) => ({ id: g.id, label: g.label }))} onChange={setMetric} ariaLabel="Goal metric" />
+        <span className="small muted">{m.hint}</span>
+        <label className="field">
+          <span>
+            Target ({m.higher ? 'at least' : 'at most'}, {m.unit})
+          </span>
+          <input type="number" step="0.5" inputMode="decimal" value={target} onChange={(e) => setTarget(e.target.value)} data-testid="goal-target" />
+        </label>
+        <label className="field">
+          <span>Note (optional)</span>
+          <input type="text" placeholder="e.g. Fewer errors with the bandeja" value={note} onChange={(e) => setNote(e.target.value)} />
+        </label>
+      </div>
+    </Modal>
   );
 }

@@ -1,6 +1,6 @@
 import { useRef, useState, type CSSProperties } from 'react';
 import type { Team } from '../lib/engine';
-import { MISS_DIRS, SHOT_GROUPS, bounceLabel, missDirLabel, missSpotLabel, shotLabel, spotName, type Half } from '../lib/catalog';
+import { DIR_SPOTS, MISS_DIRS, SHOT_GROUPS, bounceLabel, halfName, missDirLabel, missSpotLabel, povCode, shotLabel, spotName, type Half } from '../lib/catalog';
 import type { MatchRow, PlayerRow, PointRow } from '../lib/types';
 import { fmtPm, type Tally } from '../lib/stats';
 import { fmtTime, type LookupData } from '../lib/hooks';
@@ -71,6 +71,7 @@ export function PlayerBox({
   serving,
   flash,
   disabled,
+  locked,
   onTap,
   onHold,
   index,
@@ -83,6 +84,8 @@ export function PlayerBox({
   serving: boolean;
   flash: 'w' | 'e' | null;
   disabled?: boolean;
+  /** Greyed while the last point still needs its details (taps then only explain why). */
+  locked?: boolean;
   onTap: () => void;
   onHold: () => void;
   index: number;
@@ -92,7 +95,7 @@ export function PlayerBox({
   return (
     <button
       type="button"
-      className={`pbox ${team === 'B' ? 'b' : 'a'} ${pressing ? 'pressing' : ''} ${flash === 'w' ? 'flash-w' : flash === 'e' ? 'flash-e' : ''} ${disabled ? 'disabled' : ''}`}
+      className={`pbox ${team === 'B' ? 'b' : 'a'} ${pressing ? 'pressing' : ''} ${flash === 'w' ? 'flash-w' : flash === 'e' ? 'flash-e' : ''} ${disabled ? 'disabled' : ''} ${locked ? 'locked' : ''}`}
       data-testid={`box-${team}-${side}`}
       aria-label={`${player?.name ?? 'Player'}${serving ? ' (serving)' : ''}: tap for a winner, hold for an unforced error. Key ${index}`}
       {...handlers}
@@ -173,50 +176,66 @@ export function MissDirPad({ value, onPick }: { value: string | null; onPick: (i
   );
 }
 
-/** Opponent half split in four, for the winner's first bounce. Half A is the top of the screen. */
-export function QuadrantPicker({ half, teamName, onPick }: { half: Half; teamName: string; onPick: (code: string) => void }) {
+/**
+ * The winner's first bounce, seen by the hitter: the opponents' half with the net at the bottom
+ * (nearest the hitter) and their back glass at the top. Left and right are the hitter's.
+ */
+export function QuadrantPicker({ oppName, value, onPick }: { oppName: string; value?: string | null; onPick: (code: string) => void }) {
   const btn = (zone: string, label: string) => (
-    <button type="button" key={zone} onClick={() => onPick(`${half}:${zone}`)} data-testid={`quad-${zone}`}>
+    <button type="button" key={zone} className={value === `opp:${zone}` ? 'on' : ''} onClick={() => onPick(`opp:${zone}`)} data-testid={`quad-${zone}`}>
       {label}
     </button>
   );
-  const netRow = [btn('net-left', 'Net side, left'), btn('net-right', 'Net side, right')];
-  const backRow = [btn('back-left', 'Back, left'), btn('back-right', 'Back, right')];
   return (
-    <div className="quad">
-      {half === 'A' ? (
-        <>
-          <div className="net-label">{teamName} end (back wall)</div>
-          {backRow}
-          {netRow}
-          <div className="netline" />
-          <div className="net-label">Net</div>
-        </>
-      ) : (
-        <>
-          <div className="net-label">Net</div>
-          <div className="netline" />
-          {netRow}
-          {backRow}
-          <div className="net-label">{teamName} end (back wall)</div>
-        </>
-      )}
+    <div className="quad pov" aria-label="Opponents' half, seen by the hitter">
+      <div className="net-label">{oppName} · back glass</div>
+      {btn('back-left', 'Deep, left')}
+      {btn('back-right', 'Deep, right')}
+      {btn('net-left', 'Short, left')}
+      {btn('net-right', 'Short, right')}
+      <div className="netline" />
+      <div className="net-label">Net · the hitter is here, facing up</div>
     </div>
   );
 }
 
-/** Both halves: fence, side glass 1-2, back glass 1-5, net left/right, out of court. */
-export function CourtDiagram({ teamNames, onPick }: { teamNames: Record<Team, string>; onPick: (code: string) => void }) {
-  const b = (half: Half, spot: string, label: string, cls: string, style: CSSProperties) => (
-    <button type="button" key={`${half}:${spot}`} className={cls} style={style} onClick={() => onPick(`${half}:${spot}`)} data-testid={`spot-${half}-${spot}`}>
-      {label}
-    </button>
-  );
-  // 15-column grid: side wall (2) | 5 back panels (2 each) | side wall (2) | out (1).
+/**
+ * Where an unforced error went, seen by the hitter: the opponents' half at the top, the net in the
+ * middle, the hitter's own half at the bottom. Fence, side glass 1-2, back glass 1-5, net, out.
+ * Places that fit the chosen miss direction are highlighted (the others stay tappable).
+ */
+export function CourtDiagram({
+  oppName,
+  ownName,
+  dir,
+  value,
+  onPick,
+  note = true,
+}: {
+  oppName: string;
+  ownName: string;
+  dir?: string | null;
+  value?: string | null;
+  onPick: (code: string) => void;
+  /** Show the "seen by the player who missed" line under the court. */
+  note?: boolean;
+}) {
+  const hint = dir ? new Set(DIR_SPOTS[dir] ?? []) : null;
+  const b = (half: Half, spot: string, label: string, cls: string, style: CSSProperties) => {
+    const code = `${half}:${spot}`;
+    const tone = hint ? (hint.has(code) ? 'hint' : 'dim') : '';
+    return (
+      <button type="button" key={code} className={`${cls} ${tone} ${value === code ? 'on' : ''}`} style={style} onClick={() => onPick(code)} data-testid={`spot-${half}-${spot}`}>
+        {label}
+      </button>
+    );
+  };
+  // 15 columns: side wall (2) | 5 back panels (2 each) | side wall (2) | out (1).
   const at = (c: number, span: number, r: number, rs = 1): CSSProperties => ({ gridColumn: `${c} / span ${span}`, gridRow: `${r} / span ${rs}` });
-  const half = (h: Half, top: number) => {
-    // Rows inside a half, from the back wall to the net; reversed for the bottom half.
-    const row = (i: number) => (h === 'A' ? top + i : top + 4 - i);
+  // Rows 1-4: the opponents' half from their back glass down to their fence; row 5: the net;
+  // rows 6-9: the hitter's own half from the fence back to their back glass. The half names sit on the floors.
+  const half = (h: Half) => {
+    const row = (i: number) => (h === 'opp' ? 1 + i : 9 - i);
     return [
       ...[1, 2, 3, 4, 5].map((n, i) => b(h, `back-${n}`, `Back ${n}`, 'glass', at(3 + i * 2, 2, row(0)))),
       b(h, 'side-left-1', 'Side 1', 'glass', at(1, 2, row(1))),
@@ -225,28 +244,36 @@ export function CourtDiagram({ teamNames, onPick }: { teamNames: Record<Team, st
       b(h, 'side-right-2', 'Side 2', 'glass', at(13, 2, row(2))),
       b(h, 'fence-left', 'Fence', 'fence', at(1, 2, row(3))),
       b(h, 'fence-right', 'Fence', 'fence', at(13, 2, row(3))),
-      b(h, 'net-left', 'Net, left', 'netb', at(3, 5, row(4))),
-      b(h, 'net-right', 'Net, right', 'netb', at(8, 5, row(4))),
-      b(h, 'out', 'Out', 'out', at(15, 1, top, 5)),
-      <div key={`${h}-floor`} className="floor" style={at(3, 10, h === 'A' ? top + 1 : top + 1, 3)} />,
+      b(h, 'out', 'Out', 'out', at(15, 1, h === 'opp' ? 1 : 6, 4)),
+      <div key={`${h}-floor`} className="floor" style={at(3, 10, h === 'opp' ? 2 : 6, 3)} data-testid={`floor-${h}`}>
+        {h === 'opp' ? `${oppName} · their side` : `${ownName} · hitter's side (facing up)`}
+      </div>,
     ];
   };
   return (
-    <div>
-      <div className="court-diagram" style={{ gridTemplateColumns: 'repeat(14, minmax(0, 1fr)) 64px', maxWidth: 720 }}>
-        <div className="halfname" style={{ gridRow: 1 }}>
-          {teamNames.A} end (top)
-        </div>
-        {half('A', 2)}
-        <div className="netline" style={{ gridRow: 7 }} />
-        {half('B', 8)}
-        <div className="halfname" style={{ gridRow: 13 }}>
-          {teamNames.B} end (bottom)
-        </div>
+    <div className="diagram-wrap">
+      <div className="court-diagram pov" style={{ gridTemplateColumns: 'repeat(14, minmax(0, 1fr)) minmax(40px, 0.9fr)' }}>
+        {half('opp')}
+        <div className="netrow" style={{ gridRow: 5, gridColumn: '1 / -1' }} />
+        {b('own', 'net-left', 'Net, left', 'netb', at(3, 5, 5))}
+        {b('own', 'net-right', 'Net, right', 'netb', at(8, 5, 5))}
+        {half('own')}
       </div>
-      <p className="small muted center">Left and right as on the screen. Side 1 is the glass next to the back wall.</p>
+      {note && <p className="small muted center">Seen by the player who missed: left and right are theirs. Side 1 is the glass next to the back glass.</p>}
     </div>
   );
+}
+
+/** Confirm question for a court tap, e.g. "First side glass, left?" or "Deep, left?". */
+export function spotQuestion(field: 'bounce_zone' | 'miss_spot', code: string): string {
+  const spot = code.split(':')[1] ?? code;
+  return `${field === 'bounce_zone' ? bounceLabel(code) : spotName(spot)}?`;
+}
+
+export function spotDetail(field: 'bounce_zone' | 'miss_spot', code: string): string {
+  if (field === 'bounce_zone') return "First bounce in the opponents' half, seen by the hitter";
+  const [half, spot] = code.split(':');
+  return spot?.startsWith('net-') ? 'Into the net, seen by the hitter' : `On the ${halfName(half)}, seen by the hitter`;
 }
 
 export function describePoint(p: PointRow, lk: LookupData): string {
@@ -302,8 +329,8 @@ export function PointEditor({
     { id: match.b_left_id, team: 'B' },
     { id: match.b_right_id, team: 'B' },
   ];
-  const teamNames = { A: lk.teamName(match.team_a_id), B: lk.teamName(match.team_b_id) };
-  const opp: Half = p.team === 'A' ? 'B' : 'A';
+  const teamNames = lk.sideNames(match);
+  const opp = p.team === 'A' ? 'B' : 'A';
   return (
     <Modal
       title={`Fix point #${point.seq}`}
@@ -332,7 +359,8 @@ export function PointEditor({
             options={slots.map((s) => ({ id: s.id, label: lk.playerName(s.id), sub: teamNames[s.team] }))}
             onChange={(id) => {
               const team = slots.find((s) => s.id === id)!.team;
-              setP({ ...p, player_id: id, team, bounce_zone: team === p.team ? p.bounce_zone : null });
+              // Court places are seen from the hitter, so a hitter on the other team clears them.
+              setP({ ...p, player_id: id, team, bounce_zone: team === p.team ? p.bounce_zone : null, miss_spot: team === p.team ? p.miss_spot : null });
             }}
           />
         </div>
@@ -372,7 +400,7 @@ export function PointEditor({
               <MissDirPad value={p.miss_dir} onPick={(d) => setP({ ...p, miss_dir: d })} />
             </div>
             <div className="row">
-              <span className="grow">Miss spot: {p.miss_spot ? <b>{missSpotLabel(p.miss_spot)}</b> : <span className="muted">not set</span>}</span>
+              <span className="grow">Miss spot: {p.miss_spot ? <b>{missSpotLabel(p.miss_spot, p.team)}</b> : <span className="muted">not set</span>}</span>
               <button className="btn small" onClick={() => setDiagram('spot')}>
                 Pick on court
               </button>
@@ -385,7 +413,7 @@ export function PointEditor({
           </>
         ) : (
           <div className="row">
-            <span className="grow">First bounce: {p.bounce_zone ? <b>{bounceLabel(p.bounce_zone)}</b> : <span className="muted">not set</span>}</span>
+            <span className="grow">First bounce: {p.bounce_zone ? <b>{bounceLabel(p.bounce_zone, p.team)}</b> : <span className="muted">not set</span>}</span>
             <button className="btn small" onClick={() => setDiagram('bounce')}>
               Pick on court
             </button>
@@ -400,16 +428,16 @@ export function PointEditor({
       {diagram && (
         <Modal title={diagram === 'bounce' ? 'Where did the winner first bounce?' : 'Where did the miss go?'} onClose={() => setDiagram(null)} size="wide">
           {diagram === 'bounce' ? (
-            <QuadrantPicker half={opp} teamName={teamNames[opp]} onPick={(code) => setPending({ field: 'bounce_zone', code })} />
+            <QuadrantPicker oppName={teamNames[opp]} value={povCode(p.bounce_zone, p.team)} onPick={(code) => setPending({ field: 'bounce_zone', code })} />
           ) : (
-            <CourtDiagram teamNames={teamNames} onPick={(code) => setPending({ field: 'miss_spot', code })} />
+            <CourtDiagram oppName={teamNames[opp]} ownName={lk.playerName(p.player_id)} dir={p.miss_dir} value={povCode(p.miss_spot, p.team)} onPick={(code) => setPending({ field: 'miss_spot', code })} />
           )}
         </Modal>
       )}
       {pending && (
         <Confirm
-          question={`${pending.field === 'bounce_zone' ? bounceLabel(pending.code) : spotName(pending.code.split(':')[1])}?`}
-          detail={pending.field === 'miss_spot' ? `Team ${pending.code.split(':')[0]} end` : undefined}
+          question={spotQuestion(pending.field, pending.code)}
+          detail={spotDetail(pending.field, pending.code)}
           onNo={() => setPending(null)}
           onYes={() => {
             setP({ ...p, [pending.field]: pending.code });

@@ -85,12 +85,14 @@ describe('player: read only their own stats', () => {
 
   it('cannot read other players, other profiles, or matches they did not play', async () => {
     await as(COACH, async () => {
-      // Coach tags a match without Andi in it.
+      // Coach adds a fifth player and tags a match without Andi in it (four different players).
+      const [{ id: eko }] = await rows<{ id: string }>(`insert into public.players (name) values ('Eko') returning id`);
+      ids.Eko = eko;
       await pg.query(`
         insert into public.matches (type, category, level, format, deuce_rule, source, tagger_id, team_a_id, team_b_id,
           a_left_id, a_right_id, b_left_id, b_right_id)
         values ('training', 'Training', 2, 'race4', 'golden', 'live', '${COACH}', '${ids['South Navy']}', '${ids['South Gold']}',
-          '${ids.Bima}', '${ids.Dimas}', '${ids.Raka}', '${ids.Dimas}')`);
+          '${ids.Bima}', '${ids.Dimas}', '${ids.Raka}', '${eko}')`);
     });
     await as(PLAYER, async () => {
       expect(await rows('select name from public.players')).toEqual([{ name: 'Andi' }]);
@@ -123,9 +125,11 @@ describe('player: read only their own stats', () => {
 describe('coach: create matches and tag', () => {
   it('reads everything', async () => {
     const total = (await rows<{ n: number }>('select count(*)::int n from public.points'))[0].n;
+    const players = (await rows<{ n: number }>('select count(*)::int n from public.players'))[0].n;
+    expect(players).toBeGreaterThanOrEqual(4);
     await as(COACH, async () => {
       expect((await rows<{ n: number }>('select count(*)::int n from public.points'))[0].n).toBe(total);
-      expect((await rows('select id from public.players')).length).toBe(4);
+      expect((await rows('select id from public.players')).length).toBe(players);
     });
   });
 
@@ -169,6 +173,75 @@ describe('admin: everything', () => {
       expect(await affected(`update public.profiles set role = 'coach' where id = '${PLAYER2}'`)).toBe(1);
       const [{ id }] = await rows<{ id: string }>(`insert into public.teams (name) values ('Temp') returning id`);
       expect(await affected(`delete from public.teams where id = '${id}'`)).toBe(1);
+    });
+  });
+});
+
+describe('phase 3 rules (levels, four players, goals, roster limit)', () => {
+  const matchWith = (level: number, a: string, b: string, c: string, d: string) => `
+    insert into public.matches (type, category, level, format, deuce_rule, source, tagger_id, team_a_id, team_b_id,
+      a_left_id, a_right_id, b_left_id, b_right_id)
+    values ('training', 'Training', ${level}, 'race4', 'golden', 'live', '${COACH}', '${ids['South Navy']}', '${ids['South Navy']}',
+      '${a}', '${b}', '${c}', '${d}')`;
+
+  it('match level is 1 to 7 (Playtomic scale); the demo matches use it', async () => {
+    const levels = await rows<{ level: number }>('select distinct level from public.matches where tagger_id is null order by level');
+    expect(levels.every((l) => l.level >= 1 && l.level <= 7)).toBe(true);
+    await as(COACH, async () => {
+      await pg.query(matchWith(7, ids.Andi, ids.Bima, ids.Raka, ids.Dimas)); // the same team on both sides is allowed
+      await expect(pg.query(matchWith(8, ids.Andi, ids.Bima, ids.Raka, ids.Dimas))).rejects.toThrow(/matches_level_check/);
+      await expect(pg.query(matchWith(0, ids.Andi, ids.Bima, ids.Raka, ids.Dimas))).rejects.toThrow(/matches_level_check/);
+    });
+  });
+
+  it('a match needs four different players', async () => {
+    await as(COACH, async () => {
+      await expect(pg.query(matchWith(3, ids.Raka, ids.Bima, ids.Raka, ids.Dimas))).rejects.toThrow(/matches_distinct_players/);
+      await expect(pg.query(matchWith(3, ids.Andi, ids.Andi, ids.Raka, ids.Dimas))).rejects.toThrow(/matches_distinct_players/);
+      await expect(pg.query(matchWith(3, ids.Andi, ids.Bima, ids.Dimas, ids.Dimas))).rejects.toThrow(/matches_distinct_players/);
+    });
+  });
+
+  it('demo points are fully described, with court spots from the hitter\'s view', async () => {
+    const r = await rows<{ legacy: number; no_bounce: number; no_dir: number; no_spot: number; no_shot: number }>(`
+      select count(*) filter (where bounce_zone ~ '^[AB]:' or miss_spot ~ '^[AB]:')::int legacy,
+             count(*) filter (where outcome = 'winner' and (bounce_zone is null or bounce_zone !~ '^opp:'))::int no_bounce,
+             count(*) filter (where outcome = 'error' and miss_dir is null)::int no_dir,
+             count(*) filter (where outcome = 'error' and (miss_spot is null or miss_spot !~ '^(opp|own):'))::int no_spot,
+             count(*) filter (where shot is null)::int no_shot
+      from public.points p join public.matches m on m.id = p.match_id where m.tagger_id is null`);
+    expect(r[0]).toEqual({ legacy: 0, no_bounce: 0, no_dir: 0, no_spot: 0, no_shot: 0 });
+  });
+
+  it('goals: a coach sets them, the player reads their own, and only staff can change them', async () => {
+    expect(await rows(`select goals from public.players where name = 'Andi'`)).toEqual([{ goals: [] }]);
+    const goal = JSON.stringify([{ id: 'g1', metric: 'ue_set', target: 3, note: 'Fewer BH errors', created_at: '2026-12-19T00:00:00Z' }]);
+    await as(COACH, async () => {
+      expect(await affected(`update public.players set goals = $1::jsonb where name = 'Andi'`, [goal])).toBe(1);
+      await expect(pg.query(`update public.players set goals = '{"metric":"ue_set"}'::jsonb where name = 'Andi'`)).rejects.toThrow(/players_goals_array/);
+    });
+    await as(PLAYER, async () => {
+      const g = await rows<{ goals: { metric: string; target: number }[] }>(`select goals from public.players`);
+      expect(g).toHaveLength(1);
+      expect(g[0].goals[0]).toMatchObject({ metric: 'ue_set', target: 3 });
+      expect(await affected(`update public.players set goals = '[]'::jsonb where name = 'Andi'`)).toBe(0);
+    });
+    await as(COACH, async () => {
+      expect(await affected(`update public.players set goals = $1::jsonb where name = 'Raka'`, [goal])).toBe(1);
+    });
+    await as(PLAYER, async () => {
+      expect(await rows(`select goals from public.players where name = 'Raka'`)).toEqual([]); // Andi cannot read Raka's goals
+    });
+  });
+
+  it('roster limit: optional, 2 to 60, set by staff only', async () => {
+    await as(COACH, async () => {
+      expect(await affected(`update public.teams set roster_limit = 8 where name = 'South Navy'`)).toBe(1);
+      await expect(pg.query(`update public.teams set roster_limit = 1 where name = 'South Navy'`)).rejects.toThrow(/teams_roster_limit_range/);
+      expect(await affected(`update public.teams set roster_limit = null where name = 'South Navy'`)).toBe(1);
+    });
+    await as(PLAYER, async () => {
+      expect(await affected(`update public.teams set roster_limit = 2`)).toBe(0);
     });
   });
 });

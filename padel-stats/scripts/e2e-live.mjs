@@ -1,5 +1,6 @@
 // Live checks against a real Supabase project, in an iPad-sized browser:
-// real logins for the 3 roles, the airplane-mode sync test (with a lost server reply), and what a player can see.
+// real logins for the 3 roles, the airplane-mode sync test (20 fully described points, with a lost server reply),
+// and what a player can see.
 //
 // 1. Build with your project's public settings:  VITE_SUPABASE_URL=... VITE_SUPABASE_ANON_KEY=... npm run build
 // 2. Run:  VITE_SUPABASE_URL=... VITE_SUPABASE_ANON_KEY=... E2E_COACH=email:password E2E_PLAYER=email:password \
@@ -97,7 +98,42 @@ const serverClient = async (who) => {
   return sb;
 };
 
-// Required fields only, then servers Andi (team A) and Raka (team B). Returns the new match id.
+// ---------- Tagging: every point is fully described (shot, then bounce or miss direction + spot, confirmed) ----------
+const hold = async (p, id) => {
+  const b = await p.getByTestId(id).boundingBox();
+  await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await p.mouse.down();
+  await p.waitForTimeout(650);
+  await p.mouse.up();
+};
+const yes = (p) => p.getByRole('alertdialog').getByRole('button', { name: 'Yes' }).click();
+/** Winner: tap, shot, first-bounce quadrant, confirm. */
+async function win(p, box, shot = 'smash', quad = 'back-left') {
+  await p.getByTestId(box).tap();
+  await p.getByTestId(`shot-${shot}`).click();
+  await p.getByTestId(`quad-${quad}`).click();
+  await yes(p);
+  await p.getByTestId('panel-done').waitFor({ state: 'attached' });
+}
+/** Unforced error: hold, shot, miss direction, court spot, confirm. */
+async function miss(p, box, shot = 'bh', dir = 'net', spot = 'own-net-left') {
+  await hold(p, box);
+  await p.getByTestId(`shot-${shot}`).click();
+  await p.getByTestId(`dir-${dir}`).click();
+  await p.getByTestId(`spot-${spot}`).click();
+  await yes(p);
+  await p.getByTestId('panel-done').waitFor({ state: 'attached' });
+}
+/** Picks a server by name when the server question is open (server 1 at the start, server 2 at that team's first serve). */
+async function pickServer(p, name) {
+  const prompt = p.getByTestId('server-prompt');
+  if (!(await prompt.isVisible())) return false;
+  await prompt.getByRole('button', { name: new RegExp(`^${name}`) }).click();
+  await prompt.waitFor({ state: 'detached' });
+  return true;
+}
+
+// Required fields only, then server 1 = Andi (team A); server 2 is asked when team B first serves. Returns the new match id.
 const created = [];
 async function setupMatch(page) {
   await page.goto(`${base}#/new`);
@@ -110,11 +146,12 @@ async function setupMatch(page) {
   await seg('Level', /^2/).click();
   await seg('Source', 'Live').click();
   await page.getByTestId('setup-next').click();
-  await page.locator('.big-choice button', { hasText: 'Andi' }).click();
-  await page.locator('.big-choice button', { hasText: 'Raka' }).click();
-  await page.getByTestId('live').waitFor();
-  const id = /match\/([^/]+)\/live/.exec(page.url())[1];
+  // The match exists from here on: note it for clean-up even if a later step fails.
+  await page.waitForURL(/#\/match\/[^/]+\/servers/);
+  const id = /match\/([^/]+)\//.exec(page.url())[1];
   created.push(id);
+  await page.locator('[data-testid^=serve-]', { hasText: /^Andi/ }).first().click();
+  await page.getByTestId('live').waitFor();
   return id;
 }
 
@@ -139,8 +176,15 @@ try {
 
   offlineWindow = true;
   await cctx.setOffline(true);
-  const boxes = ['box-A-left', 'box-B-right']; // alternate games so the set stays open
-  for (let i = 0; i < 20; i++) await page.getByTestId(boxes[Math.floor(i / 4) % 2]).tap();
+  // Games alternate (4 points to A, 4 to B, ...) so the set stays open. Every third point is the other
+  // team's unforced error instead of a winner. Team B serves game 2 for the first time: server 2 is asked then.
+  let askedS2 = false;
+  for (let i = 0; i < 20; i++) {
+    const toA = Math.floor(i / 4) % 2 === 0;
+    if (i % 3 === 2) await miss(page, toA ? 'box-B-right' : 'box-A-left');
+    else await win(page, toA ? 'box-A-left' : 'box-B-right');
+    if (await pickServer(page, 'Raka')) askedS2 = true;
+  }
   await page.waitForTimeout(1500);
   const offState = await dot(page).getAttribute('data-state');
   const offPending = Number(await dot(page).getAttribute('data-pending'));
@@ -155,7 +199,11 @@ try {
     return n;
   }, matchId);
   const { count: serverWhileOffline } = await coachSb.from('points').select('*', { count: 'exact', head: true }).eq('match_id', matchId);
-  check('Offline: 20 taps tag 20 points and the dot shows them waiting', localCount === 20 && offState === 'offline' && offPending >= 20 && serverWhileOffline === 0, `dot "${offState}", ${offPending} waiting, ${localCount} on the iPad, ${serverWhileOffline} on the server`);
+  check(
+    'Offline: 20 fully described points are tagged and the dot shows them waiting',
+    localCount === 20 && offState === 'offline' && offPending >= 20 && serverWhileOffline === 0 && askedS2,
+    `dot "${offState}", ${offPending} changes waiting, ${localCount} points on the iPad, ${serverWhileOffline} on the server; server 2 asked offline at game 2`,
+  );
   await page.screenshot({ path: join(shots, 'live-offline.png') });
 
   // ---------- Reconnect, with the first reply lost on the way back ----------
@@ -174,11 +222,19 @@ try {
   const synced = await waitSynced(page, 120000);
   offlineWindow = false;
   await page.unroute('**/rest/v1/points**');
-  const { data: pts } = await coachSb.from('points').select('client_uuid,seq').eq('match_id', matchId).order('seq');
+  const { data: pts } = await coachSb.from('points').select('client_uuid,seq,outcome,shot,bounce_zone,miss_dir,miss_spot').eq('match_id', matchId).order('seq');
   const seqs = (pts ?? []).map((p) => p.seq);
   const uniq = new Set((pts ?? []).map((p) => p.client_uuid)).size;
   const exact = pts?.length === 20 && uniq === 20 && seqs.every((s, i) => s === i + 1);
-  check('Airplane test: reconnect sends exactly 20 points, no duplicates', synced && exact && firstPush >= 200 && firstPush < 300, `first reply (HTTP ${firstPush}) was dropped and the batch was sent again; server has ${pts?.length} points, ${uniq} unique, seq 1-${seqs.at(-1)}`);
+  const described = (pts ?? []).filter((p) => p.shot && (p.outcome === 'winner' ? /^opp:/.test(p.bounce_zone ?? '') : p.miss_dir && /^(opp|own):/.test(p.miss_spot ?? ''))).length;
+  const errs = (pts ?? []).filter((p) => p.outcome === 'error').length;
+  const { data: srv } = await coachSb.from('matches').select('server_order').eq('id', matchId).maybeSingle();
+  const s2 = Array.isArray(srv?.server_order) && srv.server_order.filter(Boolean).length === 4;
+  check(
+    'Airplane test: reconnect sends exactly 20 points, no duplicates, every detail kept',
+    synced && exact && described === 20 && s2 && firstPush >= 200 && firstPush < 300,
+    `first reply (HTTP ${firstPush}) was dropped and the batch was sent again; server has ${pts?.length} points, ${uniq} unique, seq 1-${seqs.at(-1)}, ${described}/20 fully described (${errs} errors), all 4 servers saved`,
+  );
   await page.screenshot({ path: join(shots, 'live-synced.png') });
   await cctx.close();
 
@@ -217,18 +273,19 @@ try {
   await pp.screenshot({ path: join(shots, 'player-home.png') });
   await pctx.close();
 
-  // ---------- Admin: real login, Users page ----------
+  // ---------- Admin: real login, Roster > Logins and roles (the old Users link lands there too) ----------
   const actx = await browser.newContext({ ...ipad });
   const ap = await actx.newPage();
   watch(ap, 'admin');
   await signIn(ap, admin);
   await ap.getByTestId('match-card').first().waitFor({ timeout: 60000 });
   await ap.goto(`${base}#/users`);
-  await ap.getByRole('heading', { name: /users/i }).first().waitFor();
+  await ap.getByTestId('logins').waitFor({ timeout: 30000 });
+  const landed = new URL(ap.url()).hash;
   await ap.waitForTimeout(1500);
   const roleSelects = await ap.locator('select[aria-label^="Role of"]').count();
-  check('Admin login works and the Users page lists every account', roleSelects >= 3, `${roleSelects} accounts with a role picker`);
-  await ap.screenshot({ path: join(shots, 'admin-users.png') });
+  check('Admin login works and Roster > Logins and roles lists every account', roleSelects >= 3 && landed.startsWith('#/roster'), `${roleSelects} accounts with a role picker; old /users link opened ${landed}`);
+  await ap.getByTestId('logins').screenshot({ path: join(shots, 'admin-logins.png') });
   await actx.close();
 
   // ---------- At a court with no signal, hours later: the login token has expired ----------
@@ -260,7 +317,7 @@ try {
   let resynced = false;
   if (opened) {
     courtId = await setupMatch(op);
-    for (let i = 0; i < 3; i++) await op.getByTestId('box-A-left').tap();
+    for (let i = 0; i < 3; i++) await win(op, 'box-A-left');
     await octx.setOffline(false);
     resynced = await waitSynced(op, 120000);
     const { data } = await coachSb.from('points').select('seq').eq('match_id', courtId);

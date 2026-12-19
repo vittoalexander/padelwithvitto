@@ -58,8 +58,8 @@ function shuffle<T>(a: T[]): T[] {
 
 const created = '2026-12-01T08:00:00.000Z';
 const teams = [
-  { id: rid(), name: 'South Navy', created_at: created },
-  { id: rid(), name: 'South Gold', created_at: created },
+  { id: rid(), name: 'South Navy', roster_limit: null, created_at: created },
+  { id: rid(), name: 'South Gold', roster_limit: null, created_at: created },
 ];
 const players = [
   { id: rid(), name: 'Andi', side: 'left', win: 1.35, err: 0.8 },
@@ -73,6 +73,7 @@ const playerRows = players.map((p) => ({
   profile_id: null,
   hand: 'R',
   preferred_side: p.side,
+  goals: [],
   created_at: created,
 }));
 const teamPlayers = [
@@ -110,10 +111,10 @@ interface Plan {
 }
 
 const plans: Plan[] = [
-  { date: '2026-12-10T02:00:00.000Z', type: 'training', category: 'Training', level: 2, format: 'bo3', deuce: 'golden', source: 'live', venue: 'South Padel Academy', tournament: null, round: null, video_url: null, sets: ['6-4', '6-3'] },
-  { date: '2026-12-12T12:00:00.000Z', type: 'league', category: 'Gold', level: 3, format: 'bo3_stb', deuce: 'golden', source: 'own_video', venue: 'South Padel Academy', tournament: 'Demo League', round: 'Week 1', video_url: null, sets: ['4-6', '6-3', 'STB-A'] },
-  { date: '2026-12-15T09:00:00.000Z', type: 'tournament', category: 'Silver', level: 3, format: 'race8', deuce: 'star', source: 'youtube', venue: null, tournament: 'Demo Open', round: 'QF', video_url: 'https://www.youtube.com/watch?v=demo', sets: ['8-6'] },
-  { date: '2026-12-17T13:00:00.000Z', type: 'social', category: 'Bronze', level: 2, format: 'bo3', deuce: 'advantage', source: 'live', venue: 'South Padel Academy', tournament: null, round: null, video_url: null, sets: ['7-6', '3-6', '6-2'] },
+  { date: '2026-12-10T02:00:00.000Z', type: 'training', category: 'Training', level: 3, format: 'bo3', deuce: 'golden', source: 'live', venue: 'South Padel Academy', tournament: null, round: null, video_url: null, sets: ['6-4', '6-3'] },
+  { date: '2026-12-12T12:00:00.000Z', type: 'league', category: 'Gold', level: 5, format: 'bo3_stb', deuce: 'golden', source: 'own_video', venue: 'South Padel Academy', tournament: 'Demo League', round: 'Week 1', video_url: null, sets: ['4-6', '6-3', 'STB-A'] },
+  { date: '2026-12-15T09:00:00.000Z', type: 'tournament', category: 'Silver', level: 5, format: 'race8', deuce: 'star', source: 'youtube', venue: null, tournament: 'Demo Open', round: 'QF', video_url: 'https://www.youtube.com/watch?v=demo', sets: ['8-6'] },
+  { date: '2026-12-17T13:00:00.000Z', type: 'social', category: 'Bronze', level: 3, format: 'bo3', deuce: 'advantage', source: 'live', venue: 'South Padel Academy', tournament: null, round: null, video_url: null, sets: ['7-6', '3-6', '6-2'] },
 ];
 
 /** Game winners for one set, so that the set ends exactly on its last game. */
@@ -169,17 +170,19 @@ for (const plan of plans) {
           const wt = winnerTag ? [p1.win, p2.win] : [p1.err, p2.err];
           const pl = pickW<typeof p1>([[p1, wt[0]], [p2, wt[1]]]);
           const outcome = winnerTag ? 'winner' : 'error';
-          const shot = rng() < 0.9 ? pickW(winnerTag ? WIN_SHOTS : ERR_SHOTS) : null;
+          // Every point is fully described, as the tagging screen now requires. Court spots are
+          // stored from the hitter's view: "opp:" = the opponents' half, "own:" = the hitter's half.
+          const shot = pickW(winnerTag ? WIN_SHOTS : ERR_SHOTS);
           const opp: Team = other(tagTeam);
           let bounce: string | null = null;
           let missDir: string | null = null;
           let missSpot: string | null = null;
-          if (winnerTag && rng() < 0.4) bounce = `${opp}:${pickW([['net-left', 1], ['net-right', 1], ['back-left', 1.4], ['back-right', 1.4]])}`;
-          if (!winnerTag && rng() < 0.9) missDir = pickW([['net', 4], ['long', 3], ['left', 1.5], ['right', 1.5]]);
-          if (!winnerTag && missDir && rng() < 0.35) {
-            if (missDir === 'net') missSpot = `${tagTeam}:${rng() < 0.5 ? 'net-left' : 'net-right'}`;
-            else if (missDir === 'long') missSpot = `${opp}:${rng() < 0.3 ? 'out' : `back-${1 + Math.floor(rng() * 5)}`}`;
-            else missSpot = `${opp}:${rng() < 0.5 ? `side-${missDir}-${1 + Math.floor(rng() * 2)}` : `fence-${missDir}`}`;
+          if (winnerTag) bounce = `opp:${pickW([['net-left', 1], ['net-right', 1], ['back-left', 1.4], ['back-right', 1.4]])}`;
+          else {
+            missDir = pickW([['net', 4], ['long', 3], ['left', 1.5], ['right', 1.5]]);
+            if (missDir === 'net') missSpot = `own:${rng() < 0.5 ? 'net-left' : 'net-right'}`;
+            else if (missDir === 'long') missSpot = rng() < 0.3 ? 'opp:out' : `opp:back-${1 + Math.floor(rng() * 5)}`;
+            else missSpot = rng() < 0.15 ? 'opp:out' : rng() < 0.6 ? `opp:side-${missDir}-${1 + Math.floor(rng() * 2)}` : `opp:fence-${missDir}`;
           }
           gt += Math.round((22 + rng() * 38) * 1000);
           const next = applyPoint(g, cfg, outcome === 'winner' ? tagTeam : opp);

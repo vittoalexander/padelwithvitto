@@ -63,11 +63,9 @@ export function Nav() {
           </NavLink>
         </>
       )}
-      {profile?.role === 'admin' && mode === 'supabase' && (
-        <NavLink to="/users" className={({ isActive }) => `tab ${isActive ? 'active' : ''}`}>
-          Users
-        </NavLink>
-      )}
+      <NavLink to="/guide" className={({ isActive }) => `tab ${isActive ? 'active' : ''}`} data-testid="nav-guide">
+        Guide
+      </NavLink>
       <NavLink to="/settings" className={({ isActive }) => `tab ${isActive ? 'active' : ''}`}>
         Settings
       </NavLink>

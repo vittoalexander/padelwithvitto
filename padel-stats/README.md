@@ -1,29 +1,31 @@
 # Padel Stats by Coach Putra (v1)
 
-A live point-tagging app for padel coaches on iPad. Tag the **last shot of every point**: a tap on a player is a **winner**, a long press (hold) is an **unforced error**. The app keeps the score, shows each player's **plus-minus** (winners minus unforced errors) live, and builds a history for every player.
+A live point-tagging app for padel coaches on iPad. Tag the **last shot of every point**: a tap on a player is a **winner**, a long press (hold) is an **unforced error**. Then say what the shot was and where it went (required, so every point is complete). The app keeps the score, shows each player's **plus-minus** (winners minus unforced errors) live, and builds a history for every player.
 
 It is an installable web app (PWA): add it to the iPad Home Screen and it opens full screen and keeps working offline. Every tag is saved on the iPad first and synced to Supabase when there is internet.
 
 ## Live
 
 - **App:** https://padel-stats-seven.vercel.app. On the iPad: open it in Safari, tap Share, then **Add to Home Screen**.
-- **Database:** Supabase project `lbdrmemfzipyjkcovpqp` (US East), with both migrations, the demo data (2 teams, 4 players, 4 matches) and 3 test logins: `admin.test@example.com`, `coach.test@example.com` and `player.test@example.com` (linked to Andi). Their passwords are not in this repository.
+- **Database:** Supabase project `lbdrmemfzipyjkcovpqp` (US East), with all three migrations, the demo data (2 teams, 4 players, 4 fully described matches) and 3 test logins: `admin.test@example.com`, `coach.test@example.com` and `player.test@example.com` (linked to Andi). Their passwords are not in this repository.
 
 ## What is in it
 
 | Screen | What it does |
 |---|---|
-| Matches | All matches, filters by type, category, level and player, CSV export |
-| New match | Teams and left/right players, type, category, level, source, tagger, format, deuce rule; optional details under "More details" |
-| Servers | Pick server 1 and server 2; servers 3 and 4 and the tiebreak rotation are automatic |
-| Tagging | Score card (sets, games, points), who is serving, deuce or deciding-point badge, match and set clocks; serving order 1-4; 4 player cards (Team A on top, "Swap ends" flips it), tap = winner, hold = unforced error, optional shot, first bounce, miss direction and court spot; live stats; undo (with confirm), redo, history, fix a point, change server / format / deuce rule, finish flag. On a phone the shot panel opens with "+ Detail", so tagging stays one tap per point |
-| Match page | Home (score, player cards with an MVP badge, per-player table), Stats (player x shot, by set, serving or returning), Performance evolution (whole match or one set, one line per pair or per player), History (fix or delete a point) |
-| Player | Plus-minus per set with a 5-set moving average, match history, shots, CSV export |
-| Roster | Teams and players |
-| Users (admin) | Roles and linking a player account to its player |
+| Matches | All matches with colour tags for type, category and level; filters by type, category, level and player; CSV export |
+| New match | Two teams (a team can play itself, e.g. in training) and left/right players (a player can be on court only once), type, category, level 1-7 (Playtomic scale), source, tagger, format, deuce rule; optional details under "More details" |
+| Servers | Pick server 1 only; server 3 is their partner. Server 2 is asked when the other team serves for the first time; the tiebreak rotation is automatic |
+| Tagging | Serving order 1-4, then three score boxes (sets, game, time and live win chance); 4 player cards (Team A on top, "Swap ends" flips it). Tap = winner: shot, first-bounce quadrant, confirm. Hold = unforced error: shot, miss direction, court spot, confirm. The next point is locked until the last one is described. Court places are seen by the player who hit the last shot (net at the bottom of their half). Pop-ups for deuces, deciding, break, set and match points; the finish flag lights up after match point. Live stats, undo (with confirm), redo, history, fix a point, change server / format / deuce rule |
+| Match page | Home (score, player cards with an MVP badge, per-player table), Stats (team stats FIP style: Team A left, Team B right, Overall / Set 1-3; player x shot; heatmaps of winners and misses), Performance evolution (Overall / Set 1-3: running plus-minus, set-by-set bars, momentum strip with 3+ error alerts, win chance), History. WhatsApp report picture for coaches |
+| Player | Plus-minus per set with a 5-set moving average, goals with progress, personal bests, match history, shots, CSV export |
+| Roster | Teams (with an optional roster limit and a roster check) and players; for admins, **Logins and roles** (who can sign in, their role, and which player a player login belongs to) |
+| Guide | How to tag; winner, forced error or unforced error; tips for grey areas; every shot; court places; deuce rules; stats words; the level scale |
 | Settings | Sync status, device data, install help; demo data and role preview in device-only mode |
 
-Formats: best of 3 full sets (tiebreak at 6-6), best of 3 with a super tiebreak to 10, race to 4/6/8/9 games. Deuce rules: advantage, star point (deciding point at the 3rd deuce), silver point (deciding point at the 2nd deuce), golden point. Deuce and deciding points are flagged as pressure points.
+Formats: best of 3 full sets (tiebreak at 6-6), best of 3 with a super tiebreak to 10, race to 4/6/8/9 games. Deuce rules: advantage, star point (deciding point at the 3rd deuce), silver point (deciding point at the 2nd deuce), golden point. Deuce, deciding, break and set points are flagged as pressure points.
+
+Levels (the 4 players' average Playtomic level, rounded): 1 Beginner, 2 Lower intermediate, 3 Intermediate, 4 Upper intermediate, 5 Advanced, 6 Competition, 7 Professional.
 
 ## Run it on your computer
 
@@ -40,7 +42,7 @@ Open the address it prints. Without a database the app runs in **device-only mod
 ## Connect Supabase
 
 1. Create a project at [supabase.com](https://supabase.com) (region: Singapore is closest to Jakarta).
-2. Open **SQL Editor** and run every file in `supabase/migrations/`, in name order: `20261218000000_init.sql` creates the tables, the role helpers and every row level security rule; `20261218000001_hardening.sql` moves the helpers out of reach of the web API, makes the rules faster and adds indexes (from Supabase's security and performance advisors). Optional: run `supabase/seed.sql` for the demo teams, players and 4 matches.
+2. Open **SQL Editor** and run every file in `supabase/migrations/`, in name order: `20261218000000_init.sql` creates the tables, the role helpers and every row level security rule; `20261218000001_hardening.sql` moves the helpers out of reach of the web API, makes the rules faster and adds indexes (from Supabase's security and performance advisors); `20261219000000_phase3.sql` moves levels to the 1-7 scale, stores court places from the hitter's view, adds player goals and team roster limits, and checks that the four players on court are different people. Optional: run `supabase/seed.sql` for the demo teams, players and 4 matches.
 3. In **Project Settings → API** copy the project URL and the **anon** public key. Never use the `service_role` key in the app.
 4. Create `padel-stats/.env.local`:
 
@@ -63,12 +65,12 @@ Open the address it prints. Without a database the app runs in **device-only mod
 
 - **Players** (people who appear in matches) do not need an account. Add them in **Roster** (+ Player, or "Add an existing player" on a team), or straight from **New match** with "+ Player" and "+ Team".
 - **Users** (people who sign in): add them in the Supabase dashboard, **Authentication → Users → Add user → Create new user**, tick **Auto Confirm User**, and give them their password. (Create account on the sign-in screen works too once email sending is set up; see Connect Supabase, step 7.) Every new account starts as a **player**.
-- An admin opens **Users** to make someone a **coach** or **admin**, and links a player account to its player. A linked player sees only their own stats: their player row, their own points and the matches they played. This is enforced by row level security on the server, not just hidden in the app.
+- An admin opens **Roster → Logins and roles** (at the bottom of Roster) to make someone a **coach** or **admin**, and links a player account to its player. A linked player sees only their own stats: their player row, their own points and the matches they played. This is enforced by row level security on the server, not just hidden in the app.
 
 | Role | Can do |
 |---|---|
 | Admin | Everything, including roles and deleting any match |
-| Coach | Create matches and tag them; edit the roster; read every match; edit only matches they tag |
+| Coach | Create matches and tag them; edit the roster, team limits and player goals; read every match; edit only matches they tag; make WhatsApp reports |
 | Player | Read only their own stats |
 
 ## Deploy (Vercel)
@@ -97,12 +99,12 @@ Install on iPad: open the URL in Safari, tap Share, then **Add to Home Screen**.
 ## Tests and checks
 
 ```bash
-npm test          # 51 unit tests: scoring engine, RLS on real Postgres (PGlite), offline sync, stats and CSV
+npm test          # 76 unit tests: scoring engine, RLS and the Phase 3 migration on real Postgres (PGlite), offline sync, stats, CSV, servers, pop-ups, win chance, team stats, goals
 npm run build     # type check and production build
-npm run e2e       # 21 browser checks on iPad (landscape and portrait) and phone screens, device-only build (needs Playwright with Chromium)
+npm run e2e       # 34 browser checks on iPad (landscape, portrait, iPad mini both ways) and phone screens, device-only build (needs Playwright with Chromium)
 ```
 
-Live checks against your real Supabase project, with real logins (9 checks: the 3 roles, the airplane test with a lost server reply, what a player can see, opening offline after the login token expired, signing out offline). Build with your project's settings first; set `E2E_URL` to test the deployed site instead of a local preview:
+Live checks against your real Supabase project, with real logins (9 checks: the 3 roles, the airplane test with 20 fully described points and a lost server reply, what a player can see, opening offline after the login token expired, signing out offline). Build with your project's settings first; set `E2E_URL` to test the deployed site instead of a local preview:
 
 ```bash
 export VITE_SUPABASE_URL=https://YOUR-PROJECT.supabase.co VITE_SUPABASE_ANON_KEY=your-anon-key
@@ -116,6 +118,8 @@ The player login must be linked to Andi (or a player in South Navy, left side). 
 - `tests/rls.test.ts`: runs the real migrations on PGlite and signs in as admin, coach, player and anonymous to prove what each can read and write; also checks the helpers are private and sign-up still works after the hardening.
 - `tests/sync.test.ts`: airplane mode (20 points offline sync as exactly 20 rows), a lost response does not duplicate, undo/redo/fix offline, changes during a push, pull never overwrites unsent changes, an undo on one device reaches another.
 - `tests/stats.test.ts`: seeded data: evolution = sum of player boxes (whole match, one set, per player), stats totals = history counts, MVP rule, 5-set moving average, CSV headers and one row per point.
+- `tests/phase3.test.ts`: server 1 first and server 2 later, pop-up labels (deuces, golden/silver/star, break, set and match points), win chance, team stats that mirror each other, error runs, required details, goals and personal bests.
+- `tests/migration.test.ts`: runs the Phase 3 migration on old data and checks the level mapping and the court-place conversion.
 
 To regenerate the demo data after changing the engine: `npm run seed` (writes `supabase/seed.sql` and `src/demo/demoData.json`). App icons: `npm run icons`.
 
@@ -131,6 +135,11 @@ padel-stats/
   src/lib/sync.ts        outbox, push, pull
   src/lib/repo.ts        every write: IndexedDB + outbox in one transaction
   src/lib/stats.ts       tallies, evolution, shot table, per-set plus-minus and moving average
+  src/lib/teamStats.ts   team stats (service and return points, holds, breaks, pressure points)
+  src/lib/winprob.ts     live win chance
+  src/lib/goals.ts       player goals and personal bests
+  src/lib/report.ts      WhatsApp report picture
+  src/lib/catalog.ts     shots and the shot guide, court places, levels, colours
   src/lib/csv.ts         CSV export
   src/pages/             screens
   src/components/        tagging widgets, charts, UI pieces

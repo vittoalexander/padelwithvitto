@@ -30,6 +30,17 @@ export interface EvoSeries {
   dashed?: boolean;
 }
 
+/** Even ticks (1, 2, 5, 10 ... apart) with a step of headroom above and below the data. */
+function niceAxis(lo: number, hi: number, parts = 5): { domain: [number, number]; ticks: number[] } {
+  const raw = Math.max(1, (hi - lo) / parts);
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 5, 10].map((m) => m * mag).find((x) => x >= raw) ?? 10 * mag;
+  const domain: [number, number] = [Math.floor(lo / step) * step - (lo < 0 && lo % step === 0 ? step : 0), Math.ceil(hi / step) * step + (hi % step === 0 ? step : 0)];
+  const ticks: number[] = [];
+  for (let t = domain[0]; t <= domain[1]; t += step) ticks.push(t);
+  return { domain, ticks };
+}
+
 const LEGEND_PAD = 28; // legend row is HTML, above the chart
 const CHART_H = 360;
 const PLOT_H = CHART_H - 16 - 8 - 30; // margins and the x axis
@@ -138,6 +149,119 @@ export function SetPmChart({ rows }: { rows: SetPm[] }) {
           <Line type="linear" dataKey="sma5" name="5-set average" stroke={NAVY} strokeWidth={2} dot={{ r: 3, fill: NAVY }} connectNulls={false} isAnimationActive={false} />
         </ComposedChart>
       </ResponsiveContainer>
+    </div>
+  );
+}
+
+export interface WinPoint {
+  n: number;
+  set: number;
+  A: number;
+  B: number;
+}
+
+/**
+ * Live win chance by point number: Team A's chance (0-100%). Above the 50% line Team A is
+ * favoured, below it Team B. One line, so no legend: the labels name the two halves.
+ */
+export function WinChanceChart({ data, nameA, nameB, colorA, marks = true }: { data: WinPoint[]; nameA: string; nameB: string; colorA: string; marks?: boolean }) {
+  const boundaries: { n: number; set: number }[] = [];
+  if (marks) for (let i = 2; i < data.length; i++) if (data[i].set !== data[i - 1].set) boundaries.push({ n: data[i - 1].n, set: data[i].set });
+  const last = data[data.length - 1];
+  return (
+    <div data-testid="winchance-chart">
+      <div className="legend" aria-hidden="true">
+        <span>
+          <i className="pline" style={{ ['--c' as string]: colorA }} />
+          {nameA} win chance: above 50% {nameA} are favoured, below 50% {nameB}
+        </span>
+      </div>
+      <div className="chart-box" style={{ height: 280 }}>
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={data} margin={{ top: 22, right: 130, bottom: 8, left: 0 }}>
+            <CartesianGrid stroke={GRID} vertical={false} />
+            <XAxis dataKey="n" type="number" domain={['dataMin', 'dataMax']} tick={AXIS} tickLine={false} axisLine={{ stroke: '#BFBFBF' }} allowDecimals={false} label={{ value: 'Point number', position: 'insideBottomRight', offset: -2, ...AXIS }} />
+            <YAxis tick={AXIS} tickLine={false} axisLine={false} width={44} domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tickFormatter={(v) => `${v}%`} />
+            <ReferenceLine y={50} stroke="#7F7F7F" />
+            {boundaries.map((b) => (
+              <ReferenceLine key={b.n} x={b.n} stroke="#BFBFBF" strokeDasharray="4 4" label={{ value: `Set ${b.set}`, position: 'insideTopRight', ...AXIS }} />
+            ))}
+            <Tooltip formatter={(v) => [`${Number(v).toFixed(0)}% ${nameA} · ${(100 - Number(v)).toFixed(0)}% ${nameB}`, 'Win chance']} labelFormatter={(n) => (Number(n) === 0 ? 'Before the first point' : `After point ${n}`)} cursor={{ stroke: '#7F7F7F', strokeWidth: 1 }} />
+            <Line
+              type="linear"
+              dataKey="A"
+              name={`${nameA} win chance`}
+              stroke={colorA}
+              strokeWidth={2}
+              dot={false}
+              activeDot={{ r: 5, stroke: '#fff', strokeWidth: 2 }}
+              isAnimationActive={false}
+              label={(p: { index?: number; x?: number | string; y?: number | string }) =>
+                p.index === data.length - 1 ? (
+                  <text x={Number(p.x) + 8} y={Number(p.y)} dy={4} fontSize={13} fontWeight="bold" fill="#1a1a1a">
+                    {nameA} {Math.round(last.A)}%
+                  </text>
+                ) : (
+                  <g />
+                )
+              }
+            />
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  );
+}
+
+export interface SetTeamPm {
+  label: string;
+  A: number;
+  B: number;
+}
+
+/** Team plus-minus per set: two bars per set (Team A, Team B), values on the bars. */
+export function SetTeamChart({ rows, names, colors }: { rows: SetTeamPm[]; names: { A: string; B: string }; colors: { A: string; B: string } }) {
+  const lo = Math.min(0, ...rows.flatMap((r) => [r.A, r.B]));
+  const hi = Math.max(0, ...rows.flatMap((r) => [r.A, r.B]));
+  const axis = niceAxis(lo, hi, 4);
+  return (
+    <div data-testid="set-team-chart">
+      <div className="legend" aria-hidden="true">
+        <span>
+          <i className="pdot" style={{ ['--c' as string]: colors.A }} />
+          {names.A}
+        </span>
+        <span>
+          <i className="pdot" style={{ ['--c' as string]: colors.B }} />
+          {names.B}
+        </span>
+      </div>
+      <div className="chart-box" style={{ height: 240 }}>
+        <ResponsiveContainer width="100%" height="100%">
+          <ComposedChart data={rows} margin={{ top: 18, right: 16, bottom: 8, left: 0 }} barCategoryGap="28%" barGap={2}>
+            <CartesianGrid stroke={GRID} vertical={false} />
+            <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={{ stroke: '#BFBFBF' }} />
+            <YAxis tick={AXIS} tickLine={false} axisLine={false} allowDecimals={false} width={40} domain={axis.domain} ticks={axis.ticks} interval={0} />
+            <ReferenceLine y={0} stroke="#7F7F7F" />
+            <Tooltip formatter={(v, name) => [fmtPm(Number(v)), name]} cursor={{ fill: 'rgba(31,56,100,0.06)' }} />
+            {(['A', 'B'] as const).map((t) => (
+              <Bar
+                key={t}
+                dataKey={t}
+                name={names[t]}
+                fill={colors[t]}
+                maxBarSize={44}
+                isAnimationActive={false}
+                label={{ position: 'top', formatter: (v: unknown) => fmtPm(Number(v)), fontSize: 12, fill: '#333333' }}
+              >
+                {rows.map((r) => (
+                  <Cell key={r.label} radius={(r[t] >= 0 ? [4, 4, 0, 0] : [0, 0, 4, 4]) as unknown as number} />
+                ))}
+              </Bar>
+            ))}
+          </ComposedChart>
+        </ResponsiveContainer>
+      </div>
     </div>
   );
 }

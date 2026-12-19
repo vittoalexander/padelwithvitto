@@ -12,6 +12,8 @@ const { chromium, devices } = require('playwright');
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const shots = process.env.E2E_SHOTS ?? join(root, 'test-results');
 mkdirSync(shots, { recursive: true });
+const demo = JSON.parse(readFileSync(join(root, 'src/demo/demoData.json'), 'utf8'));
+const pid = Object.fromEntries(demo.players.map((p) => [p.name, p.id]));
 
 const results = [];
 const check = (name, pass, detail = '') => {
@@ -46,9 +48,66 @@ const ipad = { ...devices['iPad Pro 11 landscape'], deviceScaleFactor: 1 };
 const ctx = await browser.newContext({ ...ipad, acceptDownloads: true });
 const page = await ctx.newPage();
 watch(page, 'landscape');
-const go = (hash) => page.goto(`${base}#${hash}`);
-const dialogOpen = async () => (await page.locator('[role=dialog], [role=alertdialog]').count()) > 0;
-const text = async (sel) => (await page.locator(sel).first().innerText()).trim();
+const go = (hash, p = page) => p.goto(`${base}#${hash}`);
+const text = async (sel, p = page) => (await p.locator(sel).first().innerText()).trim();
+const pmStr = (n) => (n > 0 ? `+${n}` : String(n));
+const num = (s) => Number(String(s).replace('+', ''));
+
+// ---------- Tagging helpers: every point is fully described ----------
+const hold = async (p, id) => {
+  const b = await p.getByTestId(id).boundingBox();
+  await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await p.mouse.down();
+  await p.waitForTimeout(650);
+  await p.mouse.up();
+};
+const yes = (p = page) => p.getByRole('alertdialog').getByRole('button', { name: 'Yes' }).click();
+const no = (p = page) => p.getByRole('alertdialog').getByRole('button', { name: 'No' }).click();
+/** Winner: tap, shot, first-bounce quadrant, confirm = 4 taps. */
+async function win(box, { shot = 'smash', quad = 'back-left', p = page } = {}) {
+  await p.getByTestId(box).tap();
+  await p.getByTestId(`shot-${shot}`).click();
+  await p.getByTestId(`quad-${quad}`).click();
+  await yes(p);
+  await p.getByTestId('panel-done').waitFor({ state: 'attached' });
+}
+/** Unforced error: hold, shot, miss direction, court spot, confirm = 5 taps. */
+async function miss(box, { shot = 'bh', dir = 'net', spot = 'own-net-left', p = page } = {}) {
+  await hold(p, box);
+  await p.getByTestId(`shot-${shot}`).click();
+  await p.getByTestId(`dir-${dir}`).click();
+  await p.getByTestId(`spot-${spot}`).click();
+  await yes(p);
+  await p.getByTestId('panel-done').waitFor({ state: 'attached' });
+}
+const pointsOf = (p, id) =>
+  p.evaluate(async (matchId) => {
+    const open = indexedDB.open('padel-stats');
+    const dbx = await new Promise((r) => (open.onsuccess = () => r(open.result)));
+    const all = await new Promise((r) => {
+      const req = dbx.transaction('points').objectStore('points').index('match_id').getAll(matchId);
+      req.onsuccess = () => r(req.result);
+    });
+    dbx.close();
+    return all.sort((a, b) => a.seq - b.seq);
+  }, id);
+const seg = (p, group, name) => p.getByRole('radiogroup', { name: group }).getByRole('radio', { name });
+const boxOf = { Andi: 'box-A-left', Bima: 'box-A-right', Raka: 'box-B-left', Dimas: 'box-B-right' };
+const servingBox = async (p = page) => {
+  for (const [name, id] of Object.entries(boxOf)) if (await p.getByTestId(id).getByTestId('serving').count()) return name;
+  return null;
+};
+const histCount = async (p = page) => Number(/\((\d+)\)/.exec(await text('[data-testid=history]', p))[1]);
+const score = async (p = page) => `${await text('[data-testid=points-A]', p)}-${await text('[data-testid=points-B]', p)}`;
+/** Answers the server prompt (asked when a team serves for the first time) if it is open. */
+async function answerServerPrompt(name, p = page) {
+  const prompt = p.getByTestId('server-prompt');
+  if (!(await prompt.isVisible())) return null;
+  const options = await prompt.getByRole('button').allInnerTexts();
+  await p.getByTestId(`serve-${pid[name]}`).click();
+  await prompt.waitFor({ state: 'detached' });
+  return options.map((o) => o.split('\n')[0]);
+}
 
 try {
   // ---------- Roster from the demo data ----------
@@ -57,112 +116,147 @@ try {
   await page.getByTestId('match-card').first().waitFor();
   check('Demo data loads (2 teams, 4 players, 4 matches)', (await page.getByTestId('match-card').count()) === 4);
 
-  // ---------- Phase 1: setup with required fields only, then servers ----------
+  // ---------- Phase 3: colours for type, category and level on the dashboard ----------
+  const pillBg = async (testid, label) => page.getByTestId(testid).filter({ hasText: label }).first().evaluate((e) => getComputedStyle(e).backgroundColor);
+  const tones = [await pillBg('type-pill', 'Tournament'), await pillBg('type-pill', 'Training'), await pillBg('type-pill', 'League'), await pillBg('type-pill', 'Social')];
+  const catTones = [await pillBg('category-pill', 'Gold'), await pillBg('category-pill', 'Silver'), await pillBg('category-pill', 'Bronze')];
+  const lv = await page.getByTestId('level-pill').allInnerTexts();
+  check('Match types, categories and levels each have their own colour', new Set(tones).size === 4 && new Set(catTones).size === 3 && lv.every((l) => /^L[1-7]/.test(l)), `type fills ${tones.join(' / ')}; levels ${[...new Set(lv)].join(', ')}`);
+
+  // ---------- Phase 3: same team on both sides; a player can't be picked twice ----------
+  await go('/new');
+  await page.getByTestId('team-a').selectOption({ label: 'South Gold' });
+  await page.getByTestId('team-b').selectOption({ label: 'South Gold' });
+  const sameNote = await page.getByTestId('same-team-note').isVisible();
+  const rakaUsed = await page.getByTestId(`pick-${pid.Raka}`).isDisabled();
+  const slotTexts = await Promise.all(['a-left', 'a-right', 'b-left', 'b-right'].map((k) => text(`[data-testid=slot-${k}]`)));
+  await page.getByTestId(`pick-${pid.Andi}`).click(); // fills the first empty slot (B left)
+  await page.getByTestId(`pick-${pid.Bima}`).click();
+  const filled = await Promise.all(['b-left', 'b-right'].map((k) => text(`[data-testid=slot-${k}]`)));
+  check(
+    'New match: the same team can play itself, and a player already picked is greyed out',
+    sameNote && rakaUsed && /Raka/.test(slotTexts[0]) && /Dimas/.test(slotTexts[1]) && /Andi/.test(filled[0]) && /Bima/.test(filled[1]),
+    `South Gold vs South Gold: A = ${slotTexts[0].split('\n')[0]} + ${slotTexts[1].split('\n')[0]}; Raka disabled for side B; B filled with Andi + Bima`,
+  );
+  const levelOpts = await page.getByRole('radiogroup', { name: 'Level' }).getByRole('radio').allInnerTexts();
+  check('Level is the 1-7 (Playtomic) scale', levelOpts.length === 7 && levelOpts[0].startsWith('1') && /Professional/.test(levelOpts[6]), levelOpts.map((l) => l.replace(/\s+/g, ' ')).join(' | '));
+
+  // ---------- Phase 1: setup with required fields only, then server 1 only ----------
+  await go('/');
   await go('/new');
   await page.getByTestId('team-a').waitFor();
   const t0 = Date.now();
   let taps = 0;
   await page.getByTestId('team-a').selectOption({ label: 'South Navy' });
-  taps++;
   await page.getByTestId('team-b').selectOption({ label: 'South Gold' });
-  taps++;
-  const seg = (group, name) => page.getByRole('radiogroup', { name: group }).getByRole('radio', { name });
-  await seg('Match type', 'Training').click();
-  await seg('Category', 'Training').click();
-  await seg('Level', /^2/).click();
-  await seg('Source', 'Live').click();
+  taps += 2;
+  await seg(page, 'Match type', 'Training').click();
+  await seg(page, 'Category', 'Training').click();
+  await seg(page, 'Level', /^3/).click();
+  await seg(page, 'Source', 'Live').click();
   taps += 4;
   await page.getByTestId('setup-next').click();
   taps++;
-  await page.locator('.big-choice button', { hasText: 'Andi' }).click();
-  await page.locator('.big-choice button', { hasText: 'Raka' }).click();
-  taps += 2;
+  await page.getByTestId(`serve-${pid.Andi}`).click();
+  taps++;
   await page.getByTestId('live').waitFor();
   const setupMs = Date.now() - t0;
-  check('Match setup takes ≤ 30 s with only the required fields', setupMs < 30000, `${taps} taps incl. 2 server picks, ${(setupMs / 1000).toFixed(1)} s automated; ~2 s per tap by hand ≈ ${taps * 2} s`);
-  const liveUrl = page.url();
-  const matchId = /match\/([^/]+)\/live/.exec(liveUrl)[1];
+  check('Match setup takes ≤ 30 s with only the required fields', setupMs < 30000, `${taps} taps incl. server 1, ${(setupMs / 1000).toFixed(1)} s automated; ~2 s per tap by hand ≈ ${taps * 2} s`);
+  const matchId = /match\/([^/]+)\/live/.exec(page.url())[1];
+  const chips = await Promise.all([1, 2, 3, 4].map((i) => text(`[data-testid=chip-${i}]`)));
+  check('Only server 1 is needed to start; server 3 is their partner, 2 and 4 wait', /Andi/.test(chips[0]) && /Not picked/.test(chips[1]) && /Bima/.test(chips[2]) && /Not picked/.test(chips[3]), chips.map((c) => c.replace(/\s+/g, ' ')).join(' | '));
 
-  // Expected rotation: S1 Andi (A left), S2 Raka (B left), S3 Bima (partner of S1), S4 Dimas (partner of S2).
-  const boxOf = { Andi: 'box-A-left', Bima: 'box-A-right', Raka: 'box-B-left', Dimas: 'box-B-right' };
+  // ---------- Every point fully described; rotation with server 2 asked at game 2 ----------
   const order = ['Andi', 'Raka', 'Bima', 'Dimas'];
-  const servingBox = async () => {
-    for (const [name, id] of Object.entries(boxOf)) if (await page.getByTestId(id).getByTestId('serving').count()) return name;
-    return null;
-  };
-  const histCount = async () => Number(/\((\d+)\)/.exec(await text('[data-testid=history]'))[1]);
-
-  // ---------- One tap per point, and rotation for games 1-8 ----------
-  let onePerTap = true;
-  let rotationOk = true;
   const rotationSeen = [];
+  const prompts = [];
   for (let g = 0; g < 8; g++) {
-    const server = await servingBox();
-    rotationSeen.push(server);
-    if (server !== order[g % 4]) rotationOk = false;
-    const winner = g % 2 === 0 ? 'box-A-left' : 'box-B-right'; // alternate so the set stays open (4-4)
-    for (let p = 0; p < 4; p++) {
-      const before = await histCount();
-      await page.getByTestId(winner).tap();
-      const after = await histCount();
-      if (after !== before + 1 || (await dialogOpen())) onePerTap = false;
-    }
+    if (g === 1) await page.getByTestId('server-prompt').waitFor({ timeout: 4000 });
+    else await page.waitForTimeout(120);
+    const asked = await answerServerPrompt('Raka');
+    if (asked) prompts.push({ game: g + 1, options: asked });
+    rotationSeen.push(await servingBox());
+    for (let p = 0; p < 4; p++) await win(g % 2 === 0 ? 'box-A-left' : 'box-B-right', { shot: p % 2 ? 'vibora' : 'smash' });
   }
-  check('A full game is taggable with one tap per point (no optional steps)', onePerTap, '32 taps = 32 points, no dialog opened');
-  check('Server rotation: games 3-8 get the right server with no prompt', rotationOk && !(await dialogOpen()), rotationSeen.join(' → '));
+  check(
+    'Server 2 is asked when that team first serves (game 2), only from that team',
+    prompts.length === 1 && prompts[0].game === 2 && prompts[0].options.join(',') === 'Raka,Dimas',
+    prompts.map((x) => `game ${x.game}: ${x.options.join(' or ')}`).join('; '),
+  );
+  check('Server rotation: games 3-8 get the right server with no prompt', rotationSeen.join() === [...order, ...order].join(), rotationSeen.join(' → '));
   const games = `${await text('[data-testid=games-A]')}-${await text('[data-testid=games-B]')}`;
-  check('Games count up from the taps', games === '4-4', `games ${games}`);
+  check('Games count up from the tagged points', games === '4-4', `games ${games}`);
 
-  // ---------- Winner / error attribution ----------
-  await page.getByTestId('box-B-left').tap(); // Raka winner -> Team B 15
-  const afterWinner = `${await text('[data-testid=points-A]')}-${await text('[data-testid=points-B]')}`;
-  const hold = async (id) => {
-    const b = await page.getByTestId(id).boundingBox();
-    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
-    await page.mouse.down();
-    await page.waitForTimeout(650);
-    await page.mouse.up();
-  };
-  await hold('box-A-right'); // Bima unforced error -> point to Team B (30)
-  const afterError = `${await text('[data-testid=points-A]')}-${await text('[data-testid=points-B]')}`;
-  const bimaErrors = await page.getByTestId('box-A-right').getByTestId('errors').innerText();
-  check('Winner adds a point to the tagging team; error adds a point to the other team', afterWinner === '0-15' && afterError === '0-30' && bimaErrors === '1', `after winner ${afterWinner}, after error ${afterError}`);
-
-  // ---------- Error flow: shot, direction, diagram confirm ----------
+  // ---------- Mandatory steps: the next point waits until this one is described ----------
+  const h0 = await histCount();
+  await page.getByTestId('box-B-left').tap(); // Raka winner, not described yet
   await page.getByTestId('panel-shot').waitFor();
+  await page.getByTestId('box-A-right').tap(); // blocked
+  await hold(page, 'box-A-left'); // blocked
+  await page.locator('.toast', { hasText: 'first' }).waitFor();
+  const toastText = await text('.toast');
+  const h1 = await histCount();
+  const blockedOk = h1 === h0 + 1 && /Finish point #\d+ first/.test(toastText) && (await page.getByTestId('panel-shot').isVisible());
+  let wTaps = 1;
+  await page.getByTestId('shot-bandeja').click();
+  wTaps++;
+  const noSkip = (await page.getByTestId('skip').count()) === 0;
+  await page.getByTestId('quad-net-right').click();
+  wTaps++;
+  await yes();
+  wTaps++;
+  await page.getByTestId('panel-done').waitFor();
+  const afterWinner = await score();
+  let eTaps = 1;
+  await hold(page, 'box-A-right'); // Bima unforced error -> point to Team B
+  await page.getByTestId('shot-fh').click();
+  eTaps++;
+  await page.getByTestId('dir-net').click();
+  eTaps++;
+  await page.getByTestId('step-back').click(); // back to the direction
+  const backOk = await page.getByTestId('panel-dir').isVisible();
+  await page.getByTestId('dir-net').click();
+  await page.getByTestId('spot-own-net-right').click();
+  eTaps++;
+  await yes();
+  eTaps++;
+  await page.getByTestId('panel-done').waitFor();
+  const afterError = await score();
+  const bimaErrors = await page.getByTestId('box-A-right').getByTestId('errors').innerText();
+  const stored1 = await pointsOf(page, matchId);
+  const [pw, pe] = stored1.slice(-2);
+  check(
+    'Each point must be described before the next: tap/hold is blocked until then, no skip',
+    blockedOk && noSkip && backOk && wTaps === 4 && eTaps === 5,
+    `2 extra taps added no point ("${toastText}"); winner = ${wTaps} taps, error = ${eTaps} taps; "‹ Back" works`,
+  );
+  check(
+    'Winner adds a point to the tagging team; error adds a point to the other team',
+    afterWinner === '0-15' && afterError === '0-30' && bimaErrors === '1',
+    `after Raka's winner ${afterWinner}, after Bima's error ${afterError}`,
+  );
+  check(
+    'Court places are saved from the hitter\'s view',
+    pw.shot === 'bandeja' && pw.bounce_zone === 'opp:net-right' && pe.shot === 'fh' && pe.miss_dir === 'net' && pe.miss_spot === 'own:net-right',
+    `winner ${pw.bounce_zone}, error ${pe.miss_dir} / ${pe.miss_spot}`,
+  );
+
+  // ---------- Diagram and quadrant: every tap asks to confirm; "No" keeps the step open ----------
+  await hold(page, 'box-A-right');
   await page.getByTestId('shot-bandeja').click();
   await page.getByTestId('dir-long').click();
-  await page.getByTestId('open-diagram').click();
   const spots = page.locator('[data-testid^=spot-]');
   const nSpots = await spots.count();
   let allConfirm = true;
   for (let i = 0; i < nSpots; i++) {
     await spots.nth(i).click();
-    const c = page.getByRole('alertdialog');
-    if (!(await c.isVisible())) allConfirm = false;
-    await c.getByRole('button', { name: 'No' }).click();
+    if (!(await page.getByRole('alertdialog').isVisible())) allConfirm = false;
+    await no();
+    if (!(await page.getByTestId('panel-spot').isVisible())) allConfirm = false;
   }
-  await page.getByTestId('spot-B-side-left-1').click();
+  await page.getByTestId('spot-opp-side-left-1').click();
   const q = await text('.confirm-q');
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Yes' }).click();
-  const stored = await page.evaluate(async (id) => {
-    const open = indexedDB.open('padel-stats');
-    const dbx = await new Promise((r) => (open.onsuccess = () => r(open.result)));
-    const all = await new Promise((r) => {
-      const req = dbx.transaction('points').objectStore('points').index('match_id').getAll(id);
-      req.onsuccess = () => r(req.result);
-    });
-    dbx.close();
-    return all.sort((a, b) => a.seq - b.seq);
-  }, matchId);
-  const lastPt = stored[stored.length - 1];
-  check(
-    'Diagram taps always show the confirm step',
-    allConfirm && nSpots === 28 && q === 'First side glass, left?' && lastPt.miss_spot === 'B:side-left-1' && lastPt.shot === 'bandeja' && lastPt.miss_dir === 'long',
-    `${nSpots} diagram spots each asked to confirm; "No" kept the point unchanged; saved ${lastPt.miss_spot}`,
-  );
-
-  // Winner flow: shot, then the first-bounce quadrant (also confirmed).
+  await yes();
   await page.getByTestId('box-B-right').tap();
   await page.getByTestId('shot-vibora').click();
   const quads = page.locator('[data-testid^=quad-]');
@@ -170,51 +264,54 @@ try {
   for (let i = 0; i < 4; i++) {
     await quads.nth(i).click();
     if (!(await page.getByRole('alertdialog').isVisible())) quadConfirm = false;
-    await page.getByRole('alertdialog').getByRole('button', { name: 'No' }).click();
+    await no();
   }
-  await page.getByTestId('skip').click(); // skip the optional bounce
-
-  // Skip from the very first step.
-  await page.getByTestId('box-A-left').tap();
-  await page.getByTestId('skip').click();
+  await page.getByTestId('quad-back-right').click();
+  await yes();
   await page.getByTestId('panel-done').waitFor();
-  await hold('box-B-left');
-  await page.getByTestId('shot-smash').click();
-  await page.getByTestId('dir-net').click();
-  await page.getByTestId('skip').click(); // skip the diagram
-  const stored2 = await page.evaluate(async (id) => {
-    const open = indexedDB.open('padel-stats');
-    const dbx = await new Promise((r) => (open.onsuccess = () => r(open.result)));
-    const all = await new Promise((r) => {
-      const req = dbx.transaction('points').objectStore('points').index('match_id').getAll(id);
-      req.onsuccess = () => r(req.result);
-    });
-    dbx.close();
-    return all.sort((a, b) => a.seq - b.seq);
-  }, matchId);
-  const [w1, s1, e1] = stored2.slice(-3);
+  const stored2 = await pointsOf(page, matchId);
+  const [de, dw] = stored2.slice(-2);
   check(
-    'Skipping the optional steps works (and the quadrant also confirms)',
-    quadConfirm && w1.shot === 'vibora' && !w1.bounce_zone && !s1.shot && e1.shot === 'smash' && e1.miss_dir === 'net' && !e1.miss_spot,
-    'winner kept its shot with no bounce; skipped point has no shot; error kept shot + direction with no spot',
+    'Diagram and quadrant taps always ask to confirm; both are required',
+    allConfirm && quadConfirm && nSpots === 26 && q === 'First side glass, left?' && de.miss_spot === 'opp:side-left-1' && de.miss_dir === 'long' && dw.bounce_zone === 'opp:back-right',
+    `${nSpots} diagram spots + 4 quadrants each asked; "No" kept the step open; saved ${de.miss_spot} and ${dw.bounce_zone}`,
   );
+
+  // ---------- Pop-ups for decisive points ----------
+  // Game 9 went to South Gold (the points above): 4-5, golden point. Game 10: Raka serves.
+  const popup = page.getByTestId('popup');
+  const popupWith = async (t) => {
+    await popup.filter({ hasText: t }).waitFor({ timeout: 2500 }).catch(() => {});
+    return (await popup.count()) ? (await popup.innerText()).replace(/\n/g, ' · ') : null;
+  };
+  await page.waitForTimeout(150);
+  const g10 = await servingBox();
+  await win('box-A-left');
+  await win('box-A-left');
+  await win('box-A-left'); // 0-40 on Raka's serve
+  const bp = await popupWith('Break point');
+  await page.waitForTimeout(2300);
+  const bpGone = (await popup.count()) === 0;
+  await win('box-B-left');
+  await win('box-B-left');
+  await win('box-B-left'); // 40-40: golden point, and South Gold serve for the set at 5-4
+  const gp = await popupWith('Golden point');
+  await page.screenshot({ path: join(shots, 'live-popup.png') });
+  check(
+    'Pop-ups for decisive points, gone after about 2 seconds',
+    /^Break point South Navy/.test(bp ?? '') && /^Golden point/.test(gp ?? '') && /Set point South Gold/.test(gp ?? '') && /Break point South Navy/.test(gp ?? '') && bpGone,
+    `at 0-40 (${g10} serving): "${bp}"; at 40-40: "${gp}"`,
+  );
+  await win('box-B-left'); // South Gold win the golden point: set 1 6-4
 
   // ---------- Undo then Redo ----------
   const snapshot = async () =>
     JSON.stringify({
-      score: await text('[data-testid=scoreboard]'),
-      boxes: await Promise.all(Object.values(boxOf).map(async (id) => page.getByTestId(id).locator('.bars, .pm').allInnerTexts())),
+      // Set and game boxes (the running-time box keeps ticking, so it is left out).
+      score: (await page.locator('[data-testid=scoreboard] section:not(.time)').allInnerTexts()).join(' | '),
+      boxes: await Promise.all(Object.values(boxOf).map(async (id) => [await page.getByTestId(id).getByTestId('winners').innerText(), await page.getByTestId(id).getByTestId('errors').innerText(), await page.getByTestId(id).getByTestId('pm').innerText()])),
       hist: await histCount(),
-      db: await page.evaluate(async (id) => {
-        const open = indexedDB.open('padel-stats');
-        const dbx = await new Promise((r) => (open.onsuccess = () => r(open.result)));
-        const all = await new Promise((r) => {
-          const req = dbx.transaction('points').objectStore('points').index('match_id').getAll(id);
-          req.onsuccess = () => r(req.result);
-        });
-        dbx.close();
-        return all.sort((a, b) => a.seq - b.seq).map(({ updated_at, ...p }) => p);
-      }, matchId),
+      db: (await pointsOf(page, matchId)).map(({ updated_at, ...p }) => p),
     });
   await page.waitForTimeout(300);
   const before = await snapshot();
@@ -227,27 +324,145 @@ try {
   await page.waitForTimeout(300);
   const after = await snapshot();
   check('Undo (with confirm) then Redo restores the exact same state', undoQ.startsWith('Undo point #') && middle !== before && after === before, 'score, all 4 boxes, history count and stored points identical');
-
   await page.screenshot({ path: join(shots, 'live-landscape.png') });
 
-  // Portrait layout fits without scrolling.
-  const portrait = await browser.newContext({ ...devices['iPad Pro 11'], deviceScaleFactor: 1 });
-  const pp = await portrait.newPage();
-  watch(pp, 'portrait');
-  // Copy this device's data by opening the same build in a fresh context: load demo, open its first match.
-  await pp.goto(`${base}#/`);
-  await pp.getByTestId('load-demo').click();
-  await pp.getByTestId('match-card').first().waitFor();
-  await pp.getByTestId('match-card').first().getByRole('link', { name: 'Open' }).click();
-  await pp.getByRole('link', { name: /Open tagging screen|Tag points/ }).click();
-  await pp.getByTestId('live').waitFor();
-  const fits = await pp.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight + 1);
-  const boxH = (await pp.getByTestId('box-A-left').boundingBox()).height;
-  await pp.screenshot({ path: join(shots, 'live-portrait.png') });
-  check('iPad portrait: court and panel fit on one screen', fits && boxH >= 64, `player box ${Math.round(boxH)} px tall`);
-  await portrait.close();
+  // ---------- Swap ends (view only) ----------
+  const yOf = async (id) => (await page.getByTestId(id).boundingBox()).y;
+  const aTop = (await yOf('box-A-left')) < (await yOf('box-B-left'));
+  await page.getByTestId('swap').click();
+  const bTop = (await yOf('box-B-left')) < (await yOf('box-A-left'));
+  const wBefore = Number(await page.getByTestId('box-A-left').getByTestId('winners').innerText());
+  await win('box-A-left');
+  const wAfter = Number(await page.getByTestId('box-A-left').getByTestId('winners').innerText());
+  await page.getByTestId('swap').click();
+  const backTop = (await yOf('box-A-left')) < (await yOf('box-B-left'));
+  check('Swap ends: the other team moves to the top, and a tap still counts for the right player', aTop && bTop && backTop && wAfter === wBefore + 1, `Andi winners ${wBefore} → ${wAfter} while swapped`);
 
-  // ---------- Phone: all four players on screen, one tap per point, shot details on demand ----------
+  // ---------- Phase 2: evolution = player boxes, on the match just tagged ----------
+  const boxPm = {};
+  for (const [name, id] of Object.entries(boxOf)) boxPm[name] = num(await page.getByTestId(id).getByTestId('pm').innerText());
+  await page.getByRole('button', { name: 'Leave tagging' }).click();
+  await page.getByTestId('tab-evolution').click();
+  await seg(page, 'Which part of the match', 'Overall').click();
+  await page.getByTestId('evolution-chart').locator('svg').first().waitFor();
+  const evoA = num(await text('[data-testid=evo-final-A]'));
+  const evoB = num(await text('[data-testid=evo-final-B]'));
+  const labels = await page.getByTestId('evolution-chart').locator('svg text').allTextContents();
+  const endA = labels.find((l) => l.startsWith('South Navy '));
+  const endB = labels.find((l) => l.startsWith('South Gold '));
+  check(
+    'Team plus-minus on the evolution chart = sum of the player boxes',
+    evoA === boxPm.Andi + boxPm.Bima && evoB === boxPm.Raka + boxPm.Dimas && endA === `South Navy ${pmStr(evoA)}` && endB === `South Gold ${pmStr(evoB)}`,
+    `chart end labels "${endA}", "${endB}"; boxes Andi ${pmStr(boxPm.Andi)} + Bima ${pmStr(boxPm.Bima)}, Raka ${pmStr(boxPm.Raka)} + Dimas ${pmStr(boxPm.Dimas)}`,
+  );
+  await seg(page, 'Lines per pair or per player', 'Individual').click();
+  const indLabels = await page.getByTestId('evolution-chart').locator('svg text').allTextContents();
+  check("Individual view: one line per player, each ending at that player's box", Object.keys(boxPm).every((n) => indLabels.includes(`${n} ${pmStr(boxPm[n])}`)), Object.keys(boxPm).map((n) => `${n} ${pmStr(boxPm[n])}`).join(', '));
+  await seg(page, 'Lines per pair or per player', 'Pair').click();
+
+  // ---------- Race to 4: match point pop-up, then the finish flag lights up ----------
+  await go('/');
+  await go('/new');
+  await page.getByTestId('team-a').selectOption({ label: 'South Navy' });
+  await page.getByTestId('team-b').selectOption({ label: 'South Gold' });
+  await seg(page, 'Match type', 'Tournament').click();
+  await seg(page, 'Category', 'Open').click();
+  await seg(page, 'Level', /^5/).click();
+  await seg(page, 'Source', 'YouTube').click();
+  await seg(page, 'Format', 'Race to 4').click();
+  await page.getByTestId('setup-next').click();
+  await page.getByTestId(`serve-${pid.Andi}`).click();
+  await page.getByTestId('live').waitFor();
+  let mp = null;
+  for (let g = 0; g < 4; g++) {
+    await page.waitForTimeout(120);
+    await answerServerPrompt('Dimas');
+    for (let p = 0; p < 4; p++) {
+      await win('box-A-left', { shot: p % 2 ? 'bandeja' : 'smash' });
+      if (g === 3 && p === 2) mp = await popupWith('Match point');
+    }
+  }
+  await popupWith('Game, set and match');
+  const over = await page.getByTestId('popup').innerText().catch(() => '');
+  const pulse = await page.getByTestId('finish').evaluate((e) => e.classList.contains('pulse'));
+  const banner = await page.getByTestId('match-over').isVisible();
+  await page.getByTestId('box-B-left').tap();
+  await page.locator('.toast', { hasText: 'Match point is done' }).waitFor();
+  const doneToast = await text('.toast');
+  await page.screenshot({ path: join(shots, 'live-match-over.png') });
+  check(
+    'Match point pop-up; after the last point the finish flag lights up',
+    /Match point South Navy/.test(mp ?? '') && /Game, set and match/.test(over) && pulse && banner && /Match point is done/.test(doneToast),
+    `"${mp}" then "${over.replace(/\n/g, ' · ')}"; flag pulsing; extra tap: "${doneToast}"`,
+  );
+  await page.getByTestId('finish').click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Finish' }).click();
+  await page.getByTestId('tab-home').waitFor();
+
+  // ---------- WhatsApp report picture ----------
+  await page.getByTestId('report-btn').click();
+  await page.getByTestId('report-preview').waitFor();
+  await page.waitForFunction(() => document.querySelector('[data-testid=report-preview]')?.complete);
+  const dims = await page.getByTestId('report-preview').evaluate((img) => [img.naturalWidth, img.naturalHeight]);
+  const [dlr] = await Promise.all([page.waitForEvent('download'), page.getByTestId('report-download').click()]);
+  const png = readFileSync(await dlr.path());
+  const pngOk = png.subarray(1, 4).toString() === 'PNG' && png.readUInt32BE(16) === 1080 && png.readUInt32BE(20) === 1350;
+  await page.keyboard.press('Escape');
+  check('WhatsApp report: a 1080×1350 picture to share or download', dims[0] === 1080 && dims[1] === 1350 && pngOk && /\.png$/.test(dlr.suggestedFilename()), `${dlr.suggestedFilename()}, ${png.length} bytes`);
+
+  // ---------- Every step fits with no scrolling: iPad Pro 11 portrait, and the smallest iPad (mini) both ways ----------
+  const fitOn = async (label, dev, shot) => {
+    const ctx = await browser.newContext({ ...dev, deviceScaleFactor: 1 });
+    const pp = await ctx.newPage();
+    watch(pp, label);
+    await pp.goto(`${base}#/`);
+    await pp.getByTestId('load-demo').click();
+    await pp.getByTestId('match-card').first().waitFor();
+    await pp.goto(`${base}#/new`);
+    await pp.getByTestId('team-a').selectOption({ label: 'South Navy' });
+    await pp.getByTestId('team-b').selectOption({ label: 'South Gold' });
+    await seg(pp, 'Match type', 'Training').click();
+    await seg(pp, 'Category', 'Training').click();
+    await seg(pp, 'Level', /^3/).click();
+    await seg(pp, 'Source', 'Live').click();
+    await pp.getByTestId('setup-next').click();
+    await pp.getByTestId(`serve-${pid.Raka}`).click();
+    await pp.getByTestId('live').waitFor();
+    // Nothing scrolls: not the page, not the steps panel
+    const noScroll = () =>
+      pp.evaluate(() => {
+        const body = document.querySelector('.side-panel .sp-body');
+        return document.documentElement.scrollHeight <= window.innerHeight + 1 && body.scrollHeight <= body.clientHeight + 1;
+      });
+    const settle = () => pp.waitForTimeout(260); // the panel grows with a 0.2 s transition
+    const fits = await noScroll();
+    const boxH = Math.min(...(await Promise.all(['A-left', 'A-right', 'B-left', 'B-right'].map(async (b) => (await pp.getByTestId(`box-${b}`).boundingBox()).height))));
+    await hold(pp, 'box-A-right');
+    await settle();
+    const shotFits = await noScroll();
+    await pp.getByTestId('shot-bh').click();
+    await pp.getByTestId('dir-long').click();
+    await pp.getByTestId('panel-spot').waitFor();
+    await settle();
+    const spotFits =
+      (await noScroll()) &&
+      (await pp.evaluate(() => {
+        const d = document.querySelector('.court-diagram').getBoundingClientRect();
+        const body = document.querySelector('.side-panel .sp-body').getBoundingClientRect();
+        return d.top >= body.top && d.bottom <= body.bottom + 1;
+      }));
+    if (shot) await pp.screenshot({ path: join(shots, shot) });
+    await ctx.close();
+    return { label, ok: fits && shotFits && spotFits && boxH >= 64, note: `${label}: boxes ${Math.round(boxH)} px${fits ? '' : ', page scrolls'}${shotFits ? '' : ', shots scroll'}${spotFits ? '' : ', diagram scrolls'}` };
+  };
+  const fitRuns = [
+    await fitOn('portrait', devices['iPad Pro 11'], 'live-portrait.png'),
+    await fitOn('mini portrait', devices['iPad Mini'], 'live-mini-portrait.png'),
+    await fitOn('mini landscape', devices['iPad Mini landscape'], 'live-mini-landscape.png'),
+  ];
+  check('iPad Pro portrait and iPad mini both ways: shot tiles and the whole court diagram fit with no scrolling', fitRuns.every((r) => r.ok), fitRuns.map((r) => r.note).join('; '));
+
+  // ---------- Phone: four players fit; the steps open as a sheet and close when done ----------
   const phone = await browser.newContext({ ...devices['iPhone 14'], deviceScaleFactor: 1 });
   const ph = await phone.newPage();
   watch(ph, 'phone');
@@ -257,22 +472,13 @@ try {
   await ph.goto(`${base}#/new`);
   await ph.getByTestId('team-a').selectOption({ label: 'South Navy' });
   await ph.getByTestId('team-b').selectOption({ label: 'South Gold' });
-  const phSeg = (group, name) => ph.getByRole('radiogroup', { name: group }).getByRole('radio', { name });
-  await phSeg('Match type', 'Training').click();
-  await phSeg('Category', 'Training').click();
-  await phSeg('Level', /^2/).click();
-  await phSeg('Source', 'Live').click();
+  await seg(ph, 'Match type', 'Training').click();
+  await seg(ph, 'Category', 'Training').click();
+  await seg(ph, 'Level', /^3/).click();
+  await seg(ph, 'Source', 'Live').click();
   await ph.getByTestId('setup-next').click();
-  await ph.locator('.big-choice button', { hasText: 'Andi' }).click();
-  await ph.locator('.big-choice button', { hasText: 'Raka' }).click();
+  await ph.getByTestId(`serve-${pid.Andi}`).click();
   await ph.getByTestId('live').waitFor();
-  const phHist = async () => Number(/\((\d+)\)/.exec(await ph.getByTestId('history').innerText())[1]);
-  let phOneTap = true;
-  for (const id of ['box-A-left', 'box-B-right', 'box-A-right', 'box-B-left', 'box-A-left', 'box-B-right', 'box-A-right', 'box-B-left']) {
-    const before = await phHist();
-    await ph.getByTestId(id).tap();
-    if ((await phHist()) !== before + 1 || (await ph.locator('.side-panel').isVisible()) || (await ph.locator('[role=dialog], [role=alertdialog]').count())) phOneTap = false;
-  }
   const phFit = await ph.evaluate(() => {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
@@ -284,61 +490,23 @@ try {
     };
   });
   await ph.screenshot({ path: join(shots, 'live-phone.png') });
-  await ph.getByTestId('detail').click();
-  await ph.getByTestId('panel-shot').waitFor();
+  await ph.getByTestId('box-A-left').tap();
+  const sheetOpen = await ph.locator('.live-screen.sheet-open').isVisible();
   await ph.getByTestId('shot-smash').click();
-  const sheetStep = await ph.getByTestId('panel-bounce').isVisible();
-  await ph.getByTestId('skip').click();
-  const sheetClosed = !(await ph.locator('.side-panel').isVisible());
+  await ph.getByTestId('quad-back-left').click();
+  await yes(ph);
+  await ph.getByTestId('panel-done').waitFor({ state: 'attached' });
+  const sheetClosed = (await ph.locator('.live-screen.sheet-open').count()) === 0;
+  await miss('box-B-right', { p: ph, shot: 'fh', dir: 'right', spot: 'opp-fence-right' });
+  const phPts = await histCount(ph);
   check(
-    'Phone: four players fit, one tap per point, shot details only on "+ Detail"',
-    phOneTap && phFit.noScroll && phFit.inView && phFit.minH >= 64 && sheetStep && sheetClosed,
-    `8 taps = 8 points with no panel; no scrolling; smallest player box ${Math.round(phFit.minH)} px; "+ Detail" opened shots, then Skip closed it`,
+    'Phone: four players fit; the steps slide up as a sheet and close when the point is described',
+    phFit.noScroll && phFit.inView && phFit.minH >= 64 && sheetOpen && sheetClosed && phPts === 2,
+    `no scrolling; smallest player box ${Math.round(phFit.minH)} px; 2 points tagged with every detail`,
   );
   await phone.close();
 
-  // ---------- Swap ends (view only) ----------
-  const yOf = async (id) => (await page.getByTestId(id).boundingBox()).y;
-  const aTop = (await yOf('box-A-left')) < (await yOf('box-B-left'));
-  await page.getByTestId('swap').click();
-  const bTop = (await yOf('box-B-left')) < (await yOf('box-A-left'));
-  const wBefore = Number(await page.getByTestId('box-A-left').getByTestId('winners').innerText());
-  const hBefore = await histCount();
-  await page.getByTestId('box-A-left').tap();
-  const wAfter = Number(await page.getByTestId('box-A-left').getByTestId('winners').innerText());
-  const hAfter = await histCount();
-  await page.getByTestId('skip').click();
-  await page.getByTestId('swap').click();
-  const backTop = (await yOf('box-A-left')) < (await yOf('box-B-left'));
-  check('Swap ends: the other team moves to the top, and a tap still counts for the right player', aTop && bTop && backTop && wAfter === wBefore + 1 && hAfter === hBefore + 1, `Andi winners ${wBefore} → ${wAfter} while swapped`);
-
-  // ---------- Phase 2 ----------
-  // Evolution chart vs the player boxes, on the match just tagged.
-  const boxPm = {};
-  for (const [name, id] of Object.entries(boxOf)) boxPm[name] = Number((await page.getByTestId(id).getByTestId('pm').innerText()).replace('+', ''));
-  await page.locator('.live-top .icon-btn').first().click();
-  await page.getByTestId('tab-evolution').click();
-  await page.getByTestId('evolution-chart').locator('svg').first().waitFor();
-  const evoA = Number((await text('[data-testid=evo-final-A]')).replace('+', ''));
-  const evoB = Number((await text('[data-testid=evo-final-B]')).replace('+', ''));
-  const labels = await page.getByTestId('evolution-chart').locator('svg text').allTextContents();
-  const endA = labels.find((l) => l.startsWith('South Navy '));
-  const endB = labels.find((l) => l.startsWith('South Gold '));
-  const pmStr = (n) => (n > 0 ? `+${n}` : String(n));
-  check(
-    'Team plus-minus on the evolution chart = sum of the player boxes',
-    evoA === boxPm.Andi + boxPm.Bima && evoB === boxPm.Raka + boxPm.Dimas && endA === `South Navy ${pmStr(evoA)}` && endB === `South Gold ${pmStr(evoB)}`,
-    `chart end labels "${endA}", "${endB}"; boxes Andi ${pmStr(boxPm.Andi)} + Bima ${pmStr(boxPm.Bima)}, Raka ${pmStr(boxPm.Raka)} + Dimas ${pmStr(boxPm.Dimas)}`,
-  );
-  await page.screenshot({ path: join(shots, 'match-evolution.png') });
-  const evoRadio = (group, name) => page.getByRole('radiogroup', { name: group }).getByRole('radio', { name });
-  await evoRadio('Lines per pair or per player', 'Individual').click();
-  const indLabels = await page.getByTestId('evolution-chart').locator('svg text').allTextContents();
-  const indOk = Object.keys(boxPm).every((n) => indLabels.includes(`${n} ${pmStr(boxPm[n])}`));
-  check('Individual view: one line per player, each ending at that player\'s box', indOk, Object.keys(boxPm).map((n) => `${n} ${pmStr(boxPm[n])}`).join(', '));
-  await evoRadio('Lines per pair or per player', 'Pair').click();
-
-  // Seeded matches: stats totals = history counts; CSV = one row per point.
+  // ---------- Seeded and tagged matches: stats totals = history counts; CSV = one row per point ----------
   await go('/');
   const cards = page.getByTestId('match-card');
   await cards.first().waitFor();
@@ -352,7 +520,6 @@ try {
     await go('/');
     await page.getByTestId('match-card').nth(i).waitFor();
     await page.getByTestId('match-card').nth(i).getByRole('link', { name: 'Open' }).click();
-    await page.getByTestId('tab-stats').waitFor();
     await page.getByTestId('tab-stats').click();
     const sw = Number(await text('[data-testid=stats-total-w]'));
     const se = Number(await text('[data-testid=stats-total-e]'));
@@ -365,59 +532,140 @@ try {
     const csv = readFileSync(await dl.path(), 'utf8');
     const lines = csv.trimEnd().split('\r\n');
     if (lines[0] !== expectedHeaders || lines.length - 1 !== rows) csvOk = false;
-    csvNotes.push(`${rows} points → ${lines.length - 1} rows`);
+    csvNotes.push(`${rows} → ${lines.length - 1}`);
     if (i === 0) await page.screenshot({ path: join(shots, 'match-history.png') });
   }
-  check('Seeded matches: stats page totals = history list counts', statsOk && nCards === 5, `${nCards} matches checked`);
-  check('CSV: correct headers and one row per point', csvOk && nCards === 5, csvNotes.join('; '));
+  check('Stats page totals = history list counts (every match)', statsOk && nCards === 6, `${nCards} matches checked`);
+  check('CSV: correct headers and one row per point', csvOk && nCards === 6, `points → rows: ${csvNotes.join(', ')}`);
 
-  // Player profile: 5-set moving average on seeded data.
-  await go('/roster');
-  await page.getByRole('link', { name: 'Andi' }).first().click();
-  await page.getByTestId('sets-table-toggle').click();
-  const pmCells = await page.locator('[data-testid=sets-table] tbody tr td:nth-child(7)').allInnerTexts();
-  const smaCells = await page.getByTestId('sma-cell').allInnerTexts();
-  const pms = pmCells.map((s) => Number(s.replace('+', '')));
-  let smaOk = pms.length >= 5;
-  pms.forEach((_, i) => {
-    const want = i < 4 ? '–' : ((v) => (v > 0 ? '+' : '') + v.toFixed(1))(pms.slice(i - 4, i + 1).reduce((a, b) => a + b, 0) / 5);
-    if (smaCells[i] !== want) smaOk = false;
-  });
-  check('Player profile: 5-set moving average correct on seeded data', smaOk, `${pms.length} sets for Andi; first 4 show "–"; last = ${smaCells[smaCells.length - 1]}`);
-  await page.screenshot({ path: join(shots, 'player-profile.png'), fullPage: true });
-
-  // Dashboard filters.
+  // ---------- Seeded 3-set match: team stats, period toggles, momentum, win chance, heatmaps ----------
   await go('/');
-  await page.getByTestId('filter-type').selectOption('league');
-  const leagueCards = await page.getByTestId('match-card').count();
-  await page.getByTestId('filter-type').selectOption('');
-  check('Dashboard filter by type works', leagueCards === 1, `${leagueCards} league match`);
-
-  // Seeded 3-set match: per-set chart = per-set stats, and the MVP badge sits on the best plus-minus.
-  await page.getByTestId('match-card').filter({ hasText: '7–6(6)' }).first().getByRole('link', { name: 'Open' }).click();
+  await page.getByTestId('match-card').filter({ hasText: '7–6(3)' }).first().getByRole('link', { name: 'Open' }).click();
   await page.getByTestId('tab-home').click();
   const cardsTxt = await page.getByTestId('pcard').allInnerTexts();
   const pmOfCard = (t) => Number(/\n([+-]?\d+)\n/.exec(t)[1]);
   const bestPm = Math.max(...cardsTxt.map(pmOfCard));
   const mvpCards = cardsTxt.filter((t) => t.includes('MVP'));
   check('MVP badge on the player with the best plus-minus', mvpCards.length === 1 && pmOfCard(mvpCards[0]) === bestPm, `${mvpCards[0]?.split('\n')[0]} ${pmStr(bestPm)}`);
-  const setRadio = (group, name) => page.getByRole('radiogroup', { name: group }).getByRole('radio', { name });
+
+  await page.getByTestId('tab-stats').click();
+  const frac = async (id, side) => {
+    const v = await page.getByTestId(`ts-${id}`).locator('.ts-v').nth(side === 'A' ? 0 : 1).innerText();
+    const m = /(\d+)\/(\d+)/.exec(v);
+    return m ? [Number(m[1]), Number(m[2])] : [0, 0];
+  };
+  // Every service game lost ends on a break point the other team converted.
+  const mirror = async () => {
+    const [ha, hoa] = await frac('holds', 'A');
+    const [hb, hob] = await frac('holds', 'B');
+    const [ba] = await frac('breaks', 'A');
+    const [bb] = await frac('breaks', 'B');
+    return { ok: hoa + hob > 0 && bb === hoa - ha && ba === hob - hb, txt: `holds ${ha}/${hoa} vs ${hb}/${hob}, breaks won ${ba} vs ${bb}` };
+  };
+  const overall = await mirror();
+  const serveA = await page.getByTestId('ts-serve').locator('.ts-v').first().innerText();
+  await seg(page, 'Period', 'Set 1').click();
+  const set1 = await mirror();
+  const periodOpts = await page.getByRole('radiogroup', { name: 'Period' }).getByRole('radio').allInnerTexts();
+  const heat = (await page.getByTestId('heat-winners').isVisible()) && (await page.getByTestId('heat-errors').isVisible());
+  await page.screenshot({ path: join(shots, 'match-stats.png'), fullPage: true });
+  check(
+    'Team stats (FIP style): Team A left, Team B right, Overall / Set 1-3; breaks mirror holds',
+    overall.ok && set1.ok && periodOpts.join() === 'Overall,Set 1,Set 2,Set 3' && /%/.test(serveA) && heat,
+    `overall ${overall.txt}; set 1 ${set1.txt}; service points won A ${serveA.replace(/\n/g, ' ')}; heatmaps shown`,
+  );
+  // Per-set: the evolution chart and the stats agree for each set.
   let perSetOk = true;
   const perSet = [];
   for (const sn of ['Set 1', 'Set 2', 'Set 3']) {
     await page.getByTestId('tab-evolution').click();
-    await setRadio('Which part of the match', sn).click();
-    const fa = Number((await text('[data-testid=evo-final-A]')).replace('+', ''));
-    const fb = Number((await text('[data-testid=evo-final-B]')).replace('+', ''));
-    const sa = Number((await text('[data-testid=box-sum-A]')).replace('+', ''));
-    const sb = Number((await text('[data-testid=box-sum-B]')).replace('+', ''));
+    await seg(page, 'Which part of the match', sn).click();
+    const fa = num(await text('[data-testid=evo-final-A]'));
+    const fb = num(await text('[data-testid=evo-final-B]'));
+    const sa = num(await text('[data-testid=box-sum-A]'));
+    const sb = num(await text('[data-testid=box-sum-B]'));
     await page.getByTestId('tab-stats').click();
-    await setRadio('Set', sn).click();
+    await seg(page, 'Period', sn).click();
     const net = Number(await text('[data-testid=stats-total-w]')) - Number(await text('[data-testid=stats-total-e]'));
     if (fa !== sa || fb !== sb || fa + fb !== net) perSetOk = false;
     perSet.push(`${sn}: ${pmStr(fa)} / ${pmStr(fb)}`);
   }
-  check('Per-set chart view: each set starts at 0 and matches that set\'s stats', perSetOk, perSet.join('; '));
+  check("Evolution per set: each set starts at 0 and matches that set's stats", perSetOk, perSet.join('; '));
+  await page.getByTestId('tab-evolution').click();
+  await seg(page, 'Which part of the match', 'Overall').click();
+  const evoParts = {
+    sets: await page.getByTestId('set-team-chart').isVisible(),
+    momentum: await page.getByTestId('momentum').isVisible(),
+    win: await page.getByTestId('winchance-chart').isVisible(),
+  };
+  await page.screenshot({ path: join(shots, 'match-evolution.png'), fullPage: true });
+  check('Evolution: set-by-set bars, momentum strip with 3+ error alerts, win chance', evoParts.sets && evoParts.momentum && evoParts.win, JSON.stringify(evoParts));
+
+  // ---------- Player profile: 5-set moving average, goals, personal bests ----------
+  await go('/roster');
+  await page.getByRole('link', { name: 'Andi' }).first().click();
+  await page.getByTestId('sets-table-toggle').click();
+  const pmCells = await page.locator('[data-testid=sets-table] tbody tr td:nth-child(7)').allInnerTexts();
+  const smaCells = await page.getByTestId('sma-cell').allInnerTexts();
+  const pms = pmCells.map(num);
+  let smaOk = pms.length >= 5;
+  pms.forEach((_, i) => {
+    const want = i < 4 ? '–' : ((v) => (v > 0 ? '+' : '') + v.toFixed(1))(pms.slice(i - 4, i + 1).reduce((a, b) => a + b, 0) / 5);
+    if (smaCells[i] !== want) smaOk = false;
+  });
+  check('Player profile: 5-set moving average correct on seeded data', smaOk, `${pms.length} sets for Andi; first 4 show "–"; last = ${smaCells[smaCells.length - 1]}`);
+  await page.getByTestId('add-goal').click();
+  await page.getByTestId('goal-target').fill('4');
+  await page.getByTestId('save-goal').click();
+  const goalTxt = await text('[data-testid=goal]');
+  const nBests = await page.getByTestId('bests').locator('.best').count();
+  await page.screenshot({ path: join(shots, 'player-profile.png'), fullPage: true });
+  check('Player goals (with progress) and personal bests', /Unforced errors per set/.test(goalTxt) && /(On target|Not yet)/.test(goalTxt) && nBests >= 5, `goal: ${goalTxt.split('\n').slice(0, 3).join(' · ')}; ${nBests} personal bests`);
+
+  // ---------- Dashboard filters ----------
+  await go('/');
+  await page.getByTestId('filter-type').selectOption('league');
+  const leagueCards = await page.getByTestId('match-card').count();
+  await page.getByTestId('filter-type').selectOption('');
+  await page.getByTestId('filter-level').selectOption('5');
+  const l5 = await page.getByTestId('match-card').count();
+  await page.getByTestId('filter-level').selectOption('');
+  check('Dashboard filters by type and level', leagueCards === 1 && l5 === 3, `${leagueCards} league match; ${l5} level-5 matches`);
+
+  // ---------- Guide next to Settings; the Users tab is folded into Roster ----------
+  const navTabs = (await page.locator('.nav a.tab').allInnerTexts()).map((t) => t.trim());
+  await page.getByTestId('nav-guide').click();
+  await page.getByTestId('guide-shots-back').waitFor();
+  const shotRows = await page.locator('[data-testid^=guide-shots-] tbody tr').count();
+  const levelRows = await page.locator('[data-testid=guide-levels] tbody tr').count();
+  await go('/users');
+  await page.waitForTimeout(300);
+  const usersGoesTo = new URL(page.url()).hash;
+  check(
+    'Guide tab next to Settings: how to tell winners from unforced errors for every shot',
+    navTabs.join('|') === 'Matches|New match|Roster|Guide|Settings' && shotRows === 17 && levelRows === 7 && usersGoesTo === '#/roster',
+    `tabs ${navTabs.join(' · ')}; ${shotRows} shots, ${levelRows} levels; old /users → ${usersGoesTo}`,
+  );
+
+  // ---------- Roster limit check ----------
+  await go('/roster');
+  const goldCard = page.getByTestId('team-card').filter({ hasText: 'South Gold' });
+  await goldCard.getByRole('combobox', { name: 'Add a player to South Gold' }).selectOption({ label: 'Andi' }); // 3 players, no limit yet
+  await goldCard.getByRole('button', { name: 'Team settings' }).click();
+  await page.getByTestId('roster-limit').fill('2');
+  await page.getByTestId('save-team-settings').click();
+  await page.getByTestId('roster-check').waitFor();
+  const warn = await text('[data-testid=roster-check]');
+  const count1 = await goldCard.getByTestId('roster-count').innerText();
+  await goldCard.getByRole('combobox', { name: 'Add a player to South Gold' }).selectOption({ label: 'Bima' });
+  await page.locator('.toast', { hasText: 'is full' }).waitFor();
+  const fullToast = await text('.toast');
+  const count2 = await goldCard.getByTestId('roster-count').innerText();
+  check(
+    'Roster limit: a full team blocks new players, and the roster check flags a team over its limit',
+    /South Gold has 3 players, over its limit of 2/.test(warn) && count1 === '3 / 2 players' && count2 === count1 && /South Gold is full/.test(fullToast),
+    `"${warn.replace(/\n/g, ' ')}"; adding Bima: "${fullToast}"`,
+  );
 } catch (e) {
   check('E2E script ran to the end', false, e.message.split('\n')[0]);
   await page.screenshot({ path: join(shots, 'failure.png') }).catch(() => {});

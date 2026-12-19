@@ -6,7 +6,10 @@ export type Team = 'A' | 'B';
 export type Outcome = 'winner' | 'error';
 export type FormatId = 'bo3' | 'bo3_stb' | 'race4' | 'race6' | 'race8' | 'race9';
 export type DeuceRule = 'advantage' | 'star' | 'silver' | 'golden';
-export type Order4 = [string, string, string, string];
+/** A server slot: a player id, or null while that team's first server is not known yet. */
+export type ServerSlot = string | null;
+/** Servers 1-4. Server 2 and 4 can stay null until the other team serves its first game. */
+export type Order4 = [ServerSlot, ServerSlot, ServerSlot, ServerSlot];
 export type GameMode = 'game' | 'tiebreak' | 'super';
 
 export interface FormatInfo {
@@ -56,7 +59,7 @@ export interface EngineConfig {
   deuceRule: DeuceRule;
   /** [left, right] player ids for each team. */
   slots: { A: [string, string]; B: [string, string] };
-  /** Servers 1-4. Null until the coach picks servers 1 and 2. */
+  /** Servers 1-4. Null until the coach picks server 1; servers 2 and 4 stay null until picked. */
   serverOrder: Order4 | null;
   serverChanges?: ServerChange[];
 }
@@ -220,6 +223,13 @@ export function orderFromFirstTwo(cfg: Pick<EngineConfig, 'slots'>, s1: string, 
   return [s1, s2, partnerOf(cfg, s1)!, partnerOf(cfg, s2)!];
 }
 
+/** Only server 1 is known: server 3 is their partner, servers 2 and 4 are picked when the other team first serves. */
+export function orderFromFirst(cfg: Pick<EngineConfig, 'slots'>, s1: string): Order4 {
+  return [s1, null, partnerOf(cfg, s1), null];
+}
+
+export const orderComplete = (o: Order4 | null | undefined): boolean => !!o && o.every((x) => !!x);
+
 export function rotationAt(cfg: EngineConfig, gameIndex: number): { order: Order4; offset: number } | null {
   if (!cfg.serverOrder) return null;
   let base: ServerChange = { gameIndex: 0, order: cfg.serverOrder };
@@ -251,8 +261,59 @@ export function currentRotation(s: MatchState, cfg: EngineConfig): { order: Orde
 }
 
 /**
+ * The team serving the current point, even while that team's server is not picked yet
+ * (the rotation always alternates teams). Null only when no server has been picked at all.
+ */
+export function servingTeamFor(s: MatchState, cfg: EngineConfig): Team | null {
+  const rot = rotationAt(cfg, s.gameIndex);
+  if (!rot) return null;
+  const k = rot.offset + stepInGame(s);
+  for (let j = 0; j < 4; j++) {
+    const pid = rot.order[j];
+    const t = pid ? teamOf(cfg, pid) : null;
+    if (t) return (((k - j) % 2) + 2) % 2 === 0 ? t : other(t);
+  }
+  return null;
+}
+
+/**
+ * New server order (servers 1-4 from game 1) that makes `playerId` serve the current point, used
+ * while the order is not complete: the partner gets the slot two games later, and a slot next to it
+ * that holds a team-mate is cleared (teams always alternate). Assumes no server changes yet.
+ */
+export function assignServer(s: MatchState, cfg: EngineConfig, playerId: string, slot?: number): Order4 {
+  const team = teamOf(cfg, playerId);
+  if (!team) throw new Error('That player is not in this match');
+  const order: Order4 = cfg.serverOrder ? [...cfg.serverOrder] : [null, null, null, null];
+  // `slot` fills a given server number (0-3) early; by default the slot serving right now.
+  const k = slot ?? (((s.gameIndex + stepInGame(s)) % 4) + 4) % 4;
+  order[k] = playerId;
+  order[(k + 2) % 4] = partnerOf(cfg, playerId);
+  for (const j of [(k + 1) % 4, (k + 3) % 4]) {
+    const x = order[j];
+    if (x && teamOf(cfg, x) === team) order[j] = null;
+  }
+  return order;
+}
+
+/**
+ * What to save so that `playerId` serves the current point: while the order is incomplete the
+ * order itself is rebuilt; once all four servers are known a server change is added from this game.
+ */
+export function serverPatch(
+  s: MatchState,
+  cfg: EngineConfig,
+  playerId: string,
+): { server_order: Order4; server_changes: ServerChange[] } | { server_changes: ServerChange[] } | null {
+  if (!orderComplete(cfg.serverOrder)) return { server_order: assignServer(s, cfg, playerId), server_changes: [] };
+  const ch = makeCurrentServer(s, cfg, playerId);
+  return ch ? { server_changes: withServerChange(cfg.serverChanges, ch) } : null;
+}
+
+/**
  * A server change that makes `playerId` serve the current point, keeping the
  * team-alternating rotation from here on. Applied from the start of the current game.
+ * Needs a complete order (see serverPatch for the incomplete case).
  */
 export function makeCurrentServer(s: MatchState, cfg: EngineConfig, playerId: string): ServerChange | null {
   const now = serverFor(s, cfg);
@@ -268,7 +329,8 @@ export function makeCurrentServer(s: MatchState, cfg: EngineConfig, playerId: st
     const cur = currentRotation(s, cfg)!;
     const nextOld = cur.order[(cur.index + 1) % 4];
     const q = teamOf(cfg, now) === team ? nextOld : now;
-    base = [playerId, q, partnerOf(cfg, playerId)!, partnerOf(cfg, q)!];
+    if (!q) return null;
+    base = [playerId, q, partnerOf(cfg, playerId), partnerOf(cfg, q)];
   }
   // In a tiebreak the current point may be several steps into the game: rotate so that
   // order[step] is the chosen player.
@@ -327,16 +389,67 @@ export function decidingLabel(rule: DeuceRule): string {
 
 // ---------- Point context and replay ----------
 
+/** What is at stake on the next point. */
+export interface Situation {
+  /** Teams that win the current (normal) game if they win this point. */
+  gamePoint: Team[];
+  /** The receiving team has game point: winning it breaks serve. */
+  breakPoint: boolean;
+  /** Teams that win the set (or the race) with this point. */
+  setPoint: Team[];
+  /** Teams that win the match with this point. */
+  matchPoint: Team[];
+  /** 1 at the first deuce of the game, 2 at the second, ...; 0 when not at deuce. */
+  deuceNo: number;
+}
+
+export function situationOf(s: MatchState, cfg: EngineConfig, servingTeam: Team | null): Situation {
+  const sit: Situation = { gamePoint: [], breakPoint: false, setPoint: [], matchPoint: [], deuceNo: isDeuce(s) ? s.deuceCount : 0 };
+  if (s.finished) return sit;
+  for (const t of ['A', 'B'] as Team[]) {
+    const n = applyPoint(s, cfg, t);
+    if (n.finished) sit.matchPoint.push(t);
+    if (n.finished || n.setNo > s.setNo) sit.setPoint.push(t);
+    if (s.mode === 'game' && n.gameIndex > s.gameIndex) sit.gamePoint.push(t);
+  }
+  sit.breakPoint = !!servingTeam && sit.gamePoint.includes(other(servingTeam));
+  return sit;
+}
+
+const ORD = ['', '1st', '2nd', '3rd'];
+export const ordinal = (n: number) => ORD[n] ?? `${n}th`;
+
+/**
+ * Short labels for a decisive point, e.g. ["Golden point", "Set point South Navy"]; empty for an
+ * ordinary point. Deuce and deciding points, break points, set points and match points count.
+ */
+export function situationLabels(ctx: Pick<PointContext, 'isDeuce' | 'isDeciding' | 'situation' | 'servingTeam'>, rule: DeuceRule, teamName: Record<Team, string>): string[] {
+  const out: string[] = [];
+  const sit = ctx.situation;
+  if (ctx.isDeciding) out.push(decidingLabel(rule));
+  else if (ctx.isDeuce) out.push(`${ordinal(sit.deuceNo)} deuce`);
+  const who = (ts: Team[]) => (ts.length === 2 ? 'both teams' : teamName[ts[0]]);
+  if (sit.matchPoint.length) out.push(`Match point ${who(sit.matchPoint)}`);
+  else if (sit.setPoint.length) out.push(`Set point ${who(sit.setPoint)}`);
+  if (sit.breakPoint && ctx.servingTeam) out.push(`Break point ${teamName[other(ctx.servingTeam)]}`);
+  return out;
+}
+
 export interface PointContext {
   setNo: number;
   /** Game number within the set; a set tiebreak is game 13, a super tiebreak is game 1. */
   gameNo: number;
   serverId: string | null;
+  /** Known from the rotation even before that team's server is picked. */
   servingTeam: Team | null;
   mode: GameMode;
   isDeuce: boolean;
   isDeciding: boolean;
-  /** Auto-flag: deuce points and deciding (golden / silver / star) points. */
+  situation: Situation;
+  /**
+   * Auto-flag for pressure points: deuce and deciding (golden / silver / star) points, plus
+   * break points, set points and match points.
+   */
   isPressure: boolean;
   label: string | null;
   scoreBefore: string;
@@ -345,17 +458,20 @@ export interface PointContext {
 export function pointContext(s: MatchState, cfg: EngineConfig): PointContext {
   const gameNo = s.mode === 'super' ? 1 : s.games.A + s.games.B + 1;
   const serverId = serverFor(s, cfg);
+  const servingTeam = servingTeamFor(s, cfg);
   const deuce = isDeuce(s);
   const deciding = deuce && isDecidingPoint(s, cfg);
+  const situation = situationOf(s, cfg, servingTeam);
   return {
     setNo: s.setNo,
     gameNo,
     serverId,
-    servingTeam: serverId ? teamOf(cfg, serverId) : null,
+    servingTeam,
     mode: s.mode,
     isDeuce: deuce,
     isDeciding: deciding,
-    isPressure: deuce,
+    situation,
+    isPressure: deuce || situation.breakPoint || situation.setPoint.length > 0,
     label: deciding ? decidingLabel(cfg.deuceRule) : deuce ? 'Deuce' : s.mode === 'tiebreak' ? 'Tiebreak' : s.mode === 'super' ? 'Super tiebreak' : null,
     scoreBefore: scoreText(s),
   };

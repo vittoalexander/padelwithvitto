@@ -79,7 +79,7 @@ describe('deuce rules', () => {
     expect(play(c, 'A', s).games).toEqual({ A: 1, B: 0 });
   });
 
-  it('flags pressure on deuce and deciding points only', () => {
+  it('flags pressure on deuce and deciding points (not on the server\'s own game points)', () => {
     const c = cfg({ deuceRule: 'star' });
     const tags = 'AAABBBABABA'.split('').map((t) => ({ team: t as Team, outcome: 'winner' as const }));
     const r = replay(c, tags);

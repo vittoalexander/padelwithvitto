@@ -7,8 +7,12 @@ import { useAuth } from '../lib/auth';
 import { useToast } from '../components/ui';
 import type { Profile, Role } from '../lib/types';
 
-/** Admin only (online): set roles and link player accounts to players. */
-export default function Users() {
+/**
+ * Logins and roles (admin only, online), shown at the bottom of Roster. A login is a person who
+ * can sign in; a player is someone whose stats are tagged. Linking the two lets a player sign in
+ * and see their own stats only.
+ */
+export function LoginsSection() {
   const lk = useLookups();
   const toast = useToast();
   const { profile: me } = useAuth();
@@ -39,16 +43,16 @@ export default function Users() {
   };
 
   return (
-    <div className="page">
-      <div className="page-head">
-        <h1>Users</h1>
-        <button className="btn" onClick={refresh}>
+    <div className="section" id="logins" data-testid="logins">
+      <div className="row">
+        <h2 className="grow">Logins and roles</h2>
+        <button className="btn small" onClick={refresh}>
           Refresh
         </button>
       </div>
       <p className="subtitle">
-        Add people in the Supabase dashboard: Authentication → Users → Add user, with Auto Confirm User ticked. New accounts are players. Make
-        coaches here, and link each player account to its player so they see their own stats only.
+        Everyone who can sign in. A coach tags matches and sees everything; a player sees only their own stats once their login is linked to their player.
+        Add people in Supabase: Authentication → Users → Add user, with Auto Confirm User ticked. New logins start as players.
       </p>
       <div className="table-wrap">
         <table className="t">
@@ -95,3 +99,5 @@ export default function Users() {
     </div>
   );
 }
+
+export default LoginsSection;

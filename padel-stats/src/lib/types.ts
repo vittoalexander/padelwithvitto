@@ -13,8 +13,21 @@ export interface Profile {
 export interface TeamRow {
   id: string;
   name: string;
+  /** Most players the team may have; null = no limit. */
+  roster_limit?: number | null;
   created_at: string;
   updated_at?: string;
+}
+
+export type GoalMetric = 'pm_set' | 'ue_set' | 'w_set' | 'pressure_pm';
+
+/** A target a coach sets for a player, measured over their last 5 sets (or 5 matches). */
+export interface Goal {
+  id: string;
+  metric: GoalMetric;
+  target: number;
+  note?: string | null;
+  created_at: string;
 }
 
 export interface PlayerRow {
@@ -23,6 +36,8 @@ export interface PlayerRow {
   profile_id: string | null;
   hand: 'R' | 'L' | null;
   preferred_side: 'left' | 'right' | null;
+  /** Goals set by a coach (stored as a JSON list on the player). */
+  goals?: Goal[];
   created_at: string;
   updated_at?: string;
 }

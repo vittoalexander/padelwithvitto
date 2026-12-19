@@ -88,6 +88,51 @@ export function mvpOf(tallies: Record<string, Tally>, playerIds: string[]): stri
   return a.id;
 }
 
+/** A run of unforced errors in a row by one team (points `from`..`to`, by point number). */
+export interface ErrorRun {
+  team: Team;
+  from: number;
+  to: number;
+  count: number;
+  /** Errors per player in the run. */
+  byPlayer: Record<string, number>;
+}
+
+/** Every run of at least `min` points in a row lost to the same team's unforced errors. */
+export function errorRuns(points: PointRow[], min = 3): ErrorRun[] {
+  const sorted = sortPoints(points);
+  const out: ErrorRun[] = [];
+  let cur: ErrorRun | null = null;
+  const close = () => {
+    if (cur && cur.count >= min) out.push(cur);
+    cur = null;
+  };
+  for (const p of sorted) {
+    if (p.outcome !== 'error') {
+      close();
+      continue;
+    }
+    if (cur && cur.team === p.team && cur.to === p.seq - 1) {
+      cur.to = p.seq;
+      cur.count++;
+      cur.byPlayer[p.player_id] = (cur.byPlayer[p.player_id] ?? 0) + 1;
+    } else {
+      close();
+      cur = { team: p.team, from: p.seq, to: p.seq, count: 1, byPlayer: { [p.player_id]: 1 } };
+    }
+  }
+  close();
+  return out;
+}
+
+/** The error run still going on at the last point, if it is at least `min` long. */
+export function currentErrorRun(points: PointRow[], min = 3): ErrorRun | null {
+  const runs = errorRuns(points, min);
+  const last = runs[runs.length - 1];
+  const lastSeq = points.length ? Math.max(...points.map((p) => p.seq)) : 0;
+  return last && last.to === lastSeq ? last : null;
+}
+
 export type Context = 'all' | 'serve' | 'return';
 
 /** Was the tagged player's team serving (Serve) or receiving (Return) on this point? */
