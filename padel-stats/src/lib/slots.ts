@@ -1,5 +1,6 @@
 import { formatInfo, type Team } from './engine';
 import type { MatchRow } from './types';
+import { theme } from '../theme';
 
 export type Side = 'left' | 'right';
 
@@ -15,20 +16,18 @@ export interface Slot {
   dashed: boolean;
 }
 
-/** Team colours (Navy Pro): Team A navy, Team B gold. */
-export const TEAM_COLOR: Record<Team, string> = { A: '#1F3864', B: '#BF9000' };
+/** Team colours (Court turf): Team A turf green, Team B gold. Values live in src/theme.ts. */
+export const TEAM_COLOR: Record<Team, string> = { A: theme.teamA, B: theme.teamB };
 
 /**
  * Player colours by court place, in team families: the left player wears the team colour.
- * Checked with the dataviz palette validator on white (all pairs): colour-blind separation
- * passes (worst ΔE 16.8, the two golds), normal vision passes (worst 17.7). Navy is darker than
- * the validator's band, but it is the brand colour, and every line also carries a direct label.
+ * Right-side players also get dashed lines and every line has an end label, so colour is never the only clue.
  */
 export const SLOT_COLOR: Record<string, string> = {
-  'A-left': '#1F3864',
-  'A-right': '#4F81BD',
-  'B-left': '#BF9000',
-  'B-right': '#7F6000',
+  'A-left': theme.slotALeft,
+  'A-right': theme.slotARight,
+  'B-left': theme.slotBLeft,
+  'B-right': theme.slotBRight,
 };
 
 export function slotsOf(match: Pick<MatchRow, 'a_left_id' | 'a_right_id' | 'b_left_id' | 'b_right_id'>): Slot[] {

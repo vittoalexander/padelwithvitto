@@ -165,7 +165,7 @@ export function MissDirPad({ value, onPick }: { value: string | null; onPick: (i
           className={pos[d.id]}
           onClick={() => onPick(d.id)}
           data-testid={`dir-${d.id}`}
-          style={value === d.id ? { background: 'var(--err)', color: '#fff' } : undefined}
+          style={value === d.id ? { background: 'var(--error-ink)', color: 'var(--on-primary)' } : undefined}
         >
           <span className="ar">{d.arrow}</span>
           {d.label}

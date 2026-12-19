@@ -22,7 +22,7 @@ export function SyncDot({ dark = true, className = '' }: { dark?: boolean; class
   return (
     <button
       className={`sync ${cls} ${className}`}
-      style={dark ? undefined : { background: '#eef1f6' }}
+      style={dark ? undefined : { background: 'var(--line-soft)' }}
       onClick={syncNow}
       title={status.lastError ?? label}
       aria-label={`Sync status: ${label}`}
