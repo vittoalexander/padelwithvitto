@@ -96,12 +96,17 @@ Install on iPad: open the URL in Safari, tap Share, then **Add to Home Screen**.
 - Signing out clears the device (a shared iPad never shows the last person's data); the app warns first if changes are still waiting. It ends only this iPad's session (not the coach's phone) and works with no signal.
 - Opening the app with no signal works even when the 1-hour login token has expired: the app opens with the sign-in saved on the iPad, and Supabase refreshes the token at the next connection, before the first sync.
 
+## Look (Court turf)
+
+All colours live in `src/theme.ts` (see DECISIONS 71). Change a colour there, then run `npm run icons` to redraw the app icons and `npm run check:colors` to confirm contrast.
+
 ## Tests and checks
 
 ```bash
 npm test          # 76 unit tests: scoring engine, RLS and the Phase 3 migration on real Postgres (PGlite), offline sync, stats, CSV, servers, pop-ups, win chance, team stats, goals
 npm run build     # type check and production build
-npm run e2e       # 34 browser checks on iPad (landscape, portrait, iPad mini both ways) and phone screens, device-only build (needs Playwright with Chromium)
+npm run e2e       # 37 browser checks on iPad (landscape, portrait, iPad mini both ways) and phone screens, device-only build (needs Playwright with Chromium), incl. WCAG AA contrast (axe-core) on 13 screens
+npm run check:colors  # Court turf rules: no navy, hex colours only in src/theme.ts, every theme text pair ≥ 4.5:1
 ```
 
 Live checks against your real Supabase project, with real logins (9 checks: the 3 roles, the airplane test with 20 fully described points and a lost server reply, what a player can see, opening offline after the login token expired, signing out offline). Build with your project's settings first; set `E2E_URL` to test the deployed site instead of a local preview:

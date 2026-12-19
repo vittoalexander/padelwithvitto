@@ -59,6 +59,42 @@ export const theme = {
   slotBRight: '#7F6000',
 } as const;
 
+/** Heatmap steps, none to most (step 0 = none), with the text colour that passes AA on each step. */
+export const heat = {
+  winner: ['#F5FAF6', '#DFF3E5', '#B5E3C3', '#7CCB96', '#1FA855', '#15703A'],
+  winnerText: [theme.ink, theme.ink, theme.ink, theme.ink, theme.ink, '#FFFFFF'],
+  // Step 4 is a little deeper than the error colour: neither ink nor white reaches 4.5:1 on #D64545.
+  error: ['#FDF6F6', '#FBE4E4', '#F2B8B8', '#E68383', '#C23B3B', '#A82E2E'],
+  errorText: [theme.ink, theme.ink, theme.ink, theme.ink, '#FFFFFF', '#FFFFFF'],
+} as const;
+
+/** Match level pills: one turf hue, light to dark (higher level, darker). Text pairs pass AA. */
+export const levelTones: Record<number, { fg: string; bg: string }> = {
+  1: { fg: '#0E5E45', bg: '#EEF5F0' },
+  2: { fg: '#0A4634', bg: '#DCEBE3' },
+  3: { fg: '#0A4634', bg: '#BFDCCB' },
+  4: { fg: '#06301F', bg: '#9CC8AE' },
+  5: { fg: '#FFFFFF', bg: '#2F7D5F' },
+  6: { fg: '#FFFFFF', bg: '#1A6A4F' },
+  7: { fg: '#FFFFFF', bg: '#0A4634' },
+};
+
+/** Match type and category pills: a text colour on a pale fill, each pair AA. */
+export const typeTones = {
+  tournament: { fg: '#5B3FA0', bg: '#ECE8F7' },
+  league: { fg: '#0F6E68', bg: '#DDF1EF' },
+  social: { fg: '#A2520B', bg: '#FCEBDD' },
+  training: { fg: '#4A5568', bg: '#ECEEF2' },
+};
+export const categoryTones = {
+  Pro: { fg: '#7A1F3D', bg: '#F5E1E8' },
+  Open: { fg: '#155E75', bg: '#DDF0F5' },
+  Gold: { fg: '#7A5C00', bg: '#FBF0C9' },
+  Silver: { fg: '#4F5B66', bg: '#E8ECEF' },
+  Bronze: { fg: '#8A4B1F', bg: '#F3E2D3' },
+  Training: { fg: '#4A5568', bg: '#ECEEF2' },
+};
+
 export type ThemeKey = keyof typeof theme;
 
 const kebab = (k: string) => k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);

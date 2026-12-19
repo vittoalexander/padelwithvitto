@@ -52,7 +52,7 @@ Where the brief left something open, I made the simplest sensible choice and wro
 31. **Device-only mode** when no Supabase keys are set: you act as a local admin, data stays on the device, and there is demo data and a role preview. It is for trying the app and for development; the deployed app always uses Supabase.
 32. **Vercel** for deploy, as the brief says. (The repository's Cloudflare token in the handoff notes is invalid, and the main site's Cloudflare Worker is untouched.)
 33. The app lives in its own folder, `padel-stats/`, so the existing static sites and the Worker in this repository are not affected.
-34. Charts follow the Navy Pro colours from the brief: Team A navy, Team B gold. Gold on white is a little below 3:1 contrast, so lines are 2 px, both lines carry direct end labels with the team name and value, and every chart has a table view.
+34. Charts follow the team colours (originally Navy Pro; Court turf since decision 71): Team A turf green, Team B gold. Gold on white is a little below 3:1 contrast, so lines are 2 px, both lines carry direct end labels with the team name and value, and every chart has a table view.
 
 ## Going live (Supabase and Vercel)
 
@@ -75,7 +75,7 @@ Where the brief left something open, I made the simplest sensible choice and wro
 48. **Phone layout**: on screens up to 640 px wide the steps open as a sheet from the bottom after each tap or hold and close when the point is described. iPad keeps the panel beside the court (landscape) or below it (portrait). (Changed in Phase 3: the sheet opened only from a "+ Detail" button.)
 49. **MVP** on the match page goes to the best plus-minus, then the most winners, then the fewest errors. No badge on a full tie, and none for player logins (they see only their own points).
 50. **Performance evolution** has Overall / Set 1 / Set 2 / Set 3 tabs (a set on its own starts at 0) and Pair / Individual lines. The team cards under the chart follow the same view, so "chart = sum of the boxes" holds in every view.
-51. **Player colours** by court place, in team families: Team A left navy #1F3864, right blue #4F81BD; Team B left gold #BF9000, right dark gold #7F6000. Checked with a colour-blind palette validator on all pairs (worst separation 16.8, the two golds; passes). Navy is darker than the validator's band, but it is the brand colour. Right-side players get dashed lines, and every line has a label at its end, so colour is never the only clue.
+51. **Player colours** by court place, in team families (Court turf since decision 71): Team A left turf #0E5E45, right teal #2E8C9A; Team B left gold #BF9000, right dark gold #7F6000. Checked with a colour-blind palette validator on all pairs (worst separation 16.8, the two golds; passes). Navy is darker than the validator's band, but it is the brand colour. Right-side players get dashed lines, and every line has a label at its end, so colour is never the only clue.
 
 ## Phase 3 (Vitto's notes and the Later list)
 
@@ -98,3 +98,11 @@ Where the brief left something open, I made the simplest sensible choice and wro
 68. **WhatsApp report**: a 1080 × 1350 picture drawn on the device (score, each player's plus-minus, key team stats, the evolution line), shared with the iPad's share sheet or downloaded. Coaches and admins only.
 69. **Every step fits on every iPad.** While a point is described the steps panel gets more room, the court diagram rows stretch between a minimum (still tappable) and a maximum to the room there is, and on iPad each shot group is one row. Checked on 6 iPad sizes in both orientations, from the iPad mini (768 × 1024): no scrolling. In portrait the locked player boxes fold into name strips with the plus-minus.
 70. **Demo data regenerated** so every point is fully described with hitter's-view places. The live demo matches were replaced; no real matches existed yet.
+71. **Court turf look replaces Navy Pro.** Turf green #0E5E45 for headers, primary buttons and active tabs; ball lime #D4F23C for the live and score badges, the serve ball and the focus ring; chalk #F4F7F1 page with white cards; ink #16241D and muted #5B6B62 text. Features, data and Supabase logic are unchanged. Rules:
+    - **One source of colour:** `src/theme.ts`. `applyTheme()` writes it as CSS custom properties at start-up; charts, the WhatsApp picture, the logo, the icons (`npm run icons`), the manifest and `theme-color` import it. `styles.css` has no hex values.
+    - **Lime is only a fill**, with #1B2A0A text on it. The focus ring is lime outside a turf ring, so it shows on white, chalk and turf.
+    - **Data colours are for stats only:** winner #1FA855, error #D64545, neutral #8A958F, as bars, dots, chart lines and heatmap cells. They are too light for text on white (3.1:1 and 4.4:1), so text uses darker shades of the same hue: winner #15703A, error #A82E2E. Heatmap step 4 of the error map is #C23B3B, because neither dark nor white text reaches 4.5:1 on #D64545.
+    - **Team colours:** Team A turf, Team B gold (unchanged). Level pills became a turf ramp; the Open category moved from steel blue to teal so no dark blue is left. The demo team called "South Navy" keeps its name (data, not styling).
+    - **No faded text:** labels that used opacity now use solid colours, and locked player boxes (while a point is described) turn grey instead of fading, so they stay readable.
+    - **Tap targets:** every button on the iPad tagging screen is at least 44 × 44 px (the sync button and the remove-player ✕ grew).
+    - **Checked by:** `npm run check:colors` (no navy, hex only in the theme file, every theme text pair ≥ 4.5:1, lime never text) and 3 new `npm run e2e` checks (axe-core colour contrast on 13 screens and states, 44 px targets, theme colours on the tagging screen, scoreboard and stats).

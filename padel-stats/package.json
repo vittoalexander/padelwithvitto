@@ -11,9 +11,10 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit -p .",
     "seed": "node --experimental-strip-types scripts/gen-seed.ts",
-    "icons": "node scripts/gen-icons.mjs",
+    "icons": "node --experimental-strip-types scripts/gen-icons.mjs",
     "e2e": "node scripts/e2e.mjs",
-    "e2e:live": "node scripts/e2e-live.mjs"
+    "e2e:live": "node scripts/e2e-live.mjs",
+    "check:colors": "node --experimental-strip-types scripts/check-colors.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.1",
@@ -30,6 +31,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "axe-core": "^4.10.3",
     "fake-indexeddb": "^6.2.9",
     "typescript": "^7.1.2",
     "vite": "^8.4.4",

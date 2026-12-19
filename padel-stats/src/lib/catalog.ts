@@ -1,4 +1,5 @@
 import type { Category, MatchType, Source } from './types';
+import { categoryTones, levelTones, typeTones } from '../theme';
 
 export interface Shot {
   id: string;
@@ -180,30 +181,10 @@ export interface Tone {
   fg: string;
   bg: string;
 }
-export const TYPE_TONE: Record<MatchType, Tone> = {
-  tournament: { fg: '#5B3FA0', bg: '#ECE8F7' },
-  league: { fg: '#0F6E68', bg: '#DDF1EF' },
-  social: { fg: '#A2520B', bg: '#FCEBDD' },
-  training: { fg: '#4A5568', bg: '#ECEEF2' },
-};
-export const CATEGORY_TONE: Record<Category, Tone> = {
-  Pro: { fg: '#7A1F3D', bg: '#F5E1E8' },
-  Open: { fg: '#1F5F8B', bg: '#DDEBF5' },
-  Gold: { fg: '#7A5C00', bg: '#FBF0C9' },
-  Silver: { fg: '#4F5B66', bg: '#E8ECEF' },
-  Bronze: { fg: '#8A4B1F', bg: '#F3E2D3' },
-  Training: { fg: '#4A5568', bg: '#ECEEF2' },
-};
-/** Levels use one hue from light to dark: higher level, darker blue. */
-export const LEVEL_TONE: Record<number, Tone> = {
-  1: { fg: '#2B3F6B', bg: '#E8EEF9' },
-  2: { fg: '#22365F', bg: '#D3E0F4' },
-  3: { fg: '#1B2D52', bg: '#B5CBEC' },
-  4: { fg: '#0F2142', bg: '#9DB9E3' },
-  5: { fg: '#FFFFFF', bg: '#4A74B8' },
-  6: { fg: '#FFFFFF', bg: '#2F5597' },
-  7: { fg: '#FFFFFF', bg: '#1F3864' },
-};
+export const TYPE_TONE: Record<MatchType, Tone> = typeTones;
+export const CATEGORY_TONE: Record<Category, Tone> = categoryTones;
+/** Levels use one hue from light to dark: higher level, darker turf. Values live in src/theme.ts. */
+export const LEVEL_TONE: Record<number, Tone> = levelTones;
 
 export const SOURCES: { id: Source; label: string }[] = [
   { id: 'live', label: 'Live' },

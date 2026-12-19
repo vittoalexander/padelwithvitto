@@ -1,6 +1,7 @@
 import type { SetResult, Team } from './engine';
 import type { Tone } from './catalog';
 import { TEAM_COLOR } from './slots';
+import { theme } from '../theme';
 
 /** A 1080×1350 (4:5) picture of a match, made to post in a WhatsApp group. */
 export const REPORT_W = 1080;
@@ -40,15 +41,18 @@ export interface ReportData {
   footer: string;
 }
 
-const NAVY = '#1F3864';
-const LIGHT = '#D9E1F2';
-const PANEL = '#F3F6FB';
-const GREY = '#595959';
-const LINE = '#BFBFBF';
-const WIN = '#274E13';
-const ERR = '#990000';
-const POS = '#1D7B45';
-const NEG = '#BF0000';
+// Colours come from src/theme.ts.
+const BRAND = theme.primary;
+const LIGHT = theme.primaryTint;
+const PANEL = theme.panel;
+const GREY = theme.muted;
+const LINE = theme.line;
+const WIN = theme.winnerInk;
+const ERR = theme.errorInk;
+const POS = theme.winnerInk;
+const NEG = theme.errorInk;
+const INK = theme.ink;
+const WHITE = theme.card;
 const FONT = 'Arial, Helvetica, sans-serif';
 
 const font = (size: number, bold = false, italic = false) => `${italic ? 'italic ' : ''}${bold ? 'bold ' : ''}${size}px ${FONT}`;
@@ -85,10 +89,10 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
 }
 
 function sectionBar(ctx: CanvasRenderingContext2D, y: number, text: string) {
-  ctx.fillStyle = NAVY;
+  ctx.fillStyle = BRAND;
   roundRect(ctx, 40, y, REPORT_W - 80, 46, 8);
   ctx.fill();
-  ctx.fillStyle = '#FFFFFF';
+  ctx.fillStyle = WHITE;
   ctx.font = font(24, true);
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
@@ -99,11 +103,11 @@ function sectionBar(ctx: CanvasRenderingContext2D, y: number, text: string) {
 export function drawReport(ctx: CanvasRenderingContext2D, d: ReportData): void {
   const W = REPORT_W;
   ctx.save();
-  ctx.fillStyle = '#FFFFFF';
+  ctx.fillStyle = WHITE;
   ctx.fillRect(0, 0, W, REPORT_H);
 
   // ---- Header band ----
-  ctx.fillStyle = NAVY;
+  ctx.fillStyle = BRAND;
   ctx.fillRect(0, 0, W, 190);
   ctx.textBaseline = 'alphabetic';
   ctx.textAlign = 'left';
@@ -116,7 +120,7 @@ export function drawReport(ctx: CanvasRenderingContext2D, d: ReportData): void {
   ctx.textAlign = 'left';
   const title = `${d.names.A}  vs  ${d.names.B}`;
   const ts = fit(ctx, title, W - 80, 54, true, 28);
-  ctx.fillStyle = '#FFFFFF';
+  ctx.fillStyle = WHITE;
   ctx.font = font(ts, true);
   ctx.fillText(clip(ctx, title, W - 80), 40, 140);
 
@@ -143,7 +147,7 @@ export function drawReport(ctx: CanvasRenderingContext2D, d: ReportData): void {
   const firstCol = scoreRight - cols * colW;
   (['A', 'B'] as Team[]).forEach((t, i) => {
     const y = sy + i * 84;
-    ctx.fillStyle = i === 0 ? PANEL : '#FFFFFF';
+    ctx.fillStyle = i === 0 ? PANEL : WHITE;
     roundRect(ctx, 40, y, W - 80, 76, 10);
     ctx.fill();
     ctx.fillStyle = TEAM_COLOR[t];
@@ -156,12 +160,12 @@ export function drawReport(ctx: CanvasRenderingContext2D, d: ReportData): void {
     const nameW = firstCol - 76 - badgeW - 20;
     const ns = fit(ctx, d.names[t], nameW, 36, true, 22);
     ctx.font = font(ns, true);
-    ctx.fillStyle = '#111111';
+    ctx.fillStyle = INK;
     const shown = clip(ctx, d.names[t], nameW);
     ctx.fillText(shown, 72, y + 39);
     if (won) {
       const bx = 72 + ctx.measureText(shown).width + 16;
-      ctx.fillStyle = '#D9EAD3';
+      ctx.fillStyle = theme.winnerBg;
       roundRect(ctx, bx, y + 21, 84, 36, 18);
       ctx.fill();
       ctx.fillStyle = WIN;
@@ -173,7 +177,7 @@ export function drawReport(ctx: CanvasRenderingContext2D, d: ReportData): void {
     d.sets.forEach((s, j) => {
       const cx = firstCol + j * colW + colW / 2;
       const mine = s.super ? (t === 'A' ? s.tbA : s.tbB) : s[t];
-      ctx.fillStyle = s.winner === t ? NAVY : '#7F7F7F';
+      ctx.fillStyle = s.winner === t ? BRAND : GREY;
       ctx.font = font(44, s.winner === t);
       ctx.fillText(String(mine ?? 0), cx, y + 40);
       if (!s.super && s.tbA != null && s.tbB != null && s.winner !== t) {
@@ -227,15 +231,15 @@ export function drawReport(ctx: CanvasRenderingContext2D, d: ReportData): void {
     const pmW = 120;
     const nameW = cardW - 34 - pmW - (p.mvp ? 96 : 0);
     ctx.font = font(fit(ctx, p.name, nameW, 30, true, 20), true);
-    ctx.fillStyle = '#111111';
+    ctx.fillStyle = INK;
     const nm = clip(ctx, p.name, nameW);
     ctx.fillText(nm, cx + 28, cy + 42);
     if (p.mvp) {
       const bx = cx + 28 + ctx.measureText(nm).width + 12;
-      ctx.fillStyle = '#FFF2CC';
+      ctx.fillStyle = theme.warnBg;
       roundRect(ctx, bx, cy + 16, 84, 34, 17);
       ctx.fill();
-      ctx.fillStyle = '#7F6000';
+      ctx.fillStyle = theme.warnInk;
       ctx.font = font(19, true);
       ctx.textAlign = 'center';
       ctx.fillText('★ MVP', bx + 42, cy + 40);
@@ -281,7 +285,7 @@ export function drawReport(ctx: CanvasRenderingContext2D, d: ReportData): void {
     ctx.fillText(s.label, W / 2, mid);
     ctx.textAlign = 'left';
     ctx.font = font(24, s.better === 'A');
-    ctx.fillStyle = '#111111';
+    ctx.fillStyle = INK;
     ctx.fillText(s.A, 60, mid);
     ctx.textAlign = 'right';
     ctx.font = font(24, s.better === 'B');
@@ -294,7 +298,7 @@ export function drawReport(ctx: CanvasRenderingContext2D, d: ReportData): void {
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
   ctx.font = font(22, true);
-  ctx.fillStyle = NAVY;
+  ctx.fillStyle = BRAND;
   ctx.fillText('Team plus-minus, point by point', 40, ey - 6);
   const evo = d.evo;
   if (evo.length > 1) {
@@ -335,7 +339,7 @@ export function drawReport(ctx: CanvasRenderingContext2D, d: ReportData): void {
     }
     ctx.setLineDash([]);
     // Zero line and axis labels
-    ctx.strokeStyle = '#7F7F7F';
+    ctx.strokeStyle = GREY;
     ctx.beginPath();
     ctx.moveTo(left, Y(0));
     ctx.lineTo(right, Y(0));
@@ -373,7 +377,7 @@ export function drawReport(ctx: CanvasRenderingContext2D, d: ReportData): void {
     for (const e of ends) {
       ctx.fillStyle = TEAM_COLOR[e.t];
       ctx.fillRect(right + 10, e.y - 6, 12, 12);
-      ctx.fillStyle = '#111111';
+      ctx.fillStyle = INK;
       ctx.fillText(`${e.t} ${fmtPm(e.v)}`, right + 28, e.y + 1);
     }
   } else {
@@ -386,7 +390,7 @@ export function drawReport(ctx: CanvasRenderingContext2D, d: ReportData): void {
   ctx.textBaseline = 'alphabetic';
   ctx.textAlign = 'left';
   ctx.font = font(19, false, true);
-  ctx.fillStyle = '#7F7F7F';
+  ctx.fillStyle = GREY;
   ctx.fillText(clip(ctx, d.footer, W - 80), 40, REPORT_H - 26);
   ctx.restore();
 }

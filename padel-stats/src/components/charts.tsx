@@ -15,12 +15,15 @@ import {
 import type { SetPm } from '../lib/stats';
 import { fmtAvg, fmtPm } from '../lib/stats';
 
-const NAVY = '#1F3864';
-const POS = '#1D7B45';
-const NEG = '#BF0000';
-const AXIS = { fontSize: 12, fill: '#595959' };
-const GRID = '#E6EAF2';
-const legendText = (value: string) => <span style={{ color: '#333333' }}>{value}</span>;
+import { theme } from '../theme';
+
+// Colours come from src/theme.ts. Data colours (winner, error, neutral) are for stats only.
+const TREND = theme.ink;
+const POS = theme.winner;
+const NEG = theme.error;
+const AXIS = { fontSize: 12, fill: theme.muted };
+const GRID = theme.lineSoft;
+const legendText = (value: string) => <span style={{ color: theme.ink }}>{value}</span>;
 
 export interface EvoSeries {
   key: string;
@@ -88,13 +91,13 @@ export function EvolutionChart({ data, series, marks = true }: { data: Array<Rec
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ top: 16, right: Math.min(150, 24 + longest * 7.4), bottom: 8, left: 0 }}>
             <CartesianGrid stroke={GRID} vertical={false} />
-            <XAxis dataKey="n" type="number" domain={['dataMin', 'dataMax']} tick={AXIS} tickLine={false} axisLine={{ stroke: '#BFBFBF' }} allowDecimals={false} label={{ value: 'Point number', position: 'insideBottomRight', offset: -2, ...AXIS }} />
+            <XAxis dataKey="n" type="number" domain={['dataMin', 'dataMax']} tick={AXIS} tickLine={false} axisLine={{ stroke: theme.line }} allowDecimals={false} label={{ value: 'Point number', position: 'insideBottomRight', offset: -2, ...AXIS }} />
             <YAxis tick={AXIS} tickLine={false} axisLine={false} allowDecimals={false} width={40} domain={domain} ticks={ticks} interval={0} />
-            <ReferenceLine y={0} stroke="#7F7F7F" />
+            <ReferenceLine y={0} stroke={theme.neutral} />
             {boundaries.map((b) => (
-              <ReferenceLine key={b.n} x={b.n} stroke="#BFBFBF" strokeDasharray="4 4" label={{ value: `Set ${b.set}`, position: 'insideTopLeft', ...AXIS }} />
+              <ReferenceLine key={b.n} x={b.n} stroke={theme.line} strokeDasharray="4 4" label={{ value: `Set ${b.set}`, position: 'insideTopLeft', ...AXIS }} />
             ))}
-            <Tooltip formatter={(v, name) => [fmtPm(Number(v)), name]} labelFormatter={(n) => `After point ${n}`} cursor={{ stroke: '#7F7F7F', strokeWidth: 1 }} />
+            <Tooltip formatter={(v, name) => [fmtPm(Number(v)), name]} labelFormatter={(n) => `After point ${n}`} cursor={{ stroke: theme.neutral, strokeWidth: 1 }} />
             {series.map((s) => (
               <Line
                 key={s.key}
@@ -105,11 +108,11 @@ export function EvolutionChart({ data, series, marks = true }: { data: Array<Rec
                 strokeWidth={2}
                 strokeDasharray={s.dashed ? '6 4' : undefined}
                 dot={false}
-                activeDot={{ r: 5, stroke: '#fff', strokeWidth: 2 }}
+                activeDot={{ r: 5, stroke: theme.card, strokeWidth: 2 }}
                 isAnimationActive={false}
                 label={(p: { index?: number; x?: number | string; y?: number | string }) =>
                   p.index === data.length - 1 ? (
-                    <text x={Number(p.x) + 8} y={Number(p.y)} dy={4 + dy[s.key]} fontSize={13} fontWeight="bold" fill="#1a1a1a">
+                    <text x={Number(p.x) + 8} y={Number(p.y)} dy={4 + dy[s.key]} fontSize={13} fontWeight="bold" fill={theme.ink}>
                       {s.name} {fmtPm(last[s.key])}
                     </text>
                   ) : (
@@ -132,12 +135,12 @@ export function SetPmChart({ rows }: { rows: SetPm[] }) {
       <ResponsiveContainer width="100%" height="100%">
         <ComposedChart data={rows} margin={{ top: 16, right: 16, bottom: 8, left: 0 }} barCategoryGap={4}>
           <CartesianGrid stroke={GRID} vertical={false} />
-          <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={{ stroke: '#BFBFBF' }} interval="preserveStartEnd" />
+          <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={{ stroke: theme.line }} interval="preserveStartEnd" />
           <YAxis tick={AXIS} tickLine={false} axisLine={false} allowDecimals={false} width={40} />
-          <ReferenceLine y={0} stroke="#7F7F7F" />
+          <ReferenceLine y={0} stroke={theme.neutral} />
           <Tooltip
             formatter={(v, name) => [name === '5-set average' ? fmtAvg(v as number | null) : fmtPm(Number(v)), name]}
-            cursor={{ fill: 'rgba(31,56,100,0.06)' }}
+            cursor={{ fill: theme.primarySoft }}
             itemSorter="dataKey"
           />
           <Legend verticalAlign="top" height={28} itemSorter={null} formatter={legendText} />
@@ -146,7 +149,7 @@ export function SetPmChart({ rows }: { rows: SetPm[] }) {
               <Cell key={r.key} fill={r.pm >= 0 ? POS : NEG} radius={(r.pm >= 0 ? [4, 4, 0, 0] : [0, 0, 4, 4]) as unknown as number} />
             ))}
           </Bar>
-          <Line type="linear" dataKey="sma5" name="5-set average" stroke={NAVY} strokeWidth={2} dot={{ r: 3, fill: NAVY }} connectNulls={false} isAnimationActive={false} />
+          <Line type="linear" dataKey="sma5" name="5-set average" stroke={TREND} strokeWidth={2} dot={{ r: 3, fill: TREND }} connectNulls={false} isAnimationActive={false} />
         </ComposedChart>
       </ResponsiveContainer>
     </div>
@@ -180,13 +183,13 @@ export function WinChanceChart({ data, nameA, nameB, colorA, marks = true }: { d
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ top: 22, right: 130, bottom: 8, left: 0 }}>
             <CartesianGrid stroke={GRID} vertical={false} />
-            <XAxis dataKey="n" type="number" domain={['dataMin', 'dataMax']} tick={AXIS} tickLine={false} axisLine={{ stroke: '#BFBFBF' }} allowDecimals={false} label={{ value: 'Point number', position: 'insideBottomRight', offset: -2, ...AXIS }} />
+            <XAxis dataKey="n" type="number" domain={['dataMin', 'dataMax']} tick={AXIS} tickLine={false} axisLine={{ stroke: theme.line }} allowDecimals={false} label={{ value: 'Point number', position: 'insideBottomRight', offset: -2, ...AXIS }} />
             <YAxis tick={AXIS} tickLine={false} axisLine={false} width={44} domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tickFormatter={(v) => `${v}%`} />
-            <ReferenceLine y={50} stroke="#7F7F7F" />
+            <ReferenceLine y={50} stroke={theme.neutral} />
             {boundaries.map((b) => (
-              <ReferenceLine key={b.n} x={b.n} stroke="#BFBFBF" strokeDasharray="4 4" label={{ value: `Set ${b.set}`, position: 'insideTopRight', ...AXIS }} />
+              <ReferenceLine key={b.n} x={b.n} stroke={theme.line} strokeDasharray="4 4" label={{ value: `Set ${b.set}`, position: 'insideTopRight', ...AXIS }} />
             ))}
-            <Tooltip formatter={(v) => [`${Number(v).toFixed(0)}% ${nameA} · ${(100 - Number(v)).toFixed(0)}% ${nameB}`, 'Win chance']} labelFormatter={(n) => (Number(n) === 0 ? 'Before the first point' : `After point ${n}`)} cursor={{ stroke: '#7F7F7F', strokeWidth: 1 }} />
+            <Tooltip formatter={(v) => [`${Number(v).toFixed(0)}% ${nameA} · ${(100 - Number(v)).toFixed(0)}% ${nameB}`, 'Win chance']} labelFormatter={(n) => (Number(n) === 0 ? 'Before the first point' : `After point ${n}`)} cursor={{ stroke: theme.neutral, strokeWidth: 1 }} />
             <Line
               type="linear"
               dataKey="A"
@@ -194,11 +197,11 @@ export function WinChanceChart({ data, nameA, nameB, colorA, marks = true }: { d
               stroke={colorA}
               strokeWidth={2}
               dot={false}
-              activeDot={{ r: 5, stroke: '#fff', strokeWidth: 2 }}
+              activeDot={{ r: 5, stroke: theme.card, strokeWidth: 2 }}
               isAnimationActive={false}
               label={(p: { index?: number; x?: number | string; y?: number | string }) =>
                 p.index === data.length - 1 ? (
-                  <text x={Number(p.x) + 8} y={Number(p.y)} dy={4} fontSize={13} fontWeight="bold" fill="#1a1a1a">
+                  <text x={Number(p.x) + 8} y={Number(p.y)} dy={4} fontSize={13} fontWeight="bold" fill={theme.ink}>
                     {nameA} {Math.round(last.A)}%
                   </text>
                 ) : (
@@ -240,10 +243,10 @@ export function SetTeamChart({ rows, names, colors }: { rows: SetTeamPm[]; names
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={rows} margin={{ top: 18, right: 16, bottom: 8, left: 0 }} barCategoryGap="28%" barGap={2}>
             <CartesianGrid stroke={GRID} vertical={false} />
-            <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={{ stroke: '#BFBFBF' }} />
+            <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={{ stroke: theme.line }} />
             <YAxis tick={AXIS} tickLine={false} axisLine={false} allowDecimals={false} width={40} domain={axis.domain} ticks={axis.ticks} interval={0} />
-            <ReferenceLine y={0} stroke="#7F7F7F" />
-            <Tooltip formatter={(v, name) => [fmtPm(Number(v)), name]} cursor={{ fill: 'rgba(31,56,100,0.06)' }} />
+            <ReferenceLine y={0} stroke={theme.neutral} />
+            <Tooltip formatter={(v, name) => [fmtPm(Number(v)), name]} cursor={{ fill: theme.primarySoft }} />
             {(['A', 'B'] as const).map((t) => (
               <Bar
                 key={t}
@@ -252,7 +255,7 @@ export function SetTeamChart({ rows, names, colors }: { rows: SetTeamPm[]; names
                 fill={colors[t]}
                 maxBarSize={44}
                 isAnimationActive={false}
-                label={{ position: 'top', formatter: (v: unknown) => fmtPm(Number(v)), fontSize: 12, fill: '#333333' }}
+                label={{ position: 'top', formatter: (v: unknown) => fmtPm(Number(v)), fontSize: 12, fill: theme.ink }}
               >
                 {rows.map((r) => (
                   <Cell key={r.label} radius={(r[t] >= 0 ? [4, 4, 0, 0] : [0, 0, 4, 4]) as unknown as number} />

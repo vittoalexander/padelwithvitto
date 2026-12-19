@@ -6,20 +6,22 @@ import { slotsOf } from '../lib/slots';
 import type { MatchRow, PointRow } from '../lib/types';
 import { Dot } from './StatsPanel';
 import { Segmented } from './ui';
+import { heat } from '../theme';
 
-// One hue per picture, light to dark: winners green, unforced errors red. Step 0 = none.
-const WIN_RAMP = ['#F6FAF4', '#D9EAD3', '#B6D7A8', '#93C47D', '#6AA84F', '#38761D'];
-const ERR_RAMP = ['#FDF5F5', '#F4CCCC', '#EA9999', '#E06666', '#CC4125', '#990000'];
+// One hue per picture, light to dark: winners green, unforced errors red. Step 0 = none. Colours: src/theme.ts.
+type Ramp = { fill: readonly string[]; text: readonly string[] };
+const WIN_RAMP: Ramp = { fill: heat.winner, text: heat.winnerText };
+const ERR_RAMP: Ramp = { fill: heat.error, text: heat.errorText };
 
 function step(n: number, max: number) {
   if (!n || !max) return 0;
   return Math.max(1, Math.ceil((n / max) * 5));
 }
 
-function Cell({ n, max, ramp, label, style, cls = '' }: { n: number; max: number; ramp: string[]; label: string; style: CSSProperties; cls?: string }) {
+function Cell({ n, max, ramp, label, style, cls = '' }: { n: number; max: number; ramp: Ramp; label: string; style: CSSProperties; cls?: string }) {
   const k = step(n, max);
   return (
-    <div className={`hm-cell ${cls} ${k >= 4 ? 'dark' : ''} ${n ? '' : 'zero'}`} style={{ ...style, background: ramp[k] }} title={`${label}: ${n}`}>
+    <div className={`hm-cell ${cls} ${n ? '' : 'zero'}`} style={{ ...style, background: ramp.fill[k], color: ramp.text[k] }} title={`${label}: ${n}`}>
       <span className="hm-l">{label}</span>
       <b>{n || ''}</b>
     </div>

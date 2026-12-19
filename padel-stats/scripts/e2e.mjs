@@ -21,6 +21,32 @@ const check = (name, pass, detail = '') => {
   console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}${detail ? `  (${detail})` : ''}`);
 };
 
+// ---------- Court turf: rendered contrast (axe-core), tap targets and theme colours ----------
+const axeSource = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+const contrast = [];
+/** Runs axe's WCAG AA colour-contrast rule on what is on screen now. */
+async function audit(label, p = page) {
+  await p.waitForTimeout(250); // let transitions settle
+  await p.evaluate(axeSource);
+  const r = await p.evaluate(() => window.axe.run(document, { runOnly: { type: 'rule', values: ['color-contrast'] }, resultTypes: ['violations'] }));
+  const nodes = r.violations.flatMap((v) => v.nodes.map((n) => `${n.target.join(' ')}: ${n.any[0]?.data ? `${n.any[0].data.contrastRatio}:1 ${n.any[0].data.fgColor} on ${n.any[0].data.bgColor}` : n.failureSummary}`));
+  contrast.push({ label, nodes });
+}
+/** Visible buttons on the tagging screen smaller than 44 x 44 px. */
+const smallTargets = (p = page) =>
+  p.evaluate(() =>
+    [...document.querySelectorAll('.live-screen button, .live-screen [role=button]')]
+      .filter((b) => b.offsetParent && getComputedStyle(b).visibility !== 'hidden')
+      .map((b) => ({ id: b.dataset.testid || b.className || b.innerText, r: b.getBoundingClientRect() }))
+      .filter((x) => x.r.width < 44 || x.r.height < 44)
+      .map((x) => `${String(x.id).slice(0, 24)} ${Math.round(x.r.width)}x${Math.round(x.r.height)}`),
+  );
+const { theme } = await import('../src/theme.ts');
+const rgb = (hex) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
+const cssOf = (sel, prop, p = page) => p.locator(sel).first().evaluate((e, pr) => getComputedStyle(e)[pr], prop);
+const themeSeen = {};
+const targetRuns = [];
+
 // ---------- Server ----------
 let server = null;
 let base = process.env.E2E_URL;
@@ -115,6 +141,7 @@ try {
   await page.getByTestId('load-demo').click();
   await page.getByTestId('match-card').first().waitFor();
   check('Demo data loads (2 teams, 4 players, 4 matches)', (await page.getByTestId('match-card').count()) === 4);
+  await audit('Matches (dashboard)');
 
   // ---------- Phase 3: colours for type, category and level on the dashboard ----------
   const pillBg = async (testid, label) => page.getByTestId(testid).filter({ hasText: label }).first().evaluate((e) => getComputedStyle(e).backgroundColor);
@@ -161,6 +188,10 @@ try {
   taps++;
   await page.getByTestId('live').waitFor();
   const setupMs = Date.now() - t0;
+  await audit('Tagging screen, waiting for a tap');
+  targetRuns.push({ state: 'waiting', small: await smallTargets() });
+  themeSeen.tagging = (await cssOf('.live-top', 'backgroundColor')) === rgb(theme.primary) && (await cssOf('.live-screen', 'backgroundColor')) === rgb(theme.bg);
+  themeSeen.scoreboard = (await cssOf('[data-testid=points-A]', 'backgroundColor')) === rgb(theme.accent) && (await cssOf('[data-testid=points-A]', 'color')) === rgb(theme.onAccent) && (await cssOf('.sb-cur', 'backgroundColor')) === rgb(theme.primary);
   check('Match setup takes ≤ 30 s with only the required fields', setupMs < 30000, `${taps} taps incl. server 1, ${(setupMs / 1000).toFixed(1)} s automated; ~2 s per tap by hand ≈ ${taps * 2} s`);
   const matchId = /match\/([^/]+)\/live/.exec(page.url())[1];
   const chips = await Promise.all([1, 2, 3, 4].map((i) => text(`[data-testid=chip-${i}]`)));
@@ -191,6 +222,8 @@ try {
   const h0 = await histCount();
   await page.getByTestId('box-B-left').tap(); // Raka winner, not described yet
   await page.getByTestId('panel-shot').waitFor();
+  await audit('Tagging screen, describing a point (shot)');
+  targetRuns.push({ state: 'describing: shot', small: await smallTargets() });
   await page.getByTestId('box-A-right').tap(); // blocked
   await hold(page, 'box-A-left'); // blocked
   await page.locator('.toast', { hasText: 'first' }).waitFor();
@@ -297,6 +330,7 @@ try {
   await win('box-B-left'); // 40-40: golden point, and South Gold serve for the set at 5-4
   const gp = await popupWith('Golden point');
   await page.screenshot({ path: join(shots, 'live-popup.png') });
+  await audit('Tagging screen, golden point pop-up');
   check(
     'Pop-ups for decisive points, gone after about 2 seconds',
     /^Break point South Navy/.test(bp ?? '') && /^Golden point/.test(gp ?? '') && /Set point South Gold/.test(gp ?? '') && /Break point South Navy/.test(gp ?? '') && bpGone,
@@ -504,6 +538,7 @@ try {
     phFit.noScroll && phFit.inView && phFit.minH >= 64 && sheetOpen && sheetClosed && phPts === 2,
     `no scrolling; smallest player box ${Math.round(phFit.minH)} px; 2 points tagged with every detail`,
   );
+  await audit('Phone: tagging screen', ph);
   await phone.close();
 
   // ---------- Seeded and tagged matches: stats totals = history counts; CSV = one row per point ----------
@@ -599,12 +634,19 @@ try {
     win: await page.getByTestId('winchance-chart').isVisible(),
   };
   await page.screenshot({ path: join(shots, 'match-evolution.png'), fullPage: true });
+  await audit('Match page, evolution and team stats');
+  await page.getByTestId('tab-home').click();
+  await audit('Match page, home (player cards)');
+  themeSeen.stats = (await cssOf('.tabs button.on', 'color')) === rgb(theme.primary) && (await cssOf('.pc-stats .w', 'backgroundColor')) === rgb(theme.winnerBg) && (await cssOf('.pc-stats .e', 'backgroundColor')) === rgb(theme.errorBg);
+  await page.getByTestId('tab-stats').click();
+  await audit('Match page, stats tab (tables, heatmaps)');
   check('Evolution: set-by-set bars, momentum strip with 3+ error alerts, win chance', evoParts.sets && evoParts.momentum && evoParts.win, JSON.stringify(evoParts));
 
   // ---------- Player profile: 5-set moving average, goals, personal bests ----------
   await go('/roster');
   await page.getByRole('link', { name: 'Andi' }).first().click();
   await page.getByTestId('sets-table-toggle').click();
+  await audit('Player profile');
   const pmCells = await page.locator('[data-testid=sets-table] tbody tr td:nth-child(7)').allInnerTexts();
   const smaCells = await page.getByTestId('sma-cell').allInnerTexts();
   const pms = pmCells.map(num);
@@ -636,6 +678,7 @@ try {
   const navTabs = (await page.locator('.nav a.tab').allInnerTexts()).map((t) => t.trim());
   await page.getByTestId('nav-guide').click();
   await page.getByTestId('guide-shots-back').waitFor();
+  await audit('Guide');
   const shotRows = await page.locator('[data-testid^=guide-shots-] tbody tr').count();
   const levelRows = await page.locator('[data-testid=guide-levels] tbody tr').count();
   await go('/users');
@@ -646,6 +689,16 @@ try {
     navTabs.join('|') === 'Matches|New match|Roster|Guide|Settings' && shotRows === 17 && levelRows === 7 && usersGoesTo === '#/roster',
     `tabs ${navTabs.join(' · ')}; ${shotRows} shots, ${levelRows} levels; old /users → ${usersGoesTo}`,
   );
+
+  await go('/roster');
+  await page.getByTestId('team-card').first().waitFor();
+  await audit('Roster');
+  await go('/settings');
+  await page.waitForTimeout(300);
+  await audit('Settings');
+  await go('/new');
+  await page.getByTestId('team-a').waitFor();
+  await audit('New match');
 
   // ---------- Roster limit check ----------
   await go('/roster');
@@ -666,6 +719,17 @@ try {
     /South Gold has 3 players, over its limit of 2/.test(warn) && count1 === '3 / 2 players' && count2 === count1 && /South Gold is full/.test(fullToast),
     `"${warn.replace(/\n/g, ' ')}"; adding Bima: "${fullToast}"`,
   );
+
+  // ---------- Court turf: the done-when checks for the restyle ----------
+  const bad = contrast.filter((c) => c.nodes.length);
+  check(
+    'Court turf: every text on every audited screen passes WCAG AA contrast (axe)',
+    contrast.length >= 10 && bad.length === 0,
+    bad.length ? bad.map((c) => `${c.label}: ${c.nodes.slice(0, 3).join(' | ')}`).join(' || ') : `${contrast.length} screens and states audited, 0 failures`,
+  );
+  const smallAll = targetRuns.flatMap((r) => r.small.map((x) => `${r.state}: ${x}`));
+  check('Court turf: every button on the iPad tagging screen is at least 44 x 44 px', targetRuns.length === 2 && smallAll.length === 0, smallAll.slice(0, 5).join('; ') || targetRuns.map((r) => r.state).join(', '));
+  check('Court turf: tagging screen, scoreboard and stats screens use the theme colours', themeSeen.tagging && themeSeen.scoreboard && themeSeen.stats, JSON.stringify(themeSeen));
 } catch (e) {
   check('E2E script ran to the end', false, e.message.split('\n')[0]);
   await page.screenshot({ path: join(shots, 'failure.png') }).catch(() => {});
