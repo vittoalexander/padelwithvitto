@@ -117,7 +117,14 @@ const pointsOf = (p, id) =>
     dbx.close();
     return all.sort((a, b) => a.seq - b.seq);
   }, id);
-const seg = (p, group, name) => p.getByRole('radiogroup', { name: group }).getByRole('radio', { name });
+const seg = (p, group, name) => p.getByRole('radiogroup', { name: group, exact: true }).getByRole('radio', typeof name === 'string' ? { name, exact: true } : { name });
+/** Level 1-7 on the slider, with the keyboard (Home = 1, then one step right per level). */
+async function setLevel(p, n) {
+  const s = p.getByRole('slider', { name: 'Level' });
+  await s.focus();
+  await s.press('Home');
+  for (let i = 1; i < n; i++) await s.press('ArrowRight');
+}
 const boxOf = { Andi: 'box-A-left', Bima: 'box-A-right', Raka: 'box-B-left', Dimas: 'box-B-right' };
 const servingBox = async (p = page) => {
   for (const [name, id] of Object.entries(boxOf)) if (await p.getByTestId(id).getByTestId('serving').count()) return name;
@@ -165,8 +172,18 @@ try {
     sameNote && rakaUsed && /Raka/.test(slotTexts[0]) && /Dimas/.test(slotTexts[1]) && /Andi/.test(filled[0]) && /Bima/.test(filled[1]),
     `South Gold vs South Gold: A = ${slotTexts[0].split('\n')[0]} + ${slotTexts[1].split('\n')[0]}; Raka disabled for side B; B filled with Andi + Bima`,
   );
-  const levelOpts = await page.getByRole('radiogroup', { name: 'Level' }).getByRole('radio').allInnerTexts();
-  check('Level is the 1-7 (Playtomic) scale', levelOpts.length === 7 && levelOpts[0].startsWith('1') && /Professional/.test(levelOpts[6]), levelOpts.map((l) => l.replace(/\s+/g, ' ')).join(' | '));
+  const slider = page.getByRole('slider', { name: 'Level' });
+  const unsetHelp = await text('[data-testid=level-help]');
+  const lvTexts = [];
+  for (const n of [1, 3, 7]) {
+    await setLevel(page, n);
+    lvTexts.push(await text('[data-testid=level-help]'));
+  }
+  check(
+    'Level is a 1-7 (Playtomic) slider; the description follows it as it slides',
+    (await slider.getAttribute('min')) === '1' && (await slider.getAttribute('max')) === '7' && /Slide or tap/.test(unsetHelp) && /Level 1 · Beginner/.test(lvTexts[0]) && /Level 3 · Intermediate/.test(lvTexts[1]) && /Level 7 · Professional/.test(lvTexts[2]),
+    lvTexts.map((t) => t.split('(')[0].trim()).join(' → '),
+  );
 
   // ---------- Phase 1: setup with required fields only, then server 1 only ----------
   await go('/');
@@ -179,7 +196,7 @@ try {
   taps += 2;
   await seg(page, 'Match type', 'Training').click();
   await seg(page, 'Category', 'Training').click();
-  await seg(page, 'Level', /^3/).click();
+  await setLevel(page, 3);
   await seg(page, 'Source', 'Live').click();
   taps += 4;
   await page.getByTestId('setup-next').click();
@@ -401,8 +418,9 @@ try {
   await page.getByTestId('team-b').selectOption({ label: 'South Gold' });
   await seg(page, 'Match type', 'Tournament').click();
   await seg(page, 'Category', 'Open').click();
-  await seg(page, 'Level', /^5/).click();
+  await setLevel(page, 5);
   await seg(page, 'Source', 'YouTube').click();
+  await seg(page, 'Format type', 'One set / race').click();
   await seg(page, 'Format', 'Race to 4').click();
   await page.getByTestId('setup-next').click();
   await page.getByTestId(`serve-${pid.Andi}`).click();
@@ -457,7 +475,7 @@ try {
     await pp.getByTestId('team-b').selectOption({ label: 'South Gold' });
     await seg(pp, 'Match type', 'Training').click();
     await seg(pp, 'Category', 'Training').click();
-    await seg(pp, 'Level', /^3/).click();
+    await setLevel(pp, 3);
     await seg(pp, 'Source', 'Live').click();
     await pp.getByTestId('setup-next').click();
     await pp.getByTestId(`serve-${pid.Raka}`).click();
@@ -508,7 +526,7 @@ try {
   await ph.getByTestId('team-b').selectOption({ label: 'South Gold' });
   await seg(ph, 'Match type', 'Training').click();
   await seg(ph, 'Category', 'Training').click();
-  await seg(ph, 'Level', /^3/).click();
+  await setLevel(ph, 3);
   await seg(ph, 'Source', 'Live').click();
   await ph.getByTestId('setup-next').click();
   await ph.getByTestId(`serve-${pid.Andi}`).click();
@@ -718,6 +736,57 @@ try {
     'Roster limit: a full team blocks new players, and the roster check flags a team over its limit',
     /South Gold has 3 players, over its limit of 2/.test(warn) && count1 === '3 / 2 players' && count2 === count1 && /South Gold is full/.test(fullToast),
     `"${warn.replace(/\n/g, ' ')}"; adding Bima: "${fullToast}"`,
+  );
+
+  // ---------- New formats: Americano points, then switched to a sudden-death tiebreak to 7 ----------
+  await go('/');
+  await go('/new');
+  await page.getByTestId('team-a').waitFor();
+  await page.getByTestId('team-a').selectOption({ label: 'South Navy' });
+  await page.getByTestId('team-b').selectOption({ label: 'South Gold' });
+  await seg(page, 'Match type', 'Social').click();
+  await seg(page, 'Category', 'Training').click();
+  await setLevel(page, 4);
+  await seg(page, 'Source', 'Live').click();
+  await seg(page, 'Format type', 'Americano').click();
+  await seg(page, 'Format', '16 points').click();
+  const amRules = await text('[data-testid=format-rules]');
+  await page.getByTestId('setup-next').click();
+  await page.getByTestId(`serve-${pid.Andi}`).click();
+  await page.getByTestId('live').waitFor();
+  const amServe1 = await servingBox();
+  for (let i = 0; i < 4; i++) {
+    await answerServerPrompt('Raka');
+    await win('box-A-left', { shot: i % 2 ? 'vibora' : 'smash' });
+  }
+  await page.waitForTimeout(200);
+  await answerServerPrompt('Raka');
+  const am = { head: await text('.scorebox.game .sb-head'), score: await score(), serve1: amServe1, serve5: await servingBox() };
+  check(
+    'Americano 16 points: every point counts, and the serve moves to the other team after 4 points',
+    /16 points are played/.test(amRules) && /^points/i.test(am.head) && am.score === '4-0' && am.serve1 === 'Andi' && am.serve5 === 'Raka',
+    `${am.head.split('\n')[0]} ${am.score}; serve ${am.serve1} → ${am.serve5} after 4 points`,
+  );
+  await page.getByRole('button', { name: 'Match settings' }).click();
+  await seg(page, 'Format type', 'Tiebreak only').click();
+  await seg(page, 'Format', 'Tiebreak to 7').click();
+  await page.locator('.modal [data-testid=format-custom] summary').click();
+  await seg(page, 'Tiebreak at 6–6', /^Sudden death/).click();
+  const tbRules = await text('.modal [data-testid=format-rules]');
+  await page.getByTestId('apply-format').click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Change' }).click();
+  await page.waitForTimeout(300);
+  const tbHead = await text('.scorebox.game .sb-head');
+  const tbScore = await score();
+  for (let i = 0; i < 3; i++) {
+    await answerServerPrompt('Raka');
+    await win('box-A-left');
+  }
+  const tbOver = await text('[data-testid=match-over]').catch(() => '');
+  check(
+    'Format changed mid-match to a tiebreak to 7 with sudden death: tagged points re-scored, then the match ends 7–0',
+    /sudden death at 6–6/.test(tbRules) && /^tiebreak/i.test(tbHead) && tbScore === '4-0' && /South Navy win \[7–0\]/.test(tbOver),
+    `${tbHead.split('\n')[0]} ${tbScore} after the change; "${tbOver}"`,
   );
 
   // ---------- Court turf: the done-when checks for the restyle ----------

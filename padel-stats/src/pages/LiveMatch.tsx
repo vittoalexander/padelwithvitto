@@ -6,7 +6,6 @@ import { commitPoints, loadPoints, updateMatch } from '../lib/repo';
 import { derive, engineConfigOf, missingDetail, type DetailStep } from '../lib/matchData';
 import {
   DEUCE_RULES,
-  FORMATS,
   assignServer,
   currentRotation,
   other,
@@ -20,7 +19,9 @@ import {
 import { serveRates, winChance } from '../lib/winprob';
 import { missDirLabel, shotLabel } from '../lib/catalog';
 import { currentErrorRun, tallyByPlayer, emptyTally } from '../lib/stats';
-import { useLookups, useMediaQuery, useStoredState } from '../lib/hooks';
+import { useLookups, useMediaQuery, useNow, useStoredState } from '../lib/hooks';
+import { formatName, rulesOf } from '../lib/formats';
+import { FormatPicker } from '../components/FormatPicker';
 import { isStaff, useAuth } from '../lib/auth';
 import { uuid, nowIso } from '../lib/ids';
 import { setName } from '../lib/slots';
@@ -64,6 +65,8 @@ export default function LiveMatch() {
   const [redo, setRedo] = useState<PointRow[]>([]);
   const [flash, setFlash] = useState<{ pid: string; kind: 'w' | 'e' } | null>(null);
   const [dialog, setDialog] = useState<Dialog | null>(null);
+  /** Format being edited in match settings, applied only after a confirm. */
+  const [fmtDraft, setFmtDraft] = useState<string | null>(null);
   const [pop, setPop] = useState<PopMessage | null>(null);
   const [nudge, setNudge] = useState(0);
   // Swap ends is a view setting per match (which team shows at the top); it never changes the data.
@@ -120,6 +123,7 @@ export default function LiveMatch() {
       rot: currentRotation(s, cfg),
       setStart: prevSetEnd?.created_at ?? match.started_at,
       winA: rows.length ? winChance(s, cfg, serveRates(counts)) : null,
+      rules: rulesOf(match.format),
     };
   }, [match, points]);
 
@@ -131,6 +135,19 @@ export default function LiveMatch() {
   // A point cannot be tagged until its server is known (server 2 is asked when that team first serves).
   const needServer = !!view && canEdit && !finished && !view.s.finished && !pending && !view.ctx.serverId;
   const names = match && lk.ready ? lk.sideNames(match) : { A: 'Team A', B: 'Team B' };
+  /** "South Gold win 6–4" or "Draw 12–12". */
+  const overLine = (w: Team | null, score?: string | null) => (w ? `${names[w]} win ${score ?? ''}` : `Draw ${score ?? ''}`).trim();
+
+  // Timed match: once the planned time has passed, say so once and light up the finish flag.
+  const limitMin = view?.rules.kind === 'timed' ? view.rules.minutes : null;
+  const now = useNow(5000);
+  const timeUp = !!limitMin && !finished && !!match?.started_at && now - Date.parse(match.started_at) >= limitMin * 60000;
+  const timeUpShown = useRef(false);
+  useEffect(() => {
+    if (!timeUp || timeUpShown.current) return;
+    timeUpShown.current = true;
+    setPop({ key: -1, tone: 'over', title: "Time's up", lines: [`${limitMin} minutes played`, 'Finish the point, then tap the flag'] });
+  }, [timeUp, limitMin]);
 
   const save = useCallback(
     (next: PointRow[]) => {
@@ -150,7 +167,8 @@ export default function LiveMatch() {
     }
     announced.current = readyCount;
     if (view.s.finished) {
-      setPop({ key: readyCount, tone: 'over', title: 'Game, set and match', lines: [`${names[view.s.winner!]} win ${lastPoint?.score_after ?? ''}`, 'Tap the flag to finish'] });
+      const title = view.rules.kind === 'sets' ? 'Game, set and match' : 'Match over';
+      setPop({ key: readyCount, tone: 'over', title, lines: [overLine(view.s.winner, lastPoint?.score_after), 'Tap the flag to finish'] });
       return;
     }
     const labels = situationLabels(view.ctx, match.deuce_rule, names);
@@ -352,7 +370,7 @@ export default function LiveMatch() {
         <div className="sp-body" data-testid="panel-done">
           {s.finished && !finished && (
             <div className="over-banner" data-testid="match-over">
-              Match over: {names[s.winner!]} win {lastPoint?.score_after ?? ''}. Tap the flag to finish.
+              Match over: {overLine(s.winner, lastPoint?.score_after)}. Tap the flag to finish.
             </div>
           )}
           {!rows.length && <p className="muted">No points yet. Only the last shot of each point counts: a winner or an unforced error. Then say what the shot was and where it went.</p>}
@@ -408,7 +426,7 @@ export default function LiveMatch() {
             <span className="serve-line" data-testid="serve-line">
               {s.finished ? (
                 <>
-                  Match over:&nbsp;<b>{names[s.winner!]}</b>&nbsp;win
+                  Match over:&nbsp;<b>{s.winner ? `${names[s.winner]} win` : 'draw'}</b>
                 </>
               ) : ctx.serverId ? (
                 <>
@@ -446,7 +464,7 @@ export default function LiveMatch() {
             <small>Settings</small>
           </button>
           <button
-            className={`icon-btn flag ${s.finished && !finished && !pending ? 'pulse' : ''}`}
+            className={`icon-btn flag ${(s.finished || timeUp) && !finished && !pending ? 'pulse' : ''}`}
             onClick={() => setDialog({ kind: 'finish' })}
             aria-label="Finish match"
             title="Finish match"
@@ -515,6 +533,7 @@ export default function LiveMatch() {
         setStart={view.setStart}
         setName={curSet}
         winA={view.winA}
+        limitMin={limitMin}
       />
 
       <div className="live-main">
@@ -677,7 +696,14 @@ export default function LiveMatch() {
         />
       )}
       {dialog?.kind === 'settings' && (
-        <Modal title="Match settings" onClose={() => setDialog(null)} size="wide">
+        <Modal
+          title="Match settings"
+          onClose={() => {
+            setDialog(null);
+            setFmtDraft(null);
+          }}
+          size="wide"
+        >
           <div className="stack">
             <h3>Who is serving now?</h3>
             <Segmented
@@ -697,11 +723,12 @@ export default function LiveMatch() {
               Re-pick server 1 from game 1
             </button>
             <h3>Format</h3>
-            <Segmented
-              value={match.format}
-              options={FORMATS.map((f) => ({ id: f.id, label: f.short }))}
-              onChange={(v) => canEdit && v !== match.format && setDialog({ kind: 'format', value: v })}
-            />
+            <FormatPicker value={fmtDraft ?? match.format} onChange={(v) => canEdit && setFmtDraft(v === match.format ? null : v)} />
+            {fmtDraft && (
+              <button className="btn primary" onClick={() => setDialog({ kind: 'format', value: fmtDraft })} data-testid="apply-format">
+                Use {formatName(fmtDraft)}
+              </button>
+            )}
             <h3>Deuce rule</h3>
             <Segmented
               value={match.deuce_rule}
@@ -732,13 +759,14 @@ export default function LiveMatch() {
       )}
       {(dialog?.kind === 'format' || dialog?.kind === 'deuce') && (
         <Confirm
-          question={dialog.kind === 'format' ? `Change format to ${FORMATS.find((f) => f.id === dialog.value)?.label}?` : `Change deuce rule to ${DEUCE_RULES.find((d) => d.id === dialog.value)?.label}?`}
+          question={dialog.kind === 'format' ? `Change format to ${formatName(dialog.value)}?` : `Change deuce rule to ${DEUCE_RULES.find((d) => d.id === dialog.value)?.label}?`}
           detail={rows.length ? 'All points already tagged are re-scored with the new rule.' : undefined}
           yes="Change"
           onNo={() => setDialog({ kind: 'settings' })}
           onYes={async () => {
             const patch = dialog.kind === 'format' ? { format: dialog.value as never } : { deuce_rule: dialog.value as never };
             setDialog(null);
+            setFmtDraft(null);
             await updateMatch(id, patch);
             toast('Updated');
           }}

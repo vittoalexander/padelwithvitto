@@ -68,6 +68,17 @@ for (const [name, fg, bg] of pairs) {
   worst = Math.min(worst, r);
   if (r < 4.5) problems.push(`contrast ${name}: ${r.toFixed(2)}:1 (needs 4.5)`);
 }
+// Every CSS variable used must be defined: by the theme, in a stylesheet, or set inline ('--c').
+const kebab = (k) => k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+const defined = new Set(Object.keys(theme).map(kebab));
+const used = new Map();
+for (const f of files.filter((x) => /\.(tsx?|css)$/.test(x))) {
+  const text = readFileSync(f, 'utf8');
+  for (const m of text.matchAll(/--([a-z][a-z0-9-]*)\s*:/g)) defined.add(m[1]);
+  for (const m of text.matchAll(/['"]--([a-z][a-z0-9-]*)['"]/g)) defined.add(m[1]);
+  for (const m of text.matchAll(/var\(--([a-z][a-z0-9-]*)/g)) used.set(m[1], relative(root, f));
+}
+for (const [v, f] of used) if (!defined.has(v)) problems.push(`${f} uses var(--${v}), which nothing defines`);
 // Lime is a fill only: never a text colour
 if (/color:\s*var\(--accent\)/.test(readFileSync(join(root, 'src/styles.css'), 'utf8'))) problems.push('styles.css uses lime (--accent) as a text colour');
 

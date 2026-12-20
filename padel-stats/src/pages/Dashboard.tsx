@@ -189,11 +189,11 @@ export default function Dashboard() {
                 ))}
               </div>
               <div className="row">
-                <div className="score" style={{ fontWeight: 'bold', fontSize: 20, color: 'var(--navy)' }} data-testid="card-score">
+                <div className="score" style={{ fontWeight: 'bold', fontSize: 20, color: 'var(--primary)' }} data-testid="card-score">
                   {m.score_summary || '0–0'}
                 </div>
                 <span className="small muted">
-                  {fi.short} · {counts?.[m.id] ?? 0} points
+                  {fi.label} · {counts?.[m.id] ?? 0} points
                   {m.venue ? ` · ${m.venue}` : ''}
                 </span>
               </div>

@@ -1,4 +1,5 @@
-import { formatInfo, type Team } from './engine';
+import type { Team } from './engine';
+import { rulesOf } from './formats';
 import type { MatchRow } from './types';
 import { theme } from '../theme';
 
@@ -38,10 +39,13 @@ export function slotsOf(match: Pick<MatchRow, 'a_left_id' | 'a_right_id' | 'b_le
   return [mk(match.a_left_id, 'A', 'left'), mk(match.a_right_id, 'A', 'right'), mk(match.b_left_id, 'B', 'left'), mk(match.b_right_id, 'B', 'right')];
 }
 
-/** "Set 2", "Super TB" (third set of a best-of-3 with a super tiebreak) or "Race". */
+/** "Set 2", "Super TB" (third set with a super tiebreak), "Race", "Set", "Tiebreak", "Points" or "Timed". */
 export function setName(match: Pick<MatchRow, 'format'>, setNo: number): string {
-  const f = formatInfo(match.format);
-  if (f.race) return 'Race';
-  if (f.superTiebreak && setNo === 3) return 'Super TB';
+  const r = rulesOf(match.format);
+  if (r.kind === 'points') return 'Points';
+  if (r.kind === 'timed') return 'Timed';
+  if (r.kind === 'tiebreak') return r.stbTo >= 10 ? 'Super TB' : 'Tiebreak';
+  if (r.bestOf === 1) return r.winBy2 ? 'Set' : 'Race';
+  if (r.decider === 'stb' && setNo === 3) return 'Super TB';
   return `Set ${setNo}`;
 }

@@ -2,32 +2,26 @@
 // State is always rebuilt by replaying the point list from the start: undo/redo and
 // "fix a point" can never leave the score out of step with the points.
 
+import { formatName, rulesOf, type FormatRules } from './formats';
+
 export type Team = 'A' | 'B';
 export type Outcome = 'winner' | 'error';
-export type FormatId = 'bo3' | 'bo3_stb' | 'race4' | 'race6' | 'race8' | 'race9';
+/** A stored format code: one of the original six (bo3, bo3_stb, race4…) or a recipe code (see formats.ts). */
+export type FormatId = string;
 export type DeuceRule = 'advantage' | 'star' | 'silver' | 'golden';
 /** A server slot: a player id, or null while that team's first server is not known yet. */
 export type ServerSlot = string | null;
 /** Servers 1-4. Server 2 and 4 can stay null until the other team serves its first game. */
 export type Order4 = [ServerSlot, ServerSlot, ServerSlot, ServerSlot];
-export type GameMode = 'game' | 'tiebreak' | 'super';
+/** game: a normal game; tiebreak: a set tiebreak; super: a super tiebreak (or a tiebreak-only match);
+ * points: Americano scoring, every point counts. */
+export type GameMode = 'game' | 'tiebreak' | 'super' | 'points';
 
 export interface FormatInfo {
   id: FormatId;
   label: string;
-  short: string;
-  race?: number;
-  superTiebreak?: boolean;
+  rules: FormatRules;
 }
-
-export const FORMATS: FormatInfo[] = [
-  { id: 'bo3', label: 'Best of 3 full sets', short: 'Best of 3' },
-  { id: 'bo3_stb', label: 'Best of 3, super tiebreak to 10', short: 'Bo3 + super TB', superTiebreak: true },
-  { id: 'race4', label: 'Race to 4 games', short: 'Race to 4', race: 4 },
-  { id: 'race6', label: 'Race to 6 games', short: 'Race to 6', race: 6 },
-  { id: 'race8', label: 'Race to 8 games', short: 'Race to 8', race: 8 },
-  { id: 'race9', label: 'Race to 9 games', short: 'Race to 9', race: 9 },
-];
 
 export interface DeuceInfo {
   id: DeuceRule;
@@ -44,7 +38,7 @@ export const DEUCE_RULES: DeuceInfo[] = [
   { id: 'golden', label: 'Golden point', decidingAt: 1, hint: 'No advantage: deciding point at the 1st deuce' },
 ];
 
-export const formatInfo = (id: FormatId): FormatInfo => FORMATS.find((f) => f.id === id) ?? FORMATS[0];
+export const formatInfo = (id: FormatId): FormatInfo => ({ id, label: formatName(id), rules: rulesOf(id) });
 export const deuceInfo = (id: DeuceRule): DeuceInfo => DEUCE_RULES.find((d) => d.id === id) ?? DEUCE_RULES[0];
 
 export interface ServerChange {
@@ -62,6 +56,8 @@ export interface EngineConfig {
   /** Servers 1-4. Null until the coach picks server 1; servers 2 and 4 stay null until picked. */
   serverOrder: Order4 | null;
   serverChanges?: ServerChange[];
+  /** The coach has finished the match. A timed match then ends on the games won so far. */
+  closed?: boolean;
 }
 
 export interface SetResult {
@@ -71,7 +67,10 @@ export interface SetResult {
   tbA?: number;
   tbB?: number;
   super?: boolean;
-  winner: Team;
+  /** Americano: A and B are points, not games. */
+  pts?: boolean;
+  /** Null for a draw (Americano with equal points, or a timed match with equal games). */
+  winner: Team | null;
 }
 
 export interface MatchState {
@@ -94,7 +93,9 @@ export interface MatchState {
 
 export const other = (t: Team): Team => (t === 'A' ? 'B' : 'A');
 
-export function initialState(): MatchState {
+/** State before the first point. A tiebreak-only match starts in a tiebreak, Americano in points. */
+export function initialState(cfg?: Pick<EngineConfig, 'format'>): MatchState {
+  const kind = cfg ? rulesOf(cfg.format).kind : 'sets';
   return {
     sets: [],
     setsWon: { A: 0, B: 0 },
@@ -102,7 +103,7 @@ export function initialState(): MatchState {
     games: { A: 0, B: 0 },
     points: { A: 0, B: 0 },
     deuceCount: 0,
-    mode: 'game',
+    mode: kind === 'tiebreak' ? 'super' : kind === 'points' ? 'points' : 'game',
     gameIndex: 0,
     pointInGame: 0,
     finished: false,
@@ -143,14 +144,14 @@ function finishSet(s: MatchState, cfg: EngineConfig, won: Team, tb: Record<Team,
   resetGame(s);
   s.games = { A: 0, B: 0 };
   s.mode = 'game';
-  const f = formatInfo(cfg.format);
-  if (f.race || s.setsWon[won] >= 2) {
+  const r = rulesOf(cfg.format);
+  if (r.kind !== 'sets' || r.bestOf === 1 || s.setsWon[won] >= 2) {
     s.finished = true;
     s.winner = won;
     return;
   }
   s.setNo++;
-  if (f.superTiebreak && s.setsWon.A === 1 && s.setsWon.B === 1) s.mode = 'super';
+  if (r.decider === 'stb' && s.setsWon.A === 1 && s.setsWon.B === 1) s.mode = 'super';
 }
 
 function winGame(s: MatchState, cfg: EngineConfig, won: Team) {
@@ -158,14 +159,24 @@ function winGame(s: MatchState, cfg: EngineConfig, won: Team) {
   s.games[won]++;
   s.gameIndex++;
   resetGame(s);
-  const f = formatInfo(cfg.format);
-  if (f.race) {
-    // Race to N: the first team to N games wins. No win-by-two, no tiebreak.
-    if (s.games[won] >= f.race) finishSet(s, cfg, won, null, false);
-    return;
-  }
-  if (s.games[won] >= 6 && s.games[won] - s.games[lost] >= 2) finishSet(s, cfg, won, null, false);
-  else if (s.games.A === 6 && s.games.B === 6) s.mode = 'tiebreak';
+  const r = rulesOf(cfg.format);
+  // Timed: games just add up until the coach finishes the match.
+  if (r.kind === 'timed') return;
+  // The set is won at `games` (with a 2-game lead when winBy2); a tiebreak starts at tbAt-all.
+  if (s.games[won] >= r.games && (!r.winBy2 || s.games[won] - s.games[lost] >= 2)) finishSet(s, cfg, won, null, false);
+  else if (r.tbAt != null && s.games.A === r.tbAt && s.games.B === r.tbAt) s.mode = 'tiebreak';
+}
+
+/** A timed match the coach has finished: the games so far are the result (equal games = a draw). */
+function closeTimed(prev: MatchState): MatchState {
+  const s = clone(prev);
+  const winner: Team | null = s.games.A === s.games.B ? null : s.games.A > s.games.B ? 'A' : 'B';
+  s.sets.push({ A: s.games.A, B: s.games.B, winner });
+  if (winner) s.setsWon[winner]++;
+  resetGame(s);
+  s.finished = true;
+  s.winner = winner;
+  return s;
 }
 
 /** Returns the state after `won` wins one point. Never mutates the input. */
@@ -173,6 +184,24 @@ export function applyPoint(prev: MatchState, cfg: EngineConfig, won: Team): Matc
   if (prev.finished) return prev;
   const s = clone(prev);
   const lost = other(won);
+  const r = rulesOf(cfg.format);
+  if (s.mode === 'points') {
+    // Americano: every point counts; the serve moves on every `serveEvery` points.
+    s.points[won]++;
+    s.pointInGame++;
+    if (s.pointInGame >= r.serveEvery) {
+      s.gameIndex++;
+      s.pointInGame = 0;
+    }
+    if (s.points.A + s.points.B >= r.points) {
+      const winner: Team | null = s.points.A === s.points.B ? null : s.points.A > s.points.B ? 'A' : 'B';
+      s.sets.push({ A: s.points.A, B: s.points.B, pts: true, winner });
+      if (winner) s.setsWon[winner]++;
+      s.finished = true;
+      s.winner = winner;
+    }
+    return s;
+  }
   if (s.mode === 'game') {
     if (isDecidingPoint(prev, cfg)) {
       winGame(s, cfg, won);
@@ -184,11 +213,12 @@ export function applyPoint(prev: MatchState, cfg: EngineConfig, won: Team): Matc
     else if (s.points.A === s.points.B && s.points.A >= 3) s.deuceCount++;
     return s;
   }
-  // Tiebreak to 7 or super tiebreak to 10, win by two.
+  // Set tiebreak or super tiebreak: first to the target, win by 2 or sudden death at (target-1)-all.
   s.points[won]++;
   s.pointInGame++;
-  const target = s.mode === 'super' ? 10 : 7;
-  if (s.points[won] >= target && s.points[won] - s.points[lost] >= 2) {
+  const target = s.mode === 'super' ? r.stbTo : r.tbTo;
+  const sudden = s.mode === 'super' ? r.stbSudden : r.tbSudden;
+  if (s.points[won] >= target && (sudden || s.points[won] - s.points[lost] >= 2)) {
     const tb = { ...s.points };
     if (s.mode === 'tiebreak') {
       s.games[won]++;
@@ -242,7 +272,7 @@ export function rotationAt(cfg: EngineConfig, gameIndex: number): { order: Order
 /** Rotation step for the current point: a game is one step; in a tiebreak the first
  * point is served by the player whose turn it is, then each player serves two points. */
 function stepInGame(s: MatchState): number {
-  return s.mode === 'game' ? 0 : Math.floor((s.pointInGame + 1) / 2);
+  return s.mode === 'game' || s.mode === 'points' ? 0 : Math.floor((s.pointInGame + 1) / 2);
 }
 
 export function serverFor(s: MatchState, cfg: EngineConfig): string | null {
@@ -366,11 +396,12 @@ export function setText(r: SetResult): string {
   return `${r.A}${DASH}${r.B}`;
 }
 
-/** Score from Team A's side, e.g. "6–4 3–2 30–15", "6–6 TB 3–2", "6–4 4–6 STB 5–3". */
+/** Score from Team A's side, e.g. "6–4 3–2 30–15", "6–6 TB 3–2", "6–4 4–6 STB 5–3", Americano "14–10". */
 export function scoreText(s: MatchState): string {
   const parts = s.sets.map(setText);
   if (!s.finished) {
-    if (s.mode === 'super') parts.push(`STB ${s.points.A}${DASH}${s.points.B}`);
+    if (s.mode === 'points') parts.push(`${s.points.A}${DASH}${s.points.B}`);
+    else if (s.mode === 'super') parts.push(`${s.sets.length ? 'STB' : 'TB'} ${s.points.A}${DASH}${s.points.B}`);
     else {
       parts.push(`${s.games.A}${DASH}${s.games.B}`);
       if (s.mode === 'tiebreak') parts.push(`TB ${s.points.A}${DASH}${s.points.B}`);
@@ -456,7 +487,8 @@ export interface PointContext {
 }
 
 export function pointContext(s: MatchState, cfg: EngineConfig): PointContext {
-  const gameNo = s.mode === 'super' ? 1 : s.games.A + s.games.B + 1;
+  // Americano has no games: the game number is the serve turn (1, 2, 3…).
+  const gameNo = s.mode === 'super' ? 1 : s.mode === 'points' ? s.gameIndex + 1 : s.games.A + s.games.B + 1;
   const serverId = serverFor(s, cfg);
   const servingTeam = servingTeamFor(s, cfg);
   const deuce = isDeuce(s);
@@ -498,7 +530,7 @@ export interface ReplayResult {
 }
 
 export function replay(cfg: EngineConfig, points: TaggedPoint[]): ReplayResult {
-  let s = initialState();
+  let s = initialState(cfg);
   const contexts: PointContext[] = [];
   const after: string[] = [];
   const states: MatchState[] = [];
@@ -510,6 +542,7 @@ export function replay(cfg: EngineConfig, points: TaggedPoint[]): ReplayResult {
     states.push(s);
     after.push(scoreText(s));
   });
+  if (cfg.closed && !s.finished && rulesOf(cfg.format).kind === 'timed') s = closeTimed(s);
   return { contexts, after, states, final: s, overflowFrom };
 }
 

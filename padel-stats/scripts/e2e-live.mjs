@@ -140,10 +140,15 @@ async function setupMatch(page) {
   await page.getByTestId('team-a').waitFor();
   await page.getByTestId('team-a').selectOption({ label: 'South Navy' });
   await page.getByTestId('team-b').selectOption({ label: 'South Gold' });
-  const seg = (group, name) => page.getByRole('radiogroup', { name: group }).getByRole('radio', { name });
+  const seg = (group, name) => page.getByRole('radiogroup', { name: group, exact: true }).getByRole('radio', { name });
   await seg('Match type', 'Training').click();
   await seg('Category', 'Training').click();
-  await seg('Level', /^2/).click();
+  {
+    const lv = page.getByRole('slider', { name: 'Level' });
+    await lv.focus();
+    await lv.press('Home');
+    await lv.press('ArrowRight'); // level 2
+  }
   await seg('Source', 'Live').click();
   await page.getByTestId('setup-next').click();
   // The match exists from here on: note it for clean-up even if a later step fails.

@@ -195,7 +195,7 @@ export function drawReport(ctx: CanvasRenderingContext2D, d: ReportData): void {
   ctx.textAlign = 'center';
   ctx.font = font(18, true);
   ctx.fillStyle = GREY;
-  d.sets.forEach((s, j) => ctx.fillText(s.super ? 'SUPER TB' : `SET ${j + 1}`, firstCol + j * colW + colW / 2, sy - 12));
+  d.sets.forEach((s, j) => ctx.fillText(s.super ? (j ? 'SUPER TB' : 'TIEBREAK') : s.pts ? 'POINTS' : `SET ${j + 1}`, firstCol + j * colW + colW / 2, sy - 12));
   if (d.current) ctx.fillText('NOW', firstCol + d.sets.length * colW + colW / 2, sy - 12);
 
   // ---- Players ----

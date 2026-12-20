@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CATEGORIES, CATEGORY_TONE, COURT_SPEEDS, LEVELS, LEVEL_INFO, LEVEL_TONE, MATCH_TYPES, OUTSIDE_PLAY, SOURCES, TIMES_OF_DAY, TYPE_TONE } from '../lib/catalog';
-import { DEUCE_RULES, FORMATS, type DeuceRule, type FormatId, type Team } from '../lib/engine';
+import { CATEGORIES, CATEGORY_TONE, COURT_SPEEDS, MATCH_TYPES, OUTSIDE_PLAY, SOURCES, TIMES_OF_DAY, TYPE_TONE } from '../lib/catalog';
+import { DEUCE_RULES, type DeuceRule, type FormatId, type Team } from '../lib/engine';
+import { FormatPicker } from '../components/FormatPicker';
+import { LevelSlider } from '../components/LevelSlider';
 import { addToTeam, createMatch, savePlayer, saveTeam } from '../lib/repo';
 import { useLookups } from '../lib/hooks';
 import { useAuth } from '../lib/auth';
@@ -389,23 +391,13 @@ export default function MatchSetup() {
               ariaLabel="Category"
             />
           </div>
-          <div className="stack">
+          <div className="stack span-all">
             <span className="field-label req">Level</span>
-            <Segmented
-              value={cur.level}
-              options={LEVELS.map((l) => ({ id: l, label: <><ToneDot color={LEVEL_TONE[l].bg} />{l}</>, sub: LEVEL_INFO[l].name }))}
-              onChange={(v) => setR({ ...cur, level: v })}
-              ariaLabel="Level"
-            />
-            <span className="small muted" data-testid="level-help">
-              {cur.level
-                ? `Level ${cur.level}: ${LEVEL_INFO[cur.level].name}, Playtomic ${LEVEL_INFO[cur.level].range}. ${LEVEL_INFO[cur.level].desc}`
-                : "Playtomic scale: the 4 players' average Playtomic level, rounded (3.6 → level 4)."}
-            </span>
+            <LevelSlider value={cur.level} onChange={(v) => setR({ ...cur, level: v })} />
           </div>
-          <div className="stack">
+          <div className="stack span-all">
             <span className="field-label req">Format</span>
-            <Segmented value={cur.format} options={FORMATS.map((f) => ({ id: f.id, label: f.short }))} onChange={(v) => setR({ ...cur, format: v })} ariaLabel="Format" />
+            <FormatPicker value={cur.format} onChange={(v) => setR({ ...cur, format: v })} />
           </div>
           <div className="stack">
             <span className="field-label req">Deuce rule</span>

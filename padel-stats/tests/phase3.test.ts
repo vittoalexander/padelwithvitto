@@ -142,7 +142,7 @@ describe('win chance (serve-based Markov model)', () => {
       expect(winChance(initialState(), cfg({ format }), { A: 0.6, B: 0.6 })).toBeCloseTo(0.5, 9);
     }
     // A race (no win by two) really favours the first server: at 3-3 they serve the last game.
-    const first = winChance(initialState(), cfg({ format: 'race4' }), { A: 0.6, B: 0.6 });
+    const first = winChance(initialState(), cfg({ format: 'race4' }), { A: 0.6, B: 0.6 })!;
     expect(first).toBeGreaterThan(0.55);
     const bFirst = winChance(initialState(), cfg({ format: 'race4', serverOrder: ['b1', 'a1', 'b2', 'a2'] }), { A: 0.6, B: 0.6 });
     expect(bFirst).toBeCloseTo(1 - first, 9);

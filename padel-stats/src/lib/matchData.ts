@@ -4,7 +4,7 @@ import type { MatchRow, PointRow } from './types';
 export type EngineFields = Pick<
   MatchRow,
   'format' | 'deuce_rule' | 'a_left_id' | 'a_right_id' | 'b_left_id' | 'b_right_id' | 'server_order' | 'server_changes'
->;
+> & Partial<Pick<MatchRow, 'status'>>;
 
 export function engineConfigOf(m: EngineFields): EngineConfig {
   return {
@@ -13,11 +13,13 @@ export function engineConfigOf(m: EngineFields): EngineConfig {
     slots: { A: [m.a_left_id, m.a_right_id], B: [m.b_left_id, m.b_right_id] },
     serverOrder: m.server_order,
     serverChanges: m.server_changes ?? [],
+    // A finished timed match ends on the games won so far.
+    closed: m.status === 'finished',
   };
 }
 
 export const ENGINE_FIELDS: (keyof MatchRow)[] = [
-  'format', 'deuce_rule', 'a_left_id', 'a_right_id', 'b_left_id', 'b_right_id', 'server_order', 'server_changes',
+  'format', 'deuce_rule', 'a_left_id', 'a_right_id', 'b_left_id', 'b_right_id', 'server_order', 'server_changes', 'status',
 ];
 
 export function sortPoints(pts: PointRow[]): PointRow[] {

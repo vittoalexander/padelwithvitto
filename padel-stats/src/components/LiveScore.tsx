@@ -19,6 +19,7 @@ export function ScoreBoxes({
   setStart,
   setName,
   winA,
+  limitMin,
 }: {
   s: MatchState;
   order: [Team, Team];
@@ -33,9 +34,21 @@ export function ScoreBoxes({
   setName: string;
   /** Team A's win chance, 0-1. */
   winA: number | null;
+  /** Timed match: planned length in minutes. */
+  limitMin?: number | null;
 }) {
   const gp = gamePointLabels(s);
-  const gameHead = s.finished ? 'Final' : s.mode === 'super' ? 'Super tiebreak' : s.mode === 'tiebreak' ? 'Tiebreak' : 'Game';
+  const gameHead = s.finished
+    ? 'Final'
+    : s.mode === 'points'
+      ? 'Points'
+      : s.mode === 'super'
+        ? s.sets.length
+          ? 'Super tiebreak'
+          : 'Tiebreak'
+        : s.mode === 'tiebreak'
+          ? 'Tiebreak'
+          : 'Game';
   return (
     <div className="scorebox-row" data-testid="scoreboard">
       <section className="scorebox sets" aria-label="Set score">
@@ -55,7 +68,7 @@ export function ScoreBoxes({
             ))}
             {!s.finished && (
               <span className="sb-cur" data-testid={`games-${t}`}>
-                {s.mode === 'super' ? '' : s.games[t]}
+                {s.mode === 'super' || s.mode === 'points' ? '' : s.games[t]}
               </span>
             )}
           </div>
@@ -75,12 +88,12 @@ export function ScoreBoxes({
             <i className={`ball ${servingTeam === t && !s.finished ? '' : 'hide'}`} aria-label={servingTeam === t ? 'serving' : undefined} />
             <span className="sb-name">{names[t]}</span>
             <span className="sb-pts" data-testid={`points-${t}`}>
-              {s.finished ? (s.winner === t ? 'WIN' : '') : gp[t]}
+              {s.finished ? (s.winner === t ? 'WIN' : s.winner == null ? 'DRAW' : '') : gp[t]}
             </span>
           </div>
         ))}
       </section>
-      <Clocks startedAt={startedAt} endedAt={endedAt} setStart={setStart} setName={setName} winA={winA} names={names} finished={s.finished} />
+      <Clocks startedAt={startedAt} endedAt={endedAt} setStart={setStart} setName={setName} winA={winA} names={names} finished={s.finished} limitMin={limitMin ?? null} />
     </div>
   );
 }
@@ -93,7 +106,9 @@ function Clocks({
   winA,
   names,
   finished,
+  limitMin,
 }: {
+  limitMin: number | null;
   startedAt: string | null;
   endedAt: string | null;
   setStart: string | null;
@@ -113,8 +128,8 @@ function Clocks({
       <div className="sb-clock" data-testid="match-clock" title="Match clock">
         {startedAt ? fmtClock(end - Date.parse(startedAt)) : '0:00'}
       </div>
-      <div className="sb-setclock" title="Set clock">
-        {finished ? 'Final' : `${setName} · ${setStart ? fmtClock(end - Date.parse(setStart)) : '0:00'}`}
+      <div className="sb-setclock" title={limitMin ? 'Time left' : 'Set clock'} data-testid="set-clock">
+        {finished ? 'Final' : limitMin ? timeLeft(limitMin, startedAt, end) : `${setName} · ${setStart ? fmtClock(end - Date.parse(setStart)) : '0:00'}`}
       </div>
       {a != null && (
         <div className="winbar" title={`Live win chance, from serve points won so far: ${names.A} ${a}%, ${names.B} ${100 - a}%`} data-testid="win-chance">
@@ -131,6 +146,12 @@ function Clocks({
       )}
     </section>
   );
+}
+
+/** "Timed 60 min · 12:30 left", or "Time's up" once the planned time has passed. */
+function timeLeft(limitMin: number, startedAt: string | null, now: number): string {
+  const left = limitMin * 60000 - (startedAt ? now - Date.parse(startedAt) : 0);
+  return left > 0 ? `${limitMin} min · ${fmtClock(left)} left` : "Time's up";
 }
 
 export interface PopMessage {

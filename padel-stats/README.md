@@ -14,7 +14,7 @@ It is an installable web app (PWA): add it to the iPad Home Screen and it opens 
 | Screen | What it does |
 |---|---|
 | Matches | All matches with colour tags for type, category and level; filters by type, category, level and player; CSV export |
-| New match | Two teams (a team can play itself, e.g. in training) and left/right players (a player can be on court only once), type, category, level 1-7 (Playtomic scale), source, tagger, format, deuce rule; optional details under "More details" |
+| New match | Two teams (a team can play itself, e.g. in training) and left/right players (a player can be on court only once), type, category, level 1-7 on a slider (the description follows it), source, tagger, format (type, then a one-tap preset, or "Change the rules"), deuce rule; optional details under "More details" |
 | Servers | Pick server 1 only; server 3 is their partner. Server 2 is asked when the other team serves for the first time; the tiebreak rotation is automatic |
 | Tagging | Serving order 1-4, then three score boxes (sets, game, time and live win chance); 4 player cards (Team A on top, "Swap ends" flips it). Tap = winner: shot, first-bounce quadrant, confirm. Hold = unforced error: shot, miss direction, court spot, confirm. The next point is locked until the last one is described. Court places are seen by the player who hit the last shot (net at the bottom of their half). Pop-ups for deuces, deciding, break, set and match points; the finish flag lights up after match point. Live stats, undo (with confirm), redo, history, fix a point, change server / format / deuce rule |
 | Match page | Home (score, player cards with an MVP badge, per-player table), Stats (team stats FIP style: Team A left, Team B right, Overall / Set 1-3; player x shot; heatmaps of winners and misses), Performance evolution (Overall / Set 1-3: running plus-minus, set-by-set bars, momentum strip with 3+ error alerts, win chance), History. WhatsApp report picture for coaches |
@@ -23,7 +23,15 @@ It is an installable web app (PWA): add it to the iPad Home Screen and it opens 
 | Guide | How to tag; winner, forced error or unforced error; tips for grey areas; every shot; court places; deuce rules; stats words; the level scale |
 | Settings | Sync status, device data, install help; demo data and role preview in device-only mode |
 
-Formats: best of 3 full sets (tiebreak at 6-6), best of 3 with a super tiebreak to 10, race to 4/6/8/9 games. Deuce rules: advantage, star point (deciding point at the 3rd deuce), silver point (deciding point at the 2nd deuce), golden point. Deuce, deciding, break and set points are flagged as pressure points.
+Formats (a recipe of rules, see `src/lib/formats.ts` and DECISIONS 72):
+- **Best of 3:** full sets (tiebreak at 6-6), with a super tiebreak to 10 instead of a third set, or short sets to 4 (tiebreak at 4-4) plus a super tiebreak.
+- **One set / race:** race to 4, 6, 8 or 9 games; race to 4 with a tiebreak to 5 (sudden death at 4-4) or to 7 at 3-3; race to 6 with a tiebreak at 5-5; one set with a tiebreak at 6-6; pro set to 8 with a tiebreak at 8-8.
+- **Tiebreak only:** a super tiebreak to 10, or a tiebreak to 7.
+- **Americano / Mexicano:** 16, 21, 24 or 32 points, every point counts, the serve moves every 4 points (or 1, 2, 6); a tie is a draw.
+- **Timed:** 45, 60, 90 or 120 minutes of normal games; a pop-up says when time is up; the team with more games wins (equal = draw).
+- **Change the rules:** games per set, win by 2 or a race, where the tiebreak starts, its length, and sudden death or win by 2 for every tiebreak and super tiebreak.
+
+Deuce rules: advantage, star point (deciding point at the 3rd deuce), silver point (deciding point at the 2nd deuce), golden point. Deuce, deciding, break and set points are flagged as pressure points.
 
 Levels (the 4 players' average Playtomic level, rounded): 1 Beginner, 2 Lower intermediate, 3 Intermediate, 4 Upper intermediate, 5 Advanced, 6 Competition, 7 Professional.
 
@@ -103,9 +111,9 @@ All colours live in `src/theme.ts` (see DECISIONS 71). Change a colour there, th
 ## Tests and checks
 
 ```bash
-npm test          # 76 unit tests: scoring engine, RLS and the Phase 3 migration on real Postgres (PGlite), offline sync, stats, CSV, servers, pop-ups, win chance, team stats, goals
+npm test          # 103 unit tests: scoring engine, RLS and the Phase 3 migration on real Postgres (PGlite), offline sync, stats, CSV, servers, pop-ups, win chance, team stats, goals
 npm run build     # type check and production build
-npm run e2e       # 37 browser checks on iPad (landscape, portrait, iPad mini both ways) and phone screens, device-only build (needs Playwright with Chromium), incl. WCAG AA contrast (axe-core) on 13 screens
+npm run e2e       # 39 browser checks on iPad (landscape, portrait, iPad mini both ways) and phone screens, device-only build (needs Playwright with Chromium), incl. WCAG AA contrast (axe-core) on 13 screens
 npm run check:colors  # Court turf rules: no navy, hex colours only in src/theme.ts, every theme text pair ≥ 4.5:1
 ```
 
@@ -125,6 +133,8 @@ The player login must be linked to Andi (or a player in South Navy, left side). 
 - `tests/stats.test.ts`: seeded data: evolution = sum of player boxes (whole match, one set, per player), stats totals = history counts, MVP rule, 5-set moving average, CSV headers and one row per point.
 - `tests/phase3.test.ts`: server 1 first and server 2 later, pop-up labels (deuces, golden/silver/star, break, set and match points), win chance, team stats that mirror each other, error runs, required details, goals and personal bests.
 - `tests/migration.test.ts`: runs the Phase 3 migration on old data and checks the level mapping and the court-place conversion.
+- `tests/formats.test.ts`: every format: races with a tiebreak (sudden death and win by 2), one set, pro set, short sets, sudden-death super tiebreak, tiebreak-only (serve order), Americano (serve turns, draw), timed (games become the result on finish), win chance for each.
+- `tests/formats-migration.test.ts`: the database accepts exactly the format codes the app writes, and keeps old matches.
 
 To regenerate the demo data after changing the engine: `npm run seed` (writes `supabase/seed.sql` and `src/demo/demoData.json`). App icons: `npm run icons`.
 

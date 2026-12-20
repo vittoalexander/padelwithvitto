@@ -1,4 +1,5 @@
-import { DEUCE_RULES, FORMATS } from '../lib/engine';
+import { DEUCE_RULES } from '../lib/engine';
+import { PRESET_GROUPS, describeFormat } from '../lib/formats';
 import { LEVELS, LEVEL_INFO, SHOT_GROUPS, SHOT_GUIDE } from '../lib/catalog';
 import { LevelPill } from '../components/pills';
 
@@ -199,17 +200,22 @@ export default function Guide() {
             </tbody>
           </table>
         </div>
-        <ul>
-          {FORMATS.map((f) => (
-            <li key={f.id}>
-              <b>{f.label}:</b>{' '}
-              {f.race
-                ? `the first pair to ${f.race} games wins (one “set”).`
-                : f.superTiebreak
-                  ? 'two sets to 6 with a tiebreak at 6–6; at one set all, a super tiebreak to 10 (win by 2) decides.'
-                  : 'two sets to win, each to 6 games with a tiebreak to 7 (win by 2) at 6–6.'}
-            </li>
-          ))}
+        <p>
+          Formats come in five groups. Each one-tap choice below is a preset; under <b>Change the rules</b> in match setup you can set games per set,
+          win by 2, where the tiebreak starts, its length, and <b>sudden death or win by 2</b> for every tiebreak.
+        </p>
+        <ul data-testid="guide-formats">
+          {PRESET_GROUPS.flatMap((g) =>
+            g.presets
+              .filter((p) => g.id !== 'points' && g.id !== 'timed' ? true : p === g.presets[0])
+              .map((p) => (
+                <li key={p.code}>
+                  <b>{g.id === 'points' ? 'Americano / Mexicano' : g.id === 'timed' ? 'Timed match' : p.label}:</b> {describeFormat(p.code)}
+                  {g.id === 'points' && ' Choose 16, 21, 24 or 32 points.'}
+                  {g.id === 'timed' && ' Choose 45, 60, 90 or 120 minutes.'}
+                </li>
+              )),
+          )}
         </ul>
         <p>
           Pop-ups show the big moments: 1st and 2nd deuce, golden, silver and star points, break point, set point and match point. At the end of the match the

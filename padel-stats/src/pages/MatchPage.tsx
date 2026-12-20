@@ -6,6 +6,7 @@ import { commitPoints, deleteMatch, loadPoints } from '../lib/repo';
 import { derive, engineConfigOf, matchDate, playerIdsOf } from '../lib/matchData';
 import { winChanceSeries } from '../lib/winprob';
 import { deuceInfo, formatInfo, setText, type Team } from '../lib/engine';
+import { describeFormat } from '../lib/formats';
 import { bounceLabel, missSpotLabel, sourceLabel, typeLabel, CATEGORY_TONE, COURT_SPEEDS, LEVEL_INFO, LEVEL_TONE, OUTSIDE_PLAY, TIMES_OF_DAY, TYPE_TONE } from '../lib/catalog';
 import { evolution, fmtPm, mvpOf, playerEvolution, tallyByPlayer, tallyByTeam, emptyTally } from '../lib/stats';
 import { downloadText, pointsCsv, safeFileName } from '../lib/csv';
@@ -90,7 +91,12 @@ export default function MatchPage() {
       ].filter((t) => t.tone),
       dateLine: [fmtDate(matchDate(match)), match.venue, deuceInfo(match.deuce_rule).label].filter(Boolean).join(' · '),
       sets: final?.sets ?? [],
-      current: final && !final.finished && (final.games.A || final.games.B || final.mode === 'super') ? (final.mode === 'super' ? final.points : final.games) : null,
+      current:
+        final && !final.finished && (final.games.A || final.games.B || final.mode === 'super' || final.mode === 'points')
+          ? final.mode === 'super' || final.mode === 'points'
+            ? final.points
+            : final.games
+          : null,
       winner: final?.winner ?? null,
       finished: !!final?.finished,
       players: slots.map((s) => {
@@ -136,7 +142,7 @@ export default function MatchPage() {
                 <tr>
                   <th className="l">Team</th>
                   {final.sets.map((s, i) => (
-                    <th key={i}>{s.super ? 'Super TB' : `Set ${i + 1}`}</th>
+                    <th key={i}>{s.super ? (i ? 'Super TB' : 'Tiebreak') : s.pts ? 'Points' : setName(match, i + 1)}</th>
                   ))}
                   {!final.finished && <th>Now</th>}
                 </tr>
@@ -146,6 +152,7 @@ export default function MatchPage() {
                   <tr key={t}>
                     <td className="l">
                       <b>{teamName[t]}</b> {final.winner === t && <span className="pill done">Won</span>}
+                      {final.finished && !final.winner && t === 'A' && <span className="pill">Draw</span>}
                     </td>
                     {final.sets.map((s, i) => (
                       <td key={i} style={{ fontWeight: s.winner === t ? 'bold' : 'normal' }}>
@@ -153,7 +160,7 @@ export default function MatchPage() {
                         {!s.super && s.tbA != null && s.winner !== t && <sup>{t === 'A' ? s.tbA : s.tbB}</sup>}
                       </td>
                     ))}
-                    {!final.finished && <td>{final.mode === 'super' ? `${final.points[t]} (STB)` : final.games[t]}</td>}
+                    {!final.finished && <td>{final.mode === 'super' ? `${final.points[t]} (TB)` : final.mode === 'points' ? `${final.points[t]} pts` : final.games[t]}</td>}
                   </tr>
                 ))}
               </tbody>
@@ -447,6 +454,7 @@ export default function MatchPage() {
 
   const fi = formatInfo(match.format);
   const optional: [string, string | null][] = [
+    ['Format rules', describeFormat(match.format)],
     ['Tournament', match.tournament],
     ['Round', match.round],
     ['Venue', match.venue],
@@ -500,7 +508,7 @@ export default function MatchPage() {
         {match.tagger_name ? ` · Tagged by ${match.tagger_name}` : ''}
       </p>
       <div className="row">
-        <span style={{ fontSize: 24, fontWeight: 'bold', color: 'var(--navy)' }} data-testid="match-score">
+        <span style={{ fontSize: 24, fontWeight: 'bold', color: 'var(--primary)' }} data-testid="match-score">
           {final ? (final.finished ? final.sets.map(setText).join(' ') : match.score_summary || '0–0') : match.score_summary || '–'}
         </span>
         {match.status === 'finished' ? <span className="pill done">Finished</span> : match.status === 'live' ? <span className="pill live">In progress</span> : <span className="pill gold">Not started</span>}

@@ -94,7 +94,7 @@ export function teamStats(match: EngineFields, pts: PointRow[], period: Period =
     const c: PointContext = res.contexts[i];
     if (period !== 'all' && c.setNo !== period) return;
     n++;
-    const before: MatchState = i ? res.states[i - 1] : initialState();
+    const before: MatchState = i ? res.states[i - 1] : initialState(engineConfigOf(match));
     const after = res.states[i];
     const w = pointWinner(p);
     const l = other(w);
@@ -144,7 +144,8 @@ export function teamStats(match: EngineFields, pts: PointRow[], period: Period =
     }
 
     // Games: a game ends when the overall game index moves on (or the match ends)
-    const ended = after.gameIndex > before.gameIndex || (after.finished && !before.finished);
+    // (Americano has no games: its serve turns are not counted as games.)
+    const ended = c.mode !== 'points' && (after.gameIndex > before.gameIndex || (after.finished && !before.finished));
     if (ended) {
       if (c.mode === 'game') {
         if (srv) {
