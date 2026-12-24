@@ -151,3 +151,23 @@ Rated 4.5 or higher from at least 60 Google reviews, but the directory lists no 
 | Hillside Padel Cinere | Depok | 4.8 | 118 | [page](https://padeli.com/clubs/id/depok/hillside-padel-cinere/) |
 | Padel Hall Bogor | Bogor | 4.9 | 191 | [page](https://padeli.com/clubs/id/jakarta/padel-hall-bogor/) |
 | Padel Keboen Raya | Bogor | 5 | 110 | [page](https://padeli.com/clubs/id/jakarta/padel-keboen-raya/) |
+
+## Prices read on Courtside, 24 December 2026
+Read from each club's public page, without logging in, for 25, 26, 27 and 29 December (some for January too). Rupiah per court per hour. **Not in the app yet:** this is Christmas week and some prices are offers. Double Padel shows this: 298,000 to 338,000 now, but exactly the app's 338,000 and 388,000 in January.
+
+| Court | Courtside this week | Normal price seen | App now |
+|---|---|---|---|
+| Padel Pro Kemang | 300,000, weekend 250,000 | 300,000 all day, 5 to 16 January | 315,000 to 450,000 |
+| Padel Pro Signature | 700,000 | 700,000 all day, 12 to 17 January | Unknown |
+| Double Padel | 298,000 to 338,000 | 388,000, midday 338,000, 5 to 16 January | 338,000 to 388,000 |
+| Wonderball | 300,000, Tue and Fri from 16:00 450,000 | Same on Tue 5 January | 300,000, weekday evening 550,000 |
+| Milo's Padel | 200,000, from 18:00 350,000 | Page says from 300,000 | 450,000 |
+| Basic Padel | 227,000 | Page says from 350,000 | Unknown |
+| Bas Padel Club | 300,000 to 850,000, by court and hour | Page says from 500,000 | 500,000 |
+| East Kemang Padel | 175,000 | Page says from 250,000 | 250,000 |
+| Phoenix Padel Arena | 100,000 | Page says from 298,000 | 350,000 to 400,000 |
+| South Padel | 225,000 | Page says from 225,000 | 225,000, later 400,000 |
+
+- **Next:** read these again in January, when most clubs open their dates.
+- **No web prices** (phone app only): Padel Wise Club, Batavia, Interspace, La Vida, Bittersweet. The Good Padel Club Sawangan shows as closed on all four days.
+- **On both sites, matched by name and place:** Wonderball, Padel Wise Club, Batavia, Interspace, La Vida, The Good Padel Club Sawangan, Bittersweet. Nice Padel may be Courtside's "Next Padel": same address, different name.
