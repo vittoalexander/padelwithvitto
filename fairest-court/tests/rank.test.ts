@@ -109,7 +109,7 @@ describe('other kinds of place', () => {
     const m = rank({ places: [malls[0]], trips: [A], game, rain: { kind: 'forecast', chance: 90 } }).ranked[0];
     expect([m.quickest, m.even]).toEqual([31.25, 61.25]);
     const f = rank({ places: [place('r', { type: 'restaurant', roofed: false, prices: [{ days: 'Sat', from: '10:00', to: '22:00', rp: 200_000 }] })], trips: [A], game, rain: { kind: 'forecast', chance: 90 } }).ranked[0];
-    expect(f.quickest).toBe(31.25 + 20 + 15);
+    expect(f.quickest).toBe(31.25 + 4 + 15);
   });
   it('keeps a place with unknown hours in the ranking', () => {
     expect(rank({ places: [place('m', { type: 'mall', open: [] })], trips: [A], game, rain: dry }).ranked.length).toBe(1);

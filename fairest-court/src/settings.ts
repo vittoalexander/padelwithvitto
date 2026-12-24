@@ -3,7 +3,7 @@ import type { TypeRules, Vehicle } from './types';
 /** Every number the app uses to decide lives in this file. */
 export const settings = {
   ranking: {
-    /** Rp 10,000 a person counts the same as 1 minute of travel. */
+    /** Rp 10,000 a person counts the same as 1 minute of travel. A kind below can set its own. */
     rupiahPerPoint: 10_000,
     /** Points added to an outdoor place when rain is likely. */
     rainPoints: 15,
@@ -19,7 +19,7 @@ export const settings = {
   types: {
     padel: { label: 'Padel court', noun: 'court', tab: 'Padel', linkText: 'Check the slot', price: 'perHourShared', rain: 'outdoorOnly', slotStep: true, shown: true },
     mall: { label: 'Mall', noun: 'mall', tab: 'Mall', linkText: 'Official site', price: 'none', rain: 'none', slotStep: false, shown: true },
-    restaurant: { label: 'Restaurant or bar', noun: 'restaurant', tab: 'Food', linkText: 'See details', price: 'perPerson', rain: 'outdoorOnly', slotStep: true, shown: true },
+    restaurant: { label: 'Restaurant or bar', noun: 'restaurant', tab: 'Food', linkText: 'See details', price: 'perPerson', rupiahPerPoint: 50_000, rain: 'outdoorOnly', slotStep: true, shown: true },
   } as Record<string, TypeRules>,
 
   /**

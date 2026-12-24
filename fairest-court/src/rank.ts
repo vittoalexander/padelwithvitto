@@ -72,7 +72,7 @@ export function rank(
     const average = trips.reduce((a, b) => a + b, 0) / trips.length;
     const longest = Math.max(...trips);
     const gap = longest - Math.min(...trips);
-    const pricePoints = (perPerson ?? 0) / s.ranking.rupiahPerPoint;
+    const pricePoints = (perPerson ?? 0) / (rules.rupiahPerPoint ?? s.ranking.rupiahPerPoint);
     const rainPoints = rules.rain === 'outdoorOnly' && place.roofed === false && rainLikely(rain, s) ? s.ranking.rainPoints : 0;
     const quickest = average + pricePoints + rainPoints;
     const entry: Entry = {

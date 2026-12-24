@@ -47,6 +47,8 @@ export interface TypeRules {
   tab: string;
   linkText: string;
   price: 'perHourShared' | 'perPerson' | 'none';
+  /** Rupiah a person that count as 1 minute of travel, when this kind differs from the usual */
+  rupiahPerPoint?: number;
   rain: 'outdoorOnly' | 'none';
   slotStep: boolean;
   /** Only types switched on are shown in the app. */
