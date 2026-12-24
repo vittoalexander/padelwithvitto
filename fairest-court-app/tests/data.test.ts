@@ -13,14 +13,15 @@ import type { Game, LatLng } from '../src/types';
 
 describe('court file', () => {
   it.each(courts.map((c) => [c.name + ', ' + c.area, c] as const))('%s is complete', (_, c) => {
-    expect(['Jakarta Selatan', 'Jakarta Barat']).toContain(c.city);
+    expect(['Jakarta Selatan', 'Jakarta Barat', 'Jakarta Pusat', 'Jakarta Utara', 'Jakarta Timur', 'Tangerang Selatan', 'Tangerang', 'Bekasi', 'Depok', 'Bogor']).toContain(c.city);
+    expect(c.roofed).not.toBe(false);
     expect(c.source).toMatch(/^https:\/\//);
     expect(c.bookingLink).toMatch(/^https:\/\//);
     expect(c.checked).toMatch(/^\d{4}-\d\d-\d\d$/);
-    expect(c.location[0]).toBeGreaterThan(-6.37);
-    expect(c.location[0]).toBeLessThan(-6.09);
-    expect(c.location[1]).toBeGreaterThan(106.68);
-    expect(c.location[1]).toBeLessThan(106.87);
+    expect(c.location[0]).toBeGreaterThan(-6.7);
+    expect(c.location[0]).toBeLessThan(-6.04);
+    expect(c.location[1]).toBeGreaterThan(106.45);
+    expect(c.location[1]).toBeLessThan(107.2);
     expect(settings.types[c.type].shown).toBe(true);
     for (const row of [...c.open, ...c.prices]) {
       expect(row.days).toMatch(/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)(-(Mon|Tue|Wed|Thu|Fri|Sat|Sun))?$/);
@@ -33,11 +34,11 @@ describe('court file', () => {
         expect(c.prices.filter((p) => rowAt([p], at)).length).toBeLessThan(2);
       }
   });
-  it('has no doubles, at least 12 priced courts and 5 in each area', () => {
+  it('has no doubles, over 100 priced courts and 15 in Selatan and Barat each', () => {
     expect(new Set(courts.map((c) => c.id)).size).toBe(courts.length);
     const priced = courts.filter((c) => c.prices.length);
-    expect(priced.length).toBeGreaterThanOrEqual(12);
-    for (const city of ['Jakarta Selatan', 'Jakarta Barat']) expect(priced.filter((c) => c.city === city).length).toBeGreaterThanOrEqual(5);
+    expect(priced.length).toBeGreaterThanOrEqual(100);
+    for (const city of ['Jakarta Selatan', 'Jakarta Barat']) expect(priced.filter((c) => c.city === city).length).toBeGreaterThanOrEqual(15);
   });
   it('offers only kinds that have places', () => {
     expect(kinds).toEqual(['padel', 'mall', 'restaurant']);
@@ -49,7 +50,7 @@ describe('court file', () => {
     expect(m.source).toMatch(/^https:/);
     expect(m.checked).toMatch(/^\d{4}-\d\d-\d\d$/);
     expect(m.bookingLink).toMatch(/^(https:.*)?$/);
-    expect(straightKm(m.location, [-6.23, 106.8])).toBeLessThan(30);
+    expect(straightKm(m.location, [-6.23, 106.8])).toBeLessThan(50);
   });
   it('charges South Padel its December price, then the normal one', () => {
     const south = courts.find((c) => c.id === 'south-padel')!;

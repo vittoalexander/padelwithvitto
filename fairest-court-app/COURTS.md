@@ -1,5 +1,8 @@
 # Court list, checked 24 December 2026
 
+**176 courts across Jabodetabek, 174 of them ranked.** `src/courts.ts` has the first 19, described below. `src/courts-more.ts` has 157 more from the padeli.com directory: roofed, with a listed price, rated 4.3 or higher on Google from at least 10 reviews. Courts with a full price table have no warning. Where only the busy-time price is listed, the app uses it for every hour and says "Check the price".
+
+## The first courts
 **17 courts can be ranked: 10 in Jakarta Barat, 7 in Jakarta Selatan.** Ten have a price for every day ("Good"). Six are "Shaky": please check those in the app.
 
 **How far to trust this.** Ayo refuses automated visitors, so I did not open its pages. Ayo prices come from padeli.com, a directory that lists them, on pages last updated in October and November 2026. "Good" means a complete price table with no serious clash, not that the court confirmed it. I also haven't opened the Ayo booking links. I checked every location against OpenStreetMap, and all 16 are inside the right district. All are roofed. The list the app uses is `src/courts.ts`.
@@ -49,3 +52,102 @@ They would appear as "Price unknown" until you or the court confirm a price.
 | Tangkas Padel | Indoor. 400,000, or 375,000 weekdays before 15:00, from older articles | A current price |
 | Ace Padel Club | Indoor, five courts. Between 300,000 and 450,000 | Exact peak price, shown in its app |
 | Puri Padel Club | 150,000 in one place, 225,000 in another | Peak price |
+
+
+## Well-rated courts that still need a price
+Rated 4.5 or higher from at least 60 Google reviews, but the directory lists no usable price. Send a price and they can be ranked.
+
+| Court | City | Google rating | Reviews | Link |
+|---|---|---|---|---|
+| Social Padel House Setiabudi | Jakarta Selatan | 5 | 1,587 | [page](https://padeli.com/clubs/id/jakarta/social-padel-house-setiabudi/) |
+| Social Padel House Urban Forest | Jakarta Selatan | 5 | 824 | [page](https://padeli.com/clubs/id/jakarta/social-padel-house-urban-forest/) |
+| Permata Hijau Padel | Jakarta Selatan | 4.9 | 247 | [page](https://padeli.com/clubs/id/jakarta/permata-hijau-padel/) |
+| Padel Pro Signature Permata Hijau | Jakarta Selatan | 4.7 | 204 | [page](https://padeli.com/clubs/id/jakarta/padel-pro-signature-permata-hijau/) |
+| Backyard Padel Club - Cilandak | Jakarta Selatan | 4.9 | 203 | [page](https://padeli.com/clubs/id/jakarta/backyard-padel-club-cilandak/) |
+| Sense Padel Kemang | Jakarta Selatan | 4.8 | 203 | [page](https://padeli.com/clubs/id/jakarta/sense-padel-kemang/) |
+| Padel Corner Kemang 27 | Jakarta Selatan | 4.8 | 176 | [page](https://padeli.com/clubs/id/jakarta/padel-corner-kemang-27/) |
+| Padeloom | Jakarta Selatan | 4.8 | 161 | [page](https://padeli.com/clubs/id/jakarta/padeloom/) |
+| Castle Padel | Jakarta Selatan | 4.7 | 134 | [page](https://padeli.com/clubs/id/jakarta/castle-padel/) |
+| GF Social Hub Padel & Billiard | Jakarta Selatan | 4.8 | 132 | [page](https://padeli.com/clubs/id/jakarta/gf-social-hub-padel-billiard/) |
+| Emerald padel | Jakarta Selatan | 4.9 | 129 | [page](https://padeli.com/clubs/id/jakarta/emerald-padel/) |
+| Quattro Padel | Jakarta Selatan | 4.7 | 128 | [page](https://padeli.com/clubs/id/jakarta/quattro-padel/) |
+| Power Padel Kemang | Jakarta Selatan | 5 | 125 | [page](https://padeli.com/clubs/id/jakarta/power-padel-kemang/) |
+| Padelio Social Hub | Jakarta Selatan | 4.6 | 123 | [page](https://padeli.com/clubs/id/jakarta/padelio-social-hub/) |
+| Padel Pro Satrio Club | Jakarta Selatan | 4.7 | 122 | [page](https://padeli.com/clubs/id/jakarta/padel-pro-satrio-club/) |
+| FAB Padel Club | Jakarta Selatan | 4.9 | 107 | [page](https://padeli.com/clubs/id/jakarta/fab-padel-club/) |
+| The Good Padel Club - Cilandak | Jakarta Selatan | 4.6 | 107 | [page](https://padeli.com/clubs/id/jakarta/the-good-padel-club-cilandak/) |
+| Soul Padel Club | Jakarta Selatan | 4.5 | 98 | [page](https://padeli.com/clubs/id/jakarta/soul-padel-club/) |
+| Padel On @HangTuah | Jakarta Selatan | 4.9 | 89 | [page](https://padeli.com/clubs/id/jakarta/padel-on-hangtuah/) |
+| Semanggi Padel Court | Jakarta Selatan | 4.7 | 79 | [page](https://padeli.com/clubs/id/jakarta/semanggi-padel-court/) |
+| Link Padel Arena | Jakarta Selatan | 4.6 | 77 | [page](https://padeli.com/clubs/id/jakarta/link-padel-arena/) |
+| D’Padel Club | Jakarta Selatan | 4.8 | 74 | [page](https://padeli.com/clubs/id/jakarta/dpadel-club/) |
+| TOMS PADEL | Jakarta Selatan | 4.6 | 71 | [page](https://padeli.com/clubs/id/jakarta/toms-padel/) |
+| PARLA Padel Kemang | Jakarta Selatan | 4.8 | 69 | [page](https://padeli.com/clubs/id/jakarta/parla-padel-kemang/) |
+| Alux Padel House | Jakarta Selatan | 4.7 | 64 | [page](https://padeli.com/clubs/id/jakarta/alux-padel-house/) |
+| Casa De Padel Prestigio | Jakarta Selatan | 4.9 | 63 | [page](https://padeli.com/clubs/id/jakarta/casa-de-padel-prestigio/) |
+| Monarch Padel Court Pejaten | Jakarta Selatan | 4.6 | 63 | [page](https://padeli.com/clubs/id/jakarta/monarch-padel-court-pejaten/) |
+| Padel Alley | Jakarta Selatan | 4.6 | 63 | [page](https://padeli.com/clubs/id/jakarta/padel-alley/) |
+| SEI Padel | Jakarta Selatan | 5 | 63 | [page](https://padeli.com/clubs/id/jakarta/sei-padel/) |
+| Badel Padel | Jakarta Barat | 4.8 | 263 | [page](https://padeli.com/clubs/id/jakarta/badel-padel/) |
+| Yolo Padel Slipi | Jakarta Barat | 4.7 | 135 | [page](https://padeli.com/clubs/id/jakarta/yolo-padel-slipi/) |
+| Homeground Padel | Jakarta Barat | 4.7 | 130 | [page](https://padeli.com/clubs/id/jakarta/homeground-padel/) |
+| The Padel Point | Jakarta Barat | 5 | 128 | [page](https://padeli.com/clubs/id/jakarta/the-padel-point-jakarta/) |
+| La Padel | Jakarta Barat | 4.7 | 112 | [page](https://padeli.com/clubs/id/jakarta/la-padel/) |
+| BASE Padel | Jakarta Barat | 4.8 | 104 | [page](https://padeli.com/clubs/id/jakarta/base-padel/) |
+| KOTA COURTS by PADELGRID | Jakarta Barat | 4.9 | 101 | [page](https://padeli.com/clubs/id/jakarta/kota-courts-by-padelgrid/) |
+| COMO Padel | Jakarta Barat | 5 | 87 | [page](https://padeli.com/clubs/id/jakarta/como-padel/) |
+| Padre Padel Duri Kosambi | Jakarta Barat | 4.5 | 80 | [page](https://padeli.com/clubs/id/jakarta/padre-padel-duri-kosambi/) |
+| Stone Padel | Jakarta Barat | 5 | 78 | [page](https://padeli.com/clubs/id/jakarta/stone-padel/) |
+| Citra Padel Club | Jakarta Barat | 4.8 | 72 | [page](https://padeli.com/clubs/id/jakarta/citra-padel-club/) |
+| Social Padel House Menteng | Jakarta Pusat | 4.9 | 2,594 | [page](https://padeli.com/clubs/id/jakarta/social-padel-house-menteng/) |
+| Nine Padel Monas | Jakarta Pusat | 4.9 | 158 | [page](https://padeli.com/clubs/id/jakarta/nine-padel-monas/) |
+| Elite Padel Club Arandra | Jakarta Pusat | 4.7 | 110 | [page](https://padeli.com/clubs/id/jakarta/elite-padel-club-arandra/) |
+| Padel.yuk | Jakarta Pusat | 4.8 | 96 | [page](https://padeli.com/clubs/id/jakarta/padel-yuk/) |
+| SVA Senayan Padel Club | Jakarta Pusat | 4.8 | 72 | [page](https://padeli.com/clubs/id/jakarta/sva-senayan-padel-club/) |
+| Fivestar Signature Club - Padel & Wellness | Jakarta Utara | 4.6 | 253 | [page](https://padeli.com/clubs/id/jakarta/fivestar-signature-club-padel-wellness/) |
+| ULTRADOME Padel Tennis Lounge | Jakarta Utara | 4.7 | 185 | [page](https://padeli.com/clubs/id/jakarta/ultradome-padel-tennis-lounge/) |
+| Bandeja Padel Arena | Jakarta Utara | 4.7 | 183 | [page](https://padeli.com/clubs/id/jakarta/bandeja-padel-arena/) |
+| MXL Ground | Jakarta Utara | 4.8 | 149 | [page](https://padeli.com/clubs/id/jakarta/mxl-ground/) |
+| Rivera Padel Pluit | Jakarta Utara | 4.8 | 135 | [page](https://padeli.com/clubs/id/jakarta/rivera-padel-pluit/) |
+| Heliix Padel | Jakarta Utara | 4.7 | 96 | [page](https://padeli.com/clubs/id/jakarta/heliix-padel/) |
+| The Palm Padel Sunter | Jakarta Utara | 4.9 | 90 | [page](https://padeli.com/clubs/id/jakarta/the-palm-padel-sunter/) |
+| The Royale Padel | Jakarta Utara | 4.8 | 86 | [page](https://padeli.com/clubs/id/jakarta/the-royale-padel/) |
+| Yolo Padel & Lifestyle - Pluit | Jakarta Utara | 5 | 83 | [page](https://padeli.com/clubs/id/jakarta/yolo-padel-lifestyle-pluit/) |
+| Let’s Go Padel Sunter | Jakarta Utara | 4.8 | 80 | [page](https://padeli.com/clubs/id/jakarta/lets-go-padel-sunter/) |
+| PADEL 5IVE | Jakarta Utara | 4.9 | 70 | [page](https://padeli.com/clubs/id/jakarta/padel-5ive/) |
+| The Padel Side | Jakarta Timur | 5 | 187 | [page](https://padeli.com/clubs/id/jakarta/the-padel-side/) |
+| Infinity Padel Court | Jakarta Timur | 5 | 115 | [page](https://padeli.com/clubs/id/jakarta/infinity-padel-court/) |
+| Far East Padel - GROVES | Jakarta Timur | 4.9 | 80 | [page](https://padeli.com/clubs/id/jakarta/far-east-padel-groves/) |
+| Far East Padel - HERO | Jakarta Timur | 4.9 | 69 | [page](https://padeli.com/clubs/id/jakarta/far-east-padel-hero/) |
+| Rekket Space Padel Hall BSD | Tangerang Selatan | 4.5 | 503 | [page](https://padeli.com/clubs/id/jakarta/rekket-space-padel-hall-bsd/) |
+| SWASH PADEL CLUB | Tangerang Selatan | 5 | 306 | [page](https://padeli.com/clubs/id/jakarta/swash-padel-club/) |
+| Vault Padel | Tangerang Selatan | 5 | 100 | [page](https://padeli.com/clubs/id/jakarta/vault-padel/) |
+| Southwest Padel | Tangerang Selatan | 4.9 | 90 | [page](https://padeli.com/clubs/id/jakarta/southwest-padel/) |
+| Imperio Padel | Tangerang Selatan | 4.7 | 78 | [page](https://padeli.com/clubs/id/jakarta/imperio-padel/) |
+| LOKA PADEL | Tangerang Selatan | 4.8 | 78 | [page](https://padeli.com/clubs/id/jakarta/loka-padel/) |
+| Metacourt Padel | Tangerang Selatan | 4.6 | 73 | [page](https://padeli.com/clubs/id/jakarta/metacourt-padel/) |
+| GOOFY PADEL - Bintaro | Tangerang Selatan | 4.7 | 64 | [page](https://padeli.com/clubs/id/jakarta/goofy-padel-bintaro/) |
+| Padel Frenzy | Tangerang | 4.9 | 212 | [page](https://padeli.com/clubs/id/jakarta/padel-frenzy/) |
+| Hyper Padel Tangerang | Tangerang | 5 | 182 | [page](https://padeli.com/clubs/id/jakarta/hyper-padel-tangerang/) |
+| Urban Padel Gading Serpong | Tangerang | 4.7 | 162 | [page](https://padeli.com/clubs/id/jakarta/urban-padel-gading-serpong/) |
+| Kula Courts | Tangerang | 4.8 | 129 | [page](https://padeli.com/clubs/id/jakarta/kula-courts/) |
+| Padel.Inc Bintaro | Tangerang | 4.8 | 112 | [page](https://padeli.com/clubs/id/jakarta/padel-inc-bintaro/) |
+| MAD Padel | Tangerang | 4.7 | 101 | [page](https://padeli.com/clubs/id/jakarta/mad-padel/) |
+| Big 4 Padel | Tangerang | 4.8 | 91 | [page](https://padeli.com/clubs/id/jakarta/big-4-padel/) |
+| Pulse Padel | Tangerang | 4.9 | 88 | [page](https://padeli.com/clubs/id/jakarta/pulse-padel/) |
+| UNITY PADEL CLUB | Tangerang | 4.9 | 82 | [page](https://padeli.com/clubs/id/jakarta/unity-padel-club/) |
+| Padel hub | Tangerang | 4.6 | 75 | [page](https://padeli.com/clubs/id/jakarta/padel-hub-2/) |
+| Metro Padel BSD | Tangerang | 4.6 | 72 | [page](https://padeli.com/clubs/id/jakarta/metro-padel-bsd/) |
+| 13 Padel | Tangerang | 4.7 | 71 | [page](https://padeli.com/clubs/id/jakarta/13-padel/) |
+| Scoot Padel | Tangerang | 4.9 | 69 | [page](https://padeli.com/clubs/id/jakarta/scoot-padel/) |
+| Padel Haus | Tangerang | 4.6 | 68 | [page](https://padeli.com/clubs/id/jakarta/padel-haus/) |
+| Cancha Padel | Tangerang | 4.7 | 63 | [page](https://padeli.com/clubs/id/jakarta/cancha-padel/) |
+| The Good Padel Club - Alam Sutera | Tangerang | 4.6 | 61 | [page](https://padeli.com/clubs/id/jakarta/the-good-padel-club-alam-sutera/) |
+| Padel;Parc Grand Galaxy Park | Bekasi | 4.8 | 86 | [page](https://padeli.com/clubs/id/jakarta/padel-parc-grand-galaxy-park/) |
+| Padel Grove Jatiasih | Bekasi | 5 | 81 | [page](https://padeli.com/clubs/id/jakarta/padel-grove-jatiasih/) |
+| Kinetic Padel Arena | Bekasi | 4.9 | 79 | [page](https://padeli.com/clubs/id/jakarta/kinetic-padel-arena/) |
+| Dr.Padel Court | Bekasi | 4.9 | 63 | [page](https://padeli.com/clubs/id/jakarta/dr-padel-court/) |
+| Tony’s Padel Club | Bekasi | 4.9 | 62 | [page](https://padeli.com/clubs/id/jakarta/tony-s-padel-club/) |
+| Hillside Padel Cinere | Depok | 4.8 | 118 | [page](https://padeli.com/clubs/id/depok/hillside-padel-cinere/) |
+| Padel Hall Bogor | Bogor | 4.9 | 191 | [page](https://padeli.com/clubs/id/jakarta/padel-hall-bogor/) |
+| Padel Keboen Raya | Bogor | 5 | 110 | [page](https://padeli.com/clubs/id/jakarta/padel-keboen-raya/) |

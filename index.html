@@ -8,7 +8,7 @@
 <meta name="description" content="Vitto Alexander's Road to Pro 2027, plus short scroll-through padel guides: Padel 101, Why a padel shot breaks, Nobody wins padel, The re-test, The 7 Habits of highly effective padel players and Peak for tournament day.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=DM+Serif+Display&family=DM+Mono:wght@400;500&family=Anton&family=Barlow+Condensed:wght@700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=DM+Serif+Display&family=DM+Mono:wght@400;500&family=Anton&family=Barlow+Condensed:wght@700&family=Barlow:wght@400;500;600&family=B612:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#121417;--panel:#1D2025;--rule:#2A2E34;--muted:#9AA3AB;--text:#F4F5F6;--coral:#EC4C47;color-scheme:dark}
 *{box-sizing:border-box}
@@ -86,6 +86,25 @@ a.hq .row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 a.hq .row i{font-style:normal;font-family:"DM Mono",monospace;color:#C3CCCB}
 a.hq .small{color:#8F9B9D;font-size:13px;margin:0}
 @media(max-width:640px){a.hq{grid-template-columns:1fr}a.hq .side{border-left:0;border-top:1px solid #272E33}}
+/* Cari Tengah card: that site's own look (night map, lamp glow, four coloured routes, B612) */
+a.ct{display:grid;grid-template-columns:1.15fr 1fr;margin-top:16px;border:1px solid #3a2c1c;border-radius:6px;overflow:hidden;color:#fff4e4;text-decoration:none;background:#080706;font-family:"B612",system-ui,sans-serif}
+a.ct:hover,a.ct:focus-visible{border-color:#ffc98a;outline:none}
+a.ct .txt{padding:clamp(22px,3.4vw,40px);display:flex;flex-direction:column;gap:14px;position:relative}
+a.ct .mono,a.ct .go{color:#ffc98a}
+a.ct h2{font-weight:700;font-size:clamp(44px,6.6vw,80px);line-height:.95;letter-spacing:-.02em;margin:0}
+a.ct h2 em{font-style:normal;color:#ffc98a}
+a.ct .q{font-weight:700;font-size:clamp(20px,2.4vw,25px);line-height:1.25;margin:0}
+a.ct p.lede2{color:#e3d5c3;margin:0;max-width:44ch;font-size:16px}
+a.ct .chips{display:flex;flex-wrap:wrap;gap:8px}
+a.ct .chip{font-size:13px;padding:5px 12px;border-radius:99px;border:1px solid #3a2c1c;color:#fff4e4}
+a.ct .go{margin-top:auto;padding-top:6px}
+a.ct .map{min-height:300px;background:radial-gradient(circle at 47% 52%,rgba(255,201,138,.2),rgba(255,201,138,0) 45%),#080706}
+a.ct svg{display:block;width:100%;height:100%}
+a.ct svg .st{stroke:#8a5a2a;stroke-width:1;fill:none;opacity:.42}
+a.ct svg .r{fill:none;stroke-width:4;stroke-linecap:round}
+a.ct svg .n{font:700 27px "Barlow Condensed","Arial Narrow",sans-serif}
+a.ct svg .b{font:700 14px "B612",sans-serif;fill:#080706;text-anchor:middle}
+@media(max-width:640px){a.ct{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -155,6 +174,27 @@ a.hq .small{color:#8F9B9D;font-size:13px;margin:0}
       <div class="lead" id="hqWomen"></div>
       <p class="small" id="hqAsOf"></p>
     </div>
+  </a>
+  <a class="ct" href="cari-tengah/">
+    <div class="txt">
+      <span class="mono">New · Where to meet</span>
+      <h2>Cari <em>Tengah</em></h2>
+      <p class="q">Four friends, four corners of the city. Where's fair?</p>
+      <p class="lede2">Tap where everyone starts. It finds the padel court, mall or restaurant with the shortest trip for the group, and the one that's most even for all of you.</p>
+      <div class="chips"><span class="chip">Padel</span><span class="chip">Malls</span><span class="chip">Food</span></div>
+      <span class="mono go">Open Cari Tengah →</span>
+    </div>
+    <div class="map" aria-hidden="true"><svg viewBox="0 0 420 320" preserveAspectRatio="xMidYMid slice">
+      <path class="st" d="M0 60 Q120 40 210 78 T420 50"/><path class="st" d="M0 130 Q90 150 190 128 T420 142"/><path class="st" d="M0 205 Q130 190 230 214 T420 196"/><path class="st" d="M0 268 Q150 250 260 276 T420 258"/><path class="st" d="M52 0 Q70 120 40 320"/><path class="st" d="M118 0 Q104 140 132 320"/><path class="st" d="M196 0 Q214 150 188 320"/><path class="st" d="M268 0 Q250 130 284 320"/><path class="st" d="M344 0 Q362 160 336 320"/><path class="st" d="M0 20 L160 110 L420 300"/><path class="st" d="M420 20 L250 130 L60 320"/>
+      <path class="r" stroke="#5fe1ff" d="M84 176 Q120 112 200 160"/>
+      <path class="r" stroke="#ff7ac8" stroke-dasharray="16 9" d="M92 262 Q190 262 200 160"/>
+      <path class="r" stroke="#b8f55a" stroke-dasharray="1 10" d="M340 98 Q262 64 200 160"/>
+      <path class="r" stroke="#fff" stroke-dasharray="14 8 1 8" d="M318 214 Q262 226 200 160"/>
+      <circle cx="200" cy="160" r="19" fill="#ffc98a" opacity=".25"/><circle cx="200" cy="160" r="9" fill="#ffc98a"/>
+      <circle cx="84" cy="176" r="15" fill="#5fe1ff"/><circle cx="92" cy="262" r="15" fill="#ff7ac8"/><circle cx="340" cy="98" r="15" fill="#b8f55a"/><circle cx="318" cy="214" r="15" fill="#fff"/>
+      <text class="b" x="84" y="181">V</text><text class="b" x="92" y="267">C</text><text class="b" x="340" y="103">D</text><text class="b" x="318" y="219">B</text>
+      <text class="n" x="58" y="220" fill="#5fe1ff">26 min</text><text class="n" x="58" y="305" fill="#ff7ac8">47 min</text><text class="n" x="284" y="74" fill="#b8f55a">47 min</text><text class="n" x="284" y="257" fill="#fff">36 min</text>
+    </svg></div>
   </a>
 </main>
 <footer class="mono">Made by Vitto · <a href="https://instagram.com/padelwithvitto" rel="noopener">@padelwithvitto</a> · Last updated <time datetime="2026-12-17">17 Dec 2026</time></footer>

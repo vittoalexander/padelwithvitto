@@ -93,6 +93,8 @@ export function rank(
   out.even = [...out.ranked].sort(byEven)[0] ?? null;
   out.bestOnBoth = !!out.quickest && out.quickest === out.even;
   out.runnerUp = out.bestOnBoth ? (out.ranked[1] ?? null) : null;
+  out.priceUnknown.sort(byQuickest);
+  out.closed.sort(byQuickest);
   out.justMissed.sort((a, b) => a.overBy - b.overBy || byQuickest(a, b));
   if (!out.ranked.length) out.justMissed = out.justMissed.slice(0, s.ranking.nearMisses);
   return out;

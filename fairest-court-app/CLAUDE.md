@@ -1,19 +1,21 @@
-# Fairest Court: notes for later sessions
+# Cari Tengah: notes for later sessions
 
 Phone-first web app, Vite + TypeScript, no framework, no server. The owner is not an engineer: use plain words.
 
 ## Where things are
-- `src/settings.ts` every number and the rules per place type. `src/courts.ts`, `src/malls.ts`, `src/restaurants.ts` the data, joined in `src/places.ts`; a kind with no places is hidden. `src/areas.ts` starting areas.
+- `src/settings.ts` every number and the rules per place type. `src/courts.ts` (with `src/courts-more.ts`), `src/malls.ts`, `src/restaurants.ts` the data, joined in `src/places.ts`; a kind with no places is hidden. `src/areas.ts` starting areas.
 - `src/rank.ts` pure ranking, no numbers and no place types hard-coded. `src/travel.ts` `travelMinutes()` is the only source of travel times.
 - `src/history.ts` past trips: whose turn it is, and the correction learned from real trip times (always learned from `raw`, the uncorrected estimate).
 - `src/stage.ts` the animated map (canvas). `src/picker.ts` tap map (MapLibre, loaded on demand). `src/main.ts` screens. `src/text.ts` all sentences.
 - `src/map.json` simplified OpenStreetMap roads, in units of 1/1000 of a zoom 11 tile from tile 1630,1058.
 
 ## Website
-GitHub Pages serves `main`. `npm run site` writes the built app to `../fairest-court`; only that folder goes to `main`, and only when the owner asks for a release.
+GitHub Pages serves `main`. `npm run site` writes the built app to `../cari-tengah`; only that folder goes to `main`, and only when the owner asks for a release.
+
+The app was first called Fairest Court. The storage key `fairest-court-1` keeps that name so nobody loses saved groups.
 
 ## Rules to keep
-- Never invent a court, price, location or booking link. Every court needs a source and a checked date, in Jakarta Selatan or Barat.
+- Never invent a court, price, location or booking link. Every court needs a source and a checked date, in Jabodetabek.
 - Ayo blocks bots in robots.txt. Don't work around it.
 - Every trip time shown must be labelled as an estimate. Routes are never called directions.
 - Courts are indoor or roofed only for now. Phase 2 is built; restaurant spend figures come from guides and stay marked with `priceDoubt` until the owner confirms them. Don't start phase 3 until asked.

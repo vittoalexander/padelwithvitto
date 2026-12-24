@@ -1,5 +1,5 @@
 {
-  "name": "fairest-court",
+  "name": "cari-tengah",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -8,7 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host --port 4173",
     "test": "vitest run",
-    "site": "tsc --noEmit && vite build --outDir ../fairest-court --emptyOutDir",
+    "site": "tsc --noEmit && vite build --outDir ../cari-tengah --emptyOutDir",
     "onefile": "vite build --mode onefile",
     "e2e": "npm run build && node e2e/flow.mjs"
   },

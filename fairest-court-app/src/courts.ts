@@ -1,7 +1,8 @@
+import { moreCourts } from './courts-more';
 import type { Place } from './types';
 
 /*
- * THE COURT LIST. This is the file to edit when a price changes.
+ * THE COURT LIST. Vitto's checked courts are here; the rest are in courts-more.ts, in the same form.
  * - Prices are rupiah per court per hour. Days are 'Mon', 'Mon-Fri', 'Sat-Sun', 'Mon-Sun'. Midnight at the end of a day is '24:00'.
  * - No reliable price? Leave prices as [] and the court shows under "Price unknown" and is not ranked.
  * - priceDoubt shows a "check the price" warning. Delete that line once you have confirmed the price.
@@ -12,7 +13,7 @@ export const courts: Place[] = [
     id: 'homeground-premiere-kedoya', type: 'padel', name: 'Homeground Premiere',
     area: 'Kedoya', city: 'Jakarta Barat',
     address: 'Jl. Pilar Raya No. 7A, Kedoya Selatan, Kebon Jeruk',
-    location: [-6.183579, 106.760105], locationIs: 'exact', roofed: true,
+    location: [-6.183579, 106.760105], locationIs: 'exact', roofed: true, rating: { stars: 4.4, reviews: 65 },
     open: [{ days: 'Mon-Sun', from: '06:00', to: '23:00' }],
     prices: [
       { days: 'Mon-Fri', from: '06:00', to: '07:00', rp: 99_000 },
@@ -30,7 +31,7 @@ export const courts: Place[] = [
     id: 'ez-padel-tomang', type: 'padel', name: 'EZ Padel Tomang',
     area: 'Palmerah', city: 'Jakarta Barat',
     address: 'Jl. Tomang Raya No. 62, Jatipulo, Palmerah',
-    location: [-6.174985, 106.803752], locationIs: 'exact', roofed: true,
+    location: [-6.174985, 106.803752], locationIs: 'exact', roofed: true, rating: { stars: 4.6, reviews: 116 },
     open: [{ days: 'Mon-Sun', from: '06:00', to: '24:00' }],
     prices: [
       { days: 'Mon-Thu', from: '06:00', to: '16:00', rp: 148_000 },
@@ -50,7 +51,7 @@ export const courts: Place[] = [
     id: 'patra-padel-house', type: 'padel', name: 'Patra Padel House',
     area: 'Kebon Jeruk', city: 'Jakarta Barat',
     address: 'Jl. Patra Tomang II No. 22B, Duri Kepa, Kebon Jeruk',
-    location: [-6.179589, 106.778595], locationIs: 'exact', roofed: true,
+    location: [-6.179589, 106.778595], locationIs: 'exact', roofed: true, rating: { stars: 4.7, reviews: 50 },
     open: [{ days: 'Mon-Thu', from: '06:00', to: '21:00' }, { days: 'Fri-Sat', from: '06:00', to: '22:00' }, { days: 'Sun', from: '06:00', to: '21:00' }],
     prices: [
       { days: 'Mon-Fri', from: '06:00', to: '15:00', rp: 125_000 },
@@ -67,7 +68,7 @@ export const courts: Place[] = [
     id: 'angke-padel', type: 'padel', name: 'Angke Padel',
     area: 'Grogol', city: 'Jakarta Barat',
     address: 'Jl. Wijaya Kusuma Masjid No. 6, Wijaya Kusuma, Grogol Petamburan',
-    location: [-6.1469, 106.775848], locationIs: 'exact', roofed: true,
+    location: [-6.1469, 106.775848], locationIs: 'exact', roofed: true, rating: { stars: 4.3, reviews: 32 },
     open: [{ days: 'Mon-Sun', from: '06:00', to: '24:00' }],
     prices: [
       { days: 'Mon-Fri', from: '06:00', to: '09:00', rp: 50_000 },
@@ -89,7 +90,7 @@ export const courts: Place[] = [
     id: 'go-2-padel', type: 'padel', name: 'Go 2 Padel',
     area: 'Cengkareng', city: 'Jakarta Barat',
     address: 'Jl. Kemuning Raya No. 120, Cengkareng Barat',
-    location: [-6.144733, 106.717893], locationIs: 'exact', roofed: true,
+    location: [-6.144733, 106.717893], locationIs: 'exact', roofed: true, rating: { stars: 4.9, reviews: 16 },
     open: [{ days: 'Mon-Sun', from: '06:00', to: '23:00' }],
     prices: [
       { days: 'Mon-Fri', from: '06:00', to: '18:00', rp: 60_000 },
@@ -106,7 +107,7 @@ export const courts: Place[] = [
     id: 'united-padel-club', type: 'padel', name: 'United Padel Club',
     area: 'Cengkareng', city: 'Jakarta Barat',
     address: 'Jl. Daan Mogot KM 11 No. 38, Kedaung Kali Angke, Cengkareng',
-    location: [-6.15528, 106.748727], locationIs: 'exact', roofed: true,
+    location: [-6.15528, 106.748727], locationIs: 'exact', roofed: true, rating: { stars: 5, reviews: 36 },
     open: [{ days: 'Mon-Sun', from: '06:00', to: '24:00' }],
     prices: [
       { days: 'Mon-Sun', from: '06:00', to: '14:00', rp: 120_000 },
@@ -120,7 +121,7 @@ export const courts: Place[] = [
     id: 'maison-de-padel', type: 'padel', name: 'Maison de Padel',
     area: 'Kebon Jeruk', city: 'Jakarta Barat',
     address: 'Jl. Sulaiman No. 5, Sukabumi Utara, Kebon Jeruk',
-    location: [-6.206269, 106.781471], locationIs: 'exact', roofed: true,
+    location: [-6.206269, 106.781471], locationIs: 'exact', roofed: true, rating: { stars: 5, reviews: 46 },
     open: [{ days: 'Mon-Sun', from: '08:00', to: '22:00' }],
     prices: [
       { days: 'Mon-Fri', from: '16:00', to: '22:00', rp: 450_000 },
@@ -135,7 +136,7 @@ export const courts: Place[] = [
     id: 'courtyard-padel-club', type: 'padel', name: 'Courtyard Padel Club',
     area: 'Kebon Jeruk', city: 'Jakarta Barat',
     address: 'Jl. Prisma Raya No. 1, Kebon Jeruk',
-    location: [-6.193488, 106.760602], locationIs: 'exact', roofed: true,
+    location: [-6.193488, 106.760602], locationIs: 'exact', roofed: true, rating: { stars: 4.8, reviews: 200 },
     open: [{ days: 'Mon-Sun', from: '06:00', to: '22:00' }],
     prices: [
       { days: 'Mon-Sun', from: '06:00', to: '22:00', rp: 300_000 },
@@ -149,7 +150,7 @@ export const courts: Place[] = [
     id: 'ipc-kedoya', type: 'padel', name: 'IPC Padel Club',
     area: 'Kedoya', city: 'Jakarta Barat',
     address: 'Jl. Kedoya Pesing No. 28, Kedoya Selatan, Kebon Jeruk',
-    location: [-6.177637, 106.757759], locationIs: 'exact', roofed: true,
+    location: [-6.177637, 106.757759], locationIs: 'exact', roofed: true, rating: { stars: 4.5, reviews: 205 },
     open: [{ days: 'Mon-Sun', from: '06:00', to: '24:00' }],
     prices: [
       { days: 'Mon-Sun', from: '06:00', to: '24:00', rp: 200_000 },
@@ -163,7 +164,7 @@ export const courts: Place[] = [
     id: 'pipc-srengseng', type: 'padel', name: 'PIPC Srengseng',
     area: 'Kembangan', city: 'Jakarta Barat',
     address: 'Jl. Meruya Ilir Raya No. 9, Srengseng, Kembangan',
-    location: [-6.197656, 106.756329], locationIs: 'exact', roofed: true,
+    location: [-6.197656, 106.756329], locationIs: 'exact', roofed: true, rating: { stars: 4.8, reviews: 141 },
     open: [{ days: 'Mon', from: '06:00', to: '23:00' }, { days: 'Tue-Sat', from: '06:00', to: '24:00' }, { days: 'Sun', from: '06:00', to: '22:00' }],
     prices: [
       { days: 'Mon-Sun', from: '06:00', to: '24:00', rp: 188_000 },
@@ -177,7 +178,7 @@ export const courts: Place[] = [
     id: 'the-estate', type: 'padel', name: 'The Estate Padel Club',
     area: 'Pancoran', city: 'Jakarta Selatan',
     address: 'Jl. Duren Bangka, Kemang Timur No. 1, Duren Tiga',
-    location: [-6.259382, 106.828267], locationIs: 'exact', roofed: true,
+    location: [-6.259382, 106.828267], locationIs: 'exact', roofed: true, rating: { stars: 4.5, reviews: 78 },
     open: [{ days: 'Mon-Sun', from: '06:00', to: '24:00' }],
     prices: [
       { days: 'Mon-Fri', from: '06:00', to: '08:00', rp: 200_000 },
@@ -194,7 +195,7 @@ export const courts: Place[] = [
     id: 'artepola', type: 'padel', name: 'Artepola',
     area: 'Kemang', city: 'Jakarta Selatan',
     address: 'Jl. Kemang Selatan 1D No. 101A, Bangka, Mampang Prapatan',
-    location: [-6.273203, 106.816865], locationIs: 'exact', roofed: true,
+    location: [-6.273203, 106.816865], locationIs: 'exact', roofed: true, rating: { stars: 4.8, reviews: 57 },
     open: [{ days: 'Mon-Sun', from: '07:00', to: '22:00' }],
     prices: [
       { days: 'Mon', from: '07:00', to: '22:00', rp: 249_000 },
@@ -226,7 +227,7 @@ export const courts: Place[] = [
     id: 'republic-simatupang', type: 'padel', name: 'Republic Padel',
     area: 'TB Simatupang', city: 'Jakarta Selatan',
     address: 'Jl. TB Simatupang, Tanjung Barat, Jagakarsa',
-    location: [-6.303947, 106.842718], locationIs: 'exact', roofed: true,
+    location: [-6.303947, 106.842718], locationIs: 'exact', roofed: true, rating: { stars: 4.7, reviews: 254 },
     open: [{ days: 'Mon-Sun', from: '06:00', to: '23:00' }],
     prices: [
       { days: 'Mon-Sun', from: '06:00', to: '23:00', rp: 350_000 },
@@ -240,7 +241,7 @@ export const courts: Place[] = [
     id: 'padel-pro-kemang', type: 'padel', name: 'Padel Pro Kemang',
     area: 'Kemang', city: 'Jakarta Selatan',
     address: 'Jl. Kemang II No. 35, Bangka, Mampang Prapatan',
-    location: [-6.2565943, 106.8142659], locationIs: 'approximate', roofed: true,
+    location: [-6.2565943, 106.8142659], locationIs: 'approximate', roofed: true, rating: { stars: 4.5, reviews: 186 },
     open: [{ days: 'Mon-Sun', from: '06:00', to: '24:00' }],
     prices: [
       { days: 'Mon-Fri', from: '06:00', to: '10:00', rp: 450_000 },
@@ -306,4 +307,5 @@ export const courts: Place[] = [
     notes: {},
     source: 'https://courtside.id/clubs/basic-padel-reserve', checked: '2026-12-24',
   },
+  ...moreCourts,
 ];

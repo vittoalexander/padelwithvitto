@@ -2,6 +2,8 @@ import type { TypeRules, Vehicle } from './types';
 
 /** Every number the app uses to decide lives in this file. */
 export const settings = {
+  /** Lists under the answer show at most this many places, best first. */
+  listLength: 12,
   ranking: {
     /** Rp 10,000 a person counts the same as 1 minute of travel. A kind below can set its own. */
     rupiahPerPoint: 10_000,

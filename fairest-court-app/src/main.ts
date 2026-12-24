@@ -52,7 +52,7 @@ function setup() {
   const { game, players } = state;
   const times = Array.from({ length: 35 }, (_, i) => clock(360 + i * 30));
   app.innerHTML = `
-    <header><div><h1>Fairest Court</h1><p>Find the ${rules().noun} that's fair for all of you</p></div></header>
+    <header><div><h1>Cari Tengah</h1><p>Find the ${rules().noun} that's fair for all of you</p></div></header>
     ${kinds.length > 1 ? `<div class="ride kinds" role="group" aria-label="What are you planning">${kinds.map((k) => `<button data-kind="${k}" aria-pressed="${k === state.kind}">${settings.types[k].tab}</button>`).join('')}</div>` : ''}
     ${logPanels()}
     <section class="panel"><h2>Players</h2>
@@ -157,9 +157,9 @@ function card(e: Entry, title: string, reason: string, i: number, locked = false
   const { turn } = turnNow();
   const furthest = state.players.filter((_, j) => e.trips[j] === e.longest);
   const w = warnings(e, state.players, rain);
-  const notes = [['Quality', p.notes.quality], ['Parking', p.notes.parking], ['Facilities', p.notes.facilities]];
+  const notes = [['Quality', p.notes.quality ?? (p.rating && `Rated ${p.rating.stars} from ${p.rating.reviews.toLocaleString('en')} Google reviews when checked`)], ['Getting there', p.notes.access], ['Parking', p.notes.parking], ['Facilities', p.notes.facilities]];
   return `<article class="card" data-card="${i}" data-id="${p.id}">
-    <button class="pick" data-play="${i}"><span class="kind">${title}</span><strong>${esc(p.name)}</strong><small>${esc(p.area)}, ${esc(p.city)}</small></button>
+    <button class="pick" data-play="${i}"><span class="kind">${title}</span><strong>${esc(p.name)}</strong><small>${esc(p.area)}, ${esc(p.city)}</small>${p.rating ? `<small class="stars">★ ${p.rating.stars} on Google (${p.rating.reviews.toLocaleString('en')})</small>` : ''}</button>
     <p class="big"><strong>${e.longest}</strong><span>min est.<br>longest trip</span></p>
     <ul class="trips" aria-label="Trip times, ${ESTIMATED}">${state.players.map((q, j) => `<li${e.longTrips.includes(j) ? ' class="far"' : ''}><b class="badge colour${q.colour}">${esc(b[j])}</b><span>${esc(nameOf(q, j))}</span><strong>${e.trips[j]}<i> min</i></strong></li>`).join('')}</ul>
     <p class="est">${ESTIMATED}</p>
@@ -178,13 +178,15 @@ function card(e: Entry, title: string, reason: string, i: number, locked = false
       ${p.bookingLink ? `<a class="${locked || !slotStep(e) ? 'ghost' : 'main'}" href="${p.bookingLink}" target="_blank" rel="noopener">${locked && slotStep(e) ? r.price === 'perHourShared' ? 'Open booking page' : r.linkText : r.linkText}</a>` : ''}
       ${slotStep(e) && !locked ? `<div class="slot"><button data-free="${p.id}">Free</button><button data-full="${p.id}">Full</button></div>` : ''}
       <a class="link" href="${mapsLink(e)}" target="_blank" rel="noopener">Open in Google Maps</a>
-      ${locked ? '<button class="link" data-unlock>Pick another ${r.noun}</button>' : ''}
+      ${locked ? `<button class="link" data-unlock>Pick another ${r.noun}</button>` : ''}
     </div></article>`;
 }
 
 function rows(title: string, list: Entry[], say: (e: Entry) => string, open = false, button?: (e: Entry) => string) {
   if (!list.length) return '';
-  return `<details class="panel"${open ? ' open' : ''}><summary>${title} <span>${list.length}</span></summary><ul class="rows">${list
+  // With a long list only the closest places help. The number beside the title stays the full count.
+  const near = list.slice(0, settings.listLength);
+  return `<details class="panel"${open ? ' open' : ''}><summary>${title} <span>${list.length}</span></summary>${near.length < list.length ? `<p>The ${near.length} best matches of ${list.length}.</p>` : ''}<ul class="rows">${near
     .map((e) => `<li><div><b>${esc(e.place.name)}</b> ${esc(e.place.area)}<br>${say(e)}</div>${button ? button(e) : e.place.bookingLink ? `<a href="${e.place.bookingLink}" target="_blank" rel="noopener">${e.place.type === 'padel' ? 'Booking page' : settings.types[e.place.type].linkText}</a>` : ''}</li>`)
     .join('')}</ul></details>`;
 }

@@ -35,7 +35,9 @@ export interface Place {
   priceDoubt?: string;
   /** Booking page, or the official site for a mall. May be empty for a mall. */
   bookingLink: string;
-  notes: { quality?: string; parking?: string; facilities?: string };
+  /** Google rating as shown in the directory on the checked date */
+  rating?: { stars: number; reviews: number };
+  notes: { quality?: string; parking?: string; facilities?: string; access?: string };
   source: string;
   checked: string;
 }
