@@ -30,14 +30,14 @@ Your choices stay on your phone. No accounts, no database.
 ## Rules I filled in (tell me if any are wrong)
 - A game that crosses from off-peak to peak pays each hour at its own price.
 - A court that is closed for any part of the game can't win.
-- A court with a roof and open sides counts as roofed (you confirmed). Phase 1 lists indoor or roofed courts only.
+- A court with a roof and open sides counts as roofed (you confirmed). Phase 1 listed indoor or roofed courts only; since 25 December outdoor ones are allowed.
 - "Best on both" picks its runner-up by the Quickest overall points.
 
 ## Biggest risks
 1. **Prices.** Ayo refuses automated visitors, so most prices come from a directory that copied Ayo in October and November 2026. See COURTS.md.
 2. **Estimated times.** They are formulas. Tolls, floods and closures can make a real trip very different.
 3. **Cheap courts win a lot.** Rp 100,000 an hour against Rp 450,000 is a 17.5-point gap, about the same as 17 minutes of travel for everyone.
-4. **Every court I could price is roofed.** The rain rule will be built and tested, but you won't see it until an outdoor court is added.
+4. **Most Courtside courts don't say if they are roofed.** The app shows "Roof not confirmed" for them. One is known to be outdoor (House of Padel), so the rain rule applies there.
 
 ## Going public later
 - **Map:** OpenFreeMap allows commercial use, with no guarantee it stays up. OpenStreetMap must be credited on screen. CARTO's dark map is out because it now needs a key.

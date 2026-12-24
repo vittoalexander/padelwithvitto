@@ -18,7 +18,7 @@ The live app is at https://vittoalexander.github.io/padelwithvitto/cari-tengah/.
 3. Change `checked:` to today's date. If you confirmed a shaky price, delete its `priceDoubt` line.
 4. Run `npm test`. It tells you if a date, link or time slot is wrong.
 
-New court: copy a block and edit every line. It must be roofed, in Jabodetabek, and have a source link. No price you trust? Write `prices: [],` and it shows under "Price unknown".
+New court: copy a block and edit every line. It must be in Jabodetabek and have a source link. Set `roofed` to true, false, or null if you don't know. No price you trust? Write `prices: [],` and it shows under "Price unknown".
 
 ## Malls and restaurants
 - `src/malls.ts` and `src/restaurants.ts` work like the court file. Delete any block you never use.
