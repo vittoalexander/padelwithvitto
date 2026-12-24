@@ -9,6 +9,9 @@ Phone-first web app, Vite + TypeScript, no framework, no server. The owner is no
 - `src/stage.ts` the animated map (canvas). `src/picker.ts` tap map (MapLibre, loaded on demand). `src/main.ts` screens. `src/text.ts` all sentences.
 - `src/map.json` simplified OpenStreetMap roads, in units of 1/1000 of a zoom 11 tile from tile 1630,1058.
 
+## Website
+GitHub Pages serves `main`. `npm run site` writes the built app to `../fairest-court`; only that folder goes to `main`, and only when the owner asks for a release.
+
 ## Rules to keep
 - Never invent a court, price, location or booking link. Every court needs a source and a checked date, in Jakarta Selatan or Barat.
 - Ayo blocks bots in robots.txt. Don't work around it.

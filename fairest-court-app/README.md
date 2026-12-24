@@ -9,6 +9,9 @@ Helps two to four friends in Jakarta pick the court or mall that is fair for eve
 
 `npm run onefile` packs the whole app into one file, `onefile/index.html`.
 
+## The website
+The live app is at https://vittoalexander.github.io/padelwithvitto/fairest-court/. This folder holds the source. `npm run site` builds the finished files into `../fairest-court`; they go live when that folder is pushed to the `main` branch. Never edit `../fairest-court` by hand.
+
 ## Change a court or a price
 1. Open `src/courts.ts`. Each court is one block.
 2. Change the number after `rp:`. Prices are rupiah per court per hour, written as `150_000`.
