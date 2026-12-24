@@ -5,6 +5,14 @@ import type { Game, Player, Rain } from './types';
 
 export const ESTIMATED = 'Estimated, not live traffic';
 export const rp = (n: number) => 'Rp ' + Math.round(n).toLocaleString('en-US');
+/** Reads a price the way people type it: 100000, 100.000, 100k, 100rb, 1.5jt. Null when there is none. */
+export function readRupiah(text: string): number | null {
+  const m = text.toLowerCase().match(/(\d[\d.,]*)\s*(k|rb|ribu|jt|juta)?/);
+  if (!m) return null;
+  const n = m[2] ? Number(m[1].replace(',', '.')) * (m[2].startsWith('j') ? 1e6 : 1e3) : Number(m[1].replace(/\D/g, ''));
+  // Nobody means Rp 100: a bare small number is thousands.
+  return n > 0 ? Math.round(n < 1000 ? n * 1000 : n) : null;
+}
 export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const num = (n: number) => String(Math.round(n * 10) / 10);
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

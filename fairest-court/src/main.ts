@@ -12,7 +12,7 @@ import { rank, type Entry, type Ranking } from './rank';
 import { settings } from './settings';
 import { Stage, type MapData } from './stage';
 import { freshPlayer, load, save, slotKey } from './state';
-import { badges, ESTIMATED, esc, lengthText, mapsLink, nameOf, rainText, rp, shareText, warnings, whenText, why } from './text';
+import { badges, ESTIMATED, esc, lengthText, mapsLink, nameOf, rainText, readRupiah, rp, shareText, warnings, whenText, why } from './text';
 import { clock, minutes, todayInJakarta } from './time';
 import { travelMinutes } from './travel';
 import type { Rain } from './types';
@@ -325,7 +325,7 @@ app.addEventListener('input', (ev) => {
   } else if ('date' in d) state.game.date = t.value;
   else if ('start' in d) state.game.start = t.value;
   else if ('hours' in d) state.game.hours = Number(t.value);
-  else if ('max' in d) state.game.maxPerPerson = Number(t.value.replace(/\D/g, '')) || null;
+  else if ('max' in d) state.game.maxPerPerson = readRupiah(t.value);
   hint();
   if (state.game.date) save(state);
 });
