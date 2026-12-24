@@ -103,7 +103,7 @@ async function fullFlow() {
   check('two courts shown', first.length === 2);
   check('every estimate is labelled', (await page.$$eval('.card', (c) => c.every((x) => x.innerText.includes('Estimated, not live traffic') && x.innerText.includes('min est.')))));
   check('initials on routes', (await page.$$eval('.pin > b', (b) => b.map((x) => x.textContent))).join('') === 'VBCD');
-  check('padel only', !/mall|restaurant/i.test((await page.innerText('#app')).replace(/restaurant(?=[^]*Address)/gi, '')));
+  check('padel answers hold padel courts only', (await page.$$('.pay')).length === 2);
   await page.click('.cards [data-play="1"]');
   await page.waitForTimeout(300);
   await landed();
@@ -131,6 +131,57 @@ async function fullFlow() {
   await page.goBack();
   check('phone back button returns to players', await page.isVisible('[data-find]'));
   check('no page errors in the full flow', !errors.length, errors.join());
+}
+
+async function phaseTwo() {
+  const { page, shot, flat, landed, errors } = await open('two-phase', { state: team(FOUR) });
+  check('restaurants stay hidden while the list is empty', (await page.$$eval('[data-kind]', (b) => b.map((x) => x.textContent))).join() === 'Padel,Mall');
+  await page.click('.groups summary');
+  await page.fill('[data-group]', 'Saturday crew');
+  await page.click('[data-savegroup]');
+  await flat('saved group');
+  await page.click('.players li:nth-child(4) [data-drop]');
+  check('a player can be removed', (await page.$$('.players li')).length === 3);
+  await page.click('.groups summary');
+  await page.click('[data-load="0"]');
+  check('a saved group brings everyone back', (await page.$$('.players li')).length === 4 && (await page.inputValue('.players li:nth-child(4) [data-name]')) === 'Dewi');
+  await page.click('[data-kind=mall]');
+  check('no price limit for malls', !(await page.$('[data-max]')));
+  await page.click('[data-find]');
+  await page.waitForSelector('.pin > b');
+  await landed();
+  await shot('1-malls', true);
+  await flat('malls');
+  const first = (await ids(page))[0];
+  console.log('      malls:', (await kinds(page)).join(' / '), (await ids(page)).join(' / '));
+  check('malls have no price and no Free or Full', !(await page.$('.pay')) && !(await page.$('.slot')) && !/court/i.test(await page.innerText('.cards')));
+  await page.click(`[data-free="${first}"]`);
+  await page.waitForSelector('a[href^="https://wa.me"]');
+  const wa = decodeURIComponent(await page.getAttribute('a[href^="https://wa.me"]', 'href'));
+  check('mall share text has a map link and no cost', wa.includes('Map: https://www.google.com/maps') && !wa.includes('Rp') && wa.includes('Meet at'));
+  await page.click('[data-edit]');
+  check('not asked for real times before the start', !(await page.$('.log')));
+
+  await page.clock.setSystemTime(new Date('2026-12-27T03:00:00Z'));
+  await page.reload();
+  await page.waitForSelector('.log');
+  await page.goto(URL_);
+  await page.fill('[data-real="0"]', '999');
+  await page.click('[data-went]');
+  check('impossible minutes are refused', await page.isVisible('.log .bad'));
+  for (const [i, m] of [60, 60, 60].entries()) await page.fill(`[data-real="${i}"]`, String(m));
+  await shot('2-log', true);
+  await flat('log real times');
+  await page.click('[data-went]');
+  check('saving asks no more', !(await page.$('.log')));
+  check('whose turn is shown', /turn to travel furthest/.test(await page.innerText('.turn')), (await page.innerText('.turn')).replace(/\n/g, ' '));
+  await page.click('.history summary');
+  check('estimates learn from real trips', /Car: estimates \d+% longer after 3 real trips/.test(await page.innerText('.history')) && /Motorbike: 0 of 3/.test(await page.innerText('.history')), (await page.innerText('.history p')).replace(/\n/g, ' '));
+  await shot('3-history', true);
+  await flat('history');
+  await page.click('.history [data-cancelled]');
+  check('a past trip can be deleted', !(await page.$('.history')) && !(await page.$('.turn')));
+  check('no page errors in phase 2', !errors.length, errors.join());
 }
 
 async function budget() {
@@ -188,7 +239,7 @@ async function pairOnly() {
 
 try {
   await smooth(); // Alone, so nothing else slows it down.
-  const runs = await Promise.allSettled([fullFlow(), budget(), offline(), crowd(), pairOnly()]);
+  const runs = await Promise.allSettled([fullFlow(), phaseTwo(), budget(), offline(), crowd(), pairOnly()]);
   for (const r of runs) if (r.status === 'rejected') check('a run stopped early', false, String(r.reason).split('\n').slice(0, 3).join(' '));
 } finally {
   await browser.close();

@@ -15,11 +15,11 @@ export const settings = {
     nearMisses: 3,
   },
 
-  /** One row per kind of place. Phase 1 shows padel only. */
+  /** One row per kind of place. A kind with no places in its list stays hidden. */
   types: {
-    padel: { label: 'Padel court', price: 'perHourShared', rain: 'outdoorOnly', slotStep: true, shown: true },
-    mall: { label: 'Mall', price: 'none', rain: 'none', slotStep: false, shown: false },
-    restaurant: { label: 'Restaurant or bar', price: 'perPerson', rain: 'outdoorOnly', slotStep: true, shown: false },
+    padel: { label: 'Padel court', noun: 'court', tab: 'Padel', linkText: 'Check the slot', price: 'perHourShared', rain: 'outdoorOnly', slotStep: true, shown: true },
+    mall: { label: 'Mall', noun: 'mall', tab: 'Mall', linkText: 'Official site', price: 'none', rain: 'none', slotStep: false, shown: true },
+    restaurant: { label: 'Restaurant or bar', noun: 'restaurant', tab: 'Food', linkText: 'Reserve a table', price: 'perPerson', rain: 'outdoorOnly', slotStep: true, shown: true },
   } as Record<string, TypeRules>,
 
   /**
@@ -48,6 +48,18 @@ export const settings = {
       { when: 'Early', days: 'Mon-Sun', from: '00:00', to: '06:30', car: 0.8, motorbike: 0.85 },
       { when: 'Late', days: 'Mon-Sun', from: '21:00', to: '24:00', car: 0.85, motorbike: 0.9 },
     ],
+  },
+
+  /** Learning from real trip times. */
+  learning: {
+    /** Real trips needed, per vehicle, before estimates change. */
+    fromTrips: 3,
+    /** Higher = estimates change more slowly. */
+    steadyingMinutes: 90,
+    /** Estimates never change by more than this. */
+    least: 0.7,
+    most: 1.5,
+    longestMinutes: 300,
   },
 
   game: { defaultHours: 2, hourChoices: [1, 1.5, 2, 2.5, 3], minPlayers: 2, maxPlayers: 4 },

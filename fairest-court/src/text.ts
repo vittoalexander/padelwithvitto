@@ -31,21 +31,24 @@ export const mapsLink = (e: Entry) => {
 };
 
 export function why(kind: 'quickest' | 'even' | 'both' | 'runnerUp', e: Entry, r: Ranking) {
+  const { noun, price } = settings.types[e.place.type];
+  const paid = price !== 'none';
   const avg = `${num(e.average)} min on average`;
   const least = (f: (x: Entry) => number) => r.ranked.every((x) => f(e) <= f(x));
-  if (kind === 'both') return `Best mix of short trips, fair trips and price: ${avg}, ${e.gap} min between the shortest and longest.`;
-  if (kind === 'runnerUp') return `The next best overall if the first one is full: ${avg}.`;
+  if (kind === 'both') return `Best mix of short trips${paid ? ', fair trips and price' : ' and fair trips'}: ${avg}, ${e.gap} min between the shortest and longest.`;
+  if (kind === 'runnerUp') return `The next best overall: ${avg}.`;
   if (kind === 'quickest')
-    return least((x) => x.average) ? `The least travel of any court: ${avg}.` : `Best mix of short trips and price: ${avg}.`;
+    return least((x) => x.average) ? `The least travel of any ${noun}: ${avg}.` : `Best mix of short trips and price: ${avg}.`;
   return least((x) => x.gap)
-    ? `The fairest split of any court: ${e.gap} min between the shortest and longest trip.`
-    : `Best mix of fair trips, travel and price: ${e.gap} min between the shortest and longest trip.`;
+    ? `The fairest split of any ${noun}: ${e.gap} min between the shortest and longest trip.`
+    : `Best mix of fair trips${paid ? ', travel and price' : ' and travel'}: ${e.gap} min between the shortest and longest trip.`;
 }
 
 export function warnings(e: Entry, players: Player[], rain: Rain | null): string[] {
   const w = e.longTrips.map((i) => `Long trip for ${nameOf(players[i], i)}: ${e.trips[i]} min`);
   if (e.rainPoints && rain?.kind === 'forecast') w.push(`Outdoor, and ${rain.chance}% chance of rain`);
   if (e.place.priceDoubt && e.perPerson !== null) w.push(`Check the price. ${e.place.priceDoubt}`);
+  if (!e.place.open.length) w.push('Opening hours not known. Check before you go');
   if (e.place.locationIs === 'approximate') w.push('Map location is approximate');
   return w;
 }
@@ -61,13 +64,13 @@ export function rainText(rain: Rain | null) {
 
 export function shareText(e: Entry, players: Player[], game: Game) {
   const lines = [
-    `Padel at ${e.place.name}, ${e.place.area}`,
+    `${e.place.type === 'padel' ? 'Padel at' : 'Meet at'} ${e.place.name}, ${e.place.area}`,
     gameText(game),
     '',
     `Trip times (${ESTIMATED.toLowerCase()}):`,
     ...players.map((p, i) => `${nameOf(p, i)}: ${e.trips[i]} min by ${p.vehicle}`),
   ];
-  if (e.perPerson !== null) lines.push('', `Cost: ${rp(e.perPerson)} each${e.place.priceDoubt ? ' (price to be confirmed)' : ''}`);
-  lines.push('', `Book: ${e.place.bookingLink}`);
+  if (e.perPerson) lines.push('', `Cost: ${rp(e.perPerson)} each${e.place.priceDoubt ? ' (price to be confirmed)' : ''}`);
+  lines.push('', settings.types[e.place.type].slotStep ? `Book: ${e.place.bookingLink}` : `Map: ${mapsLink(e)}`);
   return lines.join('\n');
 }

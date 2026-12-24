@@ -4,7 +4,9 @@ import { courts } from '../src/courts';
 import { chanceDuring, getRain } from '../src/rain';
 import { settings } from '../src/settings';
 import { dayOf, moment, rowAt, todayInJakarta } from '../src/time';
-import { estimate } from '../src/travel';
+import { kinds, kindsWith, places } from '../src/places';
+import { malls } from '../src/malls';
+import { estimate, straightKm, travelMinutes } from '../src/travel';
 import type { Game, LatLng } from '../src/types';
 
 describe('court file', () => {
@@ -35,9 +37,18 @@ describe('court file', () => {
     expect(priced.length).toBeGreaterThanOrEqual(12);
     for (const city of ['Jakarta Selatan', 'Jakarta Barat']) expect(priced.filter((c) => c.city === city).length).toBeGreaterThanOrEqual(5);
   });
-  it('shows padel only', () => {
-    expect(Object.entries(settings.types).filter(([, t]) => t.shown).map(([k]) => k)).toEqual(['padel']);
+  it('offers only kinds that have places', () => {
+    expect(kinds).toEqual(['padel', 'mall']);
+    expect(kindsWith([...places, { ...courts[0], type: 'restaurant' }])).toEqual(['padel', 'mall', 'restaurant']);
   });
+  it.each(malls.map((m) => [m.name, m] as const))('mall %s is complete', (_, m) => {
+    expect(m.type).toBe('mall');
+    expect(m.source).toMatch(/^https:/);
+    expect(m.checked).toMatch(/^\d{4}-\d\d-\d\d$/);
+    expect(m.bookingLink).toMatch(/^(https:.*)?$/);
+    expect(straightKm(m.location, [-6.23, 106.8])).toBeLessThan(30);
+  });
+  it('has no doubled ids', () => expect(new Set(places.map((p) => p.id)).size).toBe(places.length));
 });
 
 describe('time', () => {
@@ -73,6 +84,13 @@ describe('estimates against trips Vitto knows', () => {
     expect(t('09:30')).toBeGreaterThan(t('13:00'));
     expect(t('18:30')).toBeGreaterThan(t('13:00'));
   });
+});
+
+it('learned corrections change trip times', async () => {
+  const g: Game = { date: '2026-12-22', start: '11:00', hours: 2, maxPerPerson: null };
+  const from = [areas[0].at], to: LatLng[] = [[-6.2843, 106.7799]];
+  const [[plain]] = await travelMinutes(from, to, ['car'], g);
+  expect((await travelMinutes(from, to, ['car'], g, { car: 1.2, motorbike: 1 }))[0][0]).toBe(Math.round(plain * 1.2));
 });
 
 describe('rain forecast', () => {

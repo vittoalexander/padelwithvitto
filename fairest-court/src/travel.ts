@@ -14,8 +14,8 @@ export function straightKm(a: LatLng, b: LatLng) {
  * The only place travel times come from. To use live traffic later, replace what is inside:
  * it is already async and takes everything Google would need.
  */
-export async function travelMinutes(from: LatLng[], to: LatLng[], vehicles: Vehicle[], game: Game): Promise<number[][]> {
-  return to.map((place) => from.map((home, i) => estimate(home, place, vehicles[i], game)));
+export async function travelMinutes(from: LatLng[], to: LatLng[], vehicles: Vehicle[], game: Game, learned: Record<Vehicle, number> = { car: 1, motorbike: 1 }): Promise<number[][]> {
+  return to.map((place) => from.map((home, i) => Math.round(estimate(home, place, vehicles[i], game) * learned[vehicles[i]])));
 }
 
 export function estimate(from: LatLng, to: LatLng, vehicle: Vehicle, game: Game, s: Settings['travel'] = settings.travel) {

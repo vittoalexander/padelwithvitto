@@ -1,6 +1,6 @@
 # Fairest Court: plan for Phase 1
 
-Status: approved on 24 Dec 2026 with Look A (Night Flight) and bigger numbers. Phase 1 is built.
+Status: approved on 24 Dec 2026 with Look A (Night Flight) and bigger numbers. Phases 1 and 2 are built. Restaurants wait for your list.
 
 ## Screens
 1. **Players and areas.** Up to four players: name, colour, car or motorbike. Tap an area on the map or search for it.

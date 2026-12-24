@@ -24,11 +24,13 @@ export interface Place {
   locationIs: 'exact' | 'approximate';
   /** null means not known */
   roofed: boolean | null;
+  /** Empty means not known */
   open: OpenRow[];
   /** Empty means "Price unknown": listed, never ranked. */
   prices: PriceRow[];
   /** Filled in when the price still needs checking by a person. */
   priceDoubt?: string;
+  /** Booking page, or the official site for a mall. May be empty for a mall. */
   bookingLink: string;
   notes: { quality?: string; parking?: string; facilities?: string };
   source: string;
@@ -37,6 +39,10 @@ export interface Place {
 
 export interface TypeRules {
   label: string;
+  /** Words used on screen, such as 'court' */
+  noun: string;
+  tab: string;
+  linkText: string;
   price: 'perHourShared' | 'perPerson' | 'none';
   rain: 'outdoorOnly' | 'none';
   slotStep: boolean;

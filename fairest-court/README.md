@@ -1,6 +1,6 @@
 # Fairest Court
 
-Helps two to four padel players in Jakarta pick the court that is fair for everyone.
+Helps two to four friends in Jakarta pick the court or mall that is fair for everyone.
 
 ## Run it on your computer
 1. Install Node.js (version 22 or newer) from nodejs.org.
@@ -17,11 +17,18 @@ Helps two to four padel players in Jakarta pick the court that is fair for every
 
 New court: copy a block and edit every line. It must be in Jakarta Selatan or Jakarta Barat and have a source link. No price you trust? Write `prices: [],` and it shows under "Price unknown".
 
+## Malls and restaurants
+- `src/malls.ts` is a draft. Delete any block you never use.
+- `src/restaurants.ts` is empty. Fill in the example at the top, and a "Food" choice appears in the app.
+
+## After a game
+Mark a court Free, or choose a mall. Once the start time has passed, the app asks for real trip times. After three real trips by car (or by motorbike), those estimates adjust. The app also shows whose turn it is to travel furthest. Use the same names each time.
+
 ## Change a rule
 Every number is in `src/settings.ts`: price points, rain points, the 45-minute warning, travel speeds and jam hours.
 
 ## Good to know
 - Trip times are estimates, not live traffic. They ignore tolls, floods and road closures.
-- Your choices are saved on your own phone only.
+- Your choices are saved on your own phone only, including groups and past trips. Clearing the browser deletes them.
 - The rain forecast (Open-Meteo) is free for non-commercial use. Check its terms before a public launch.
 - `COURTS.md` lists which prices are shaky.

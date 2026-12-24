@@ -81,7 +81,7 @@ export function rank(
       longTrips: trips.flatMap((t, p) => (t > s.ranking.longTripMinutes ? [p] : [])),
     };
     if (input.full?.includes(place.id)) out.full.push(entry);
-    else if (!slices(game).every((at) => rowAt(place.open, at))) out.closed.push(entry);
+    else if (place.open.length && !slices(game).every((at) => rowAt(place.open, at))) out.closed.push(entry);
     else if (perPerson === null) out.priceUnknown.push(entry);
     else if (game.maxPerPerson !== null && perPerson > game.maxPerPerson)
       out.justMissed.push({ ...entry, overBy: perPerson - game.maxPerPerson });

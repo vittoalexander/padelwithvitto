@@ -3,8 +3,9 @@
 Phone-first web app, Vite + TypeScript, no framework, no server. The owner is not an engineer: use plain words.
 
 ## Where things are
-- `src/settings.ts` every number and the rules per place type. `src/courts.ts` the data. `src/areas.ts` starting areas.
+- `src/settings.ts` every number and the rules per place type. `src/courts.ts`, `src/malls.ts`, `src/restaurants.ts` the data, joined in `src/places.ts`; a kind with no places is hidden. `src/areas.ts` starting areas.
 - `src/rank.ts` pure ranking, no numbers and no place types hard-coded. `src/travel.ts` `travelMinutes()` is the only source of travel times.
+- `src/history.ts` past trips: whose turn it is, and the correction learned from real trip times (always learned from `raw`, the uncorrected estimate).
 - `src/stage.ts` the animated map (canvas). `src/picker.ts` tap map (MapLibre, loaded on demand). `src/main.ts` screens. `src/text.ts` all sentences.
 - `src/map.json` simplified OpenStreetMap roads, in units of 1/1000 of a zoom 11 tile from tile 1630,1058.
 
@@ -12,7 +13,7 @@ Phone-first web app, Vite + TypeScript, no framework, no server. The owner is no
 - Never invent a court, price, location or booking link. Every court needs a source and a checked date, in Jakarta Selatan or Barat.
 - Ayo blocks bots in robots.txt. Don't work around it.
 - Every trip time shown must be labelled as an estimate. Routes are never called directions.
-- Phase 1 is padel only, indoor or roofed. Don't start phase 2 or 3 until asked (see PLAN.md).
+- Courts are indoor or roofed only for now. Phase 2 is built; its mall list is a draft the owner still has to trim, and restaurants wait for the owner's list. Don't start phase 3 until asked.
 - No publishing, sign-ups or spending without asking.
 
 ## Checks
