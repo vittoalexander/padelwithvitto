@@ -1,6 +1,6 @@
 # Court list, checked 24 December 2026
 
-**449 courts across Jabodetabek, 427 of them ranked.** `src/courts-courtside.ts` has 273 from Vitto's Courtside list (see "Prices read on Courtside"). `src/courts.ts` has the first 19, described below. Those tables are from 24 December; the app's newer Courtside prices are in the last section. `src/courts-more.ts` has 157 more from the padeli.com directory: roofed, with a listed price, rated 4.3 or higher on Google from at least 10 reviews. Courts with a full price table have no warning. Where only the busy-time price is listed, the app uses it for every hour and says "Check the price".
+**449 courts across Jabodetabek, 448 of them ranked.** `src/courts-courtside.ts` has 273 from Vitto's Courtside list (see "Prices read on Courtside"). `src/courts.ts` has the first 19, described below. Those tables are from 24 December; the app's newer Courtside prices are in the last section. `src/courts-more.ts` has 157 more from the padeli.com directory: roofed, with a listed price, rated 4.3 or higher on Google from at least 10 reviews. Courts with a full price table have no warning. Where only the busy-time price is listed, the app uses it for every hour and says "Check the price".
 
 ## The first courts
 **17 courts can be ranked: 10 in Jakarta Barat, 7 in Jakarta Selatan.** Ten have a price for every day ("Good"). Six are "Shaky": please check those in the app.
@@ -155,7 +155,7 @@ Rated 4.5 or higher from at least 60 Google reviews, but the directory lists no 
 ## Prices read on Courtside, 24 and 25 December 2026
 Read from Courtside's public price tables, without logging in, at about 15 a minute. Each club was read for a Tuesday, Friday, Saturday and Sunday. Tuesday stands for Monday to Thursday.
 
-- **A normal January week was used when booking was open.** Otherwise Christmas week, and the app says so. Of the 273 clubs, 69 or so had a full January week, about 130 had January weekdays with a Christmas-week weekend, and about 45 only had Christmas week.
+- **A normal January week was used when booking was open.** Otherwise Christmas week, and the app says so. 272 of the 273 clubs could be read; Padel Lounge shows no dates. About 80 had a full January week, about 145 had January weekdays with a Christmas-week weekend, and about 45 only had Christmas week.
 - **A Christmas-week price below the club's own "from" price ends on 3 January.** From 4 January the app uses the "from" price and says the real one may be higher. The exception: if a normal January day is already below the "from" price, the read prices stay.
 - **Courts with different prices:** the app uses the price most courts charge and mentions the others. Single courts, mahjong, tennis and pickleball are left out.
 - **Check:** Vitto's own list had a weekday price at 19:00 for 86 of these clubs. 82 were the same. Different: Homeground Padel, Solace Club, Slice of Padel, Jclub Padel.
