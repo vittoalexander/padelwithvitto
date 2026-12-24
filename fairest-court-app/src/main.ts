@@ -10,12 +10,14 @@ import { kinds, places } from './places';
 import { getRain } from './rain';
 import { rank, type Entry, type Ranking } from './rank';
 import { settings } from './settings';
-import { Stage, type MapData } from './stage';
+import { drawer } from './drawer';
+import { icon } from './icons';
+import { Stage, SWEEP, type Frame, type MapData } from './stage';
 import { freshPlayer, load, save, slotKey } from './state';
 import { badges, ESTIMATED, esc, lengthText, mapsLink, nameOf, rainText, readRupiah, rp, shareText, warnings, whenText, why } from './text';
 import { clock, minutes, todayInJakarta } from './time';
 import { travelMinutes } from './travel';
-import type { Rain } from './types';
+import type { Player, Rain } from './types';
 
 const app = document.querySelector<HTMLElement>('#app')!;
 const state = load();
@@ -24,15 +26,36 @@ const rules = () => settings.types[state.kind];
 const turnNow = () => whoseTurn(state.outings, state.players.map((p) => p.name));
 const slotStep = (e: Entry) => settings.types[e.place.type].slotStep;
 
-const mapHeight = () => Math.min(innerWidth * 1.08, 460);
-const stageReady = import('./map.json?raw')
-  .then((m) => new Stage(document.querySelector('#stage')!, JSON.parse(m.default) as MapData, () => ({ top: 124, bottom: mapHeight() - 24 })));
+const stageReady = import('./map.json?raw').then((x) => new Stage(document.querySelector('#stage')!, JSON.parse(x.default) as MapData));
+const wide = matchMedia('(min-width: 900px)');
+/** The part of the map the drawer leaves free. */
+const frame = (peek: number): Frame => wide.matches
+  ? { top: 20, bottom: innerHeight - 20, left: 470, right: innerWidth }
+  : { top: 72, bottom: app.clientHeight - peek - 14, left: 0, right: app.clientWidth };
+const panel = drawer(app, () => wide.matches);
+/** Screens share one shape: a line on top, then a drawer whose first part always shows. */
+const screen = (head: string, peek: string, more: string) => {
+  const old = document.activeElement?.closest('#app') ? focusKey(document.activeElement as HTMLElement) : '';
+  app.innerHTML = `${head}<section class="drawer" data-drawer><button class="grab" data-grab aria-label="Show more or less"></button><div data-peek>${peek}</div><div class="more">${more}</div></section>`;
+  panel.attach();
+  if (old) [...app.querySelectorAll<HTMLElement>('button, input, select, summary')].find((el) => focusKey(el) === old)?.focus({ preventScroll: true });
+};
+/** Enough to find the same control again after a redraw. */
+const focusKey = (el: HTMLElement) => JSON.stringify([el.tagName, { ...el.dataset }, el.closest<HTMLElement>('[data-i]')?.dataset.i]);
 
 let trips: number[][] = [];
 let rain: Rain | null = null;
 let onStage = '';
 /** Goes up with every search, so a slow reply to an old search is ignored. */
 let search = 0;
+/** The player being changed, or null. */
+let editing: number | null = null;
+/** The setup drawer's usual height, so the map stays still while a player is being changed. */
+let usual = 0;
+/** True after opening the booking page: time to ask if the slot was free. */
+let ask = false;
+/** True right after tapping Find, for the sweep over the city. */
+let fresh = false;
 
 // ---------- Screen 1: players and game ----------
 
@@ -48,51 +71,71 @@ function gameProblem() {
 
 function setup() {
   document.body.dataset.screen = 'setup';
+  panel.close();
+  drawSetup();
+}
+function drawSetup() {
   const b = badges(state.players);
   const { game, players } = state;
+  const e = editing;
   const times = Array.from({ length: 35 }, (_, i) => clock(360 + i * 30));
-  app.innerHTML = `
-    <header><div><h1>Cari Tengah</h1><p>Find the ${rules().noun} that's fair for all of you</p></div></header>
-    ${kinds.length > 1 ? `<div class="ride kinds" role="group" aria-label="What are you planning">${kinds.map((k) => `<button data-kind="${k}" aria-pressed="${k === state.kind}">${settings.types[k].tab}</button>`).join('')}</div>` : ''}
-    ${logPanels()}
-    <section class="panel"><h2>Players</h2>
-      <ol class="players">${players.map((p, i) => `
-        <li data-i="${i}">
-          <button class="badge colour${p.colour}" data-colour aria-label="Change colour of ${esc(nameOf(p, i))}">${esc(b[i])}</button>
-          <input data-name value="${esc(p.name)}" placeholder="Player ${i + 1}" maxlength="14" aria-label="Name of player ${i + 1}" autocomplete="off">
-          <button class="area${p.area ? '' : ' empty'}" data-area>${esc(p.area ?? 'Choose area')}</button>
-          <div class="ride" role="group" aria-label="Car or motorbike">${(['car', 'motorbike'] as const).map((v) => `<button data-ride="${v}" aria-pressed="${p.vehicle === v}">${v === 'car' ? 'Car' : 'Motorbike'}</button>`).join('')}</div>
-          ${players.length > settings.game.minPlayers ? `<button class="ghost drop" data-drop aria-label="Remove ${esc(nameOf(p, i))}">Remove</button>` : ''}
-        </li>`).join('')}</ol>
-      ${players.length < settings.game.maxPlayers ? '<button class="ghost" data-add>Add a player</button>' : ''}
-      ${turnLine()}${groupsPanel()}
-    </section>
-    <section class="panel"><h2>${state.kind === 'padel' ? 'Game' : 'When'}</h2><div class="fields">
-      <label>Date<input type="date" data-date value="${game.date}" min="${todayInJakarta()}"></label>
-      <label>Start<select data-start>${times.map((t) => `<option${t === game.start ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
-      <label>Length<select data-hours>${settings.game.hourChoices.map((h) => `<option value="${h}"${h === game.hours ? ' selected' : ''}>${h} ${h === 1 ? 'hour' : 'hours'}</option>`).join('')}</select></label>
-      ${rules().price === 'none' ? '' : `<label>Most each, optional<input data-max inputmode="numeric" placeholder="No limit" value="${game.maxPerPerson === null ? '' : rp(game.maxPerPerson)}"></label>`}
-    </div></section>
-    ${historyPanel()}
-    <div class="go"><p data-hint role="status"></p><button class="main" data-find>Find the fairest ${rules().noun}</button></div>`;
+  const faces = `<ul class="faces players">${players.map((p, i) => `
+    <li data-i="${i}"${i === e ? ' class="on"' : ''}><button class="face" data-edit-player aria-expanded="${i === e}" aria-label="Change ${esc(nameOf(p, i))}, ${esc(p.area ?? 'no area yet')}">
+      <b class="badge colour${p.colour}${p.area ? '' : ' empty'}">${esc(b[i])}</b><b class="name">${esc(nameOf(p, i))}</b><small class="${p.area ? '' : 'todo'}">${esc(p.area ?? 'Set area')}</small></button>
+      ${e === null ? `<button class="ridebtn" data-ride="${p.vehicle === 'car' ? 'motorbike' : 'car'}" aria-label="${esc(nameOf(p, i))} goes by ${p.vehicle}. Tap to change">${icon[p.vehicle]}</button>` : ''}</li>`).join('')}
+    ${players.length < settings.game.maxPlayers && e === null ? '<li><button class="face" data-add><b class="badge plus">+</b><b class="name">Add</b><small>a player</small></button></li>' : ''}</ul>`;
+  const game_ = `
+    ${state.groups.length ? `<div class="chips" role="group" aria-label="Saved groups">${state.groups.map((g, i) => `<button data-load="${i}" aria-pressed="${sameTeam(g.players, players)}">${esc(g.name)}</button>`).join('')}</div>` : ''}
+    <div class="whenrow">
+      <label class="date"><span>${game.date ? whenText(game).split(',')[0] : 'Date'}</span><input type="date" data-date value="${game.date}" min="${todayInJakarta()}" aria-label="Date"></label>
+      <label><select data-start aria-label="Start">${times.map((t) => `<option${t === game.start ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+      <label><select data-hours aria-label="Length">${settings.game.hourChoices.map((h) => `<option value="${h}"${h === game.hours ? ' selected' : ''}>${h} ${h === 1 ? 'hour' : 'hours'}</option>`).join('')}</select></label>
+    </div>
+    ${rules().price === 'none' ? '' : `<label class="limit"><span>Most each, optional</span><input data-max inputmode="numeric" placeholder="No limit" value="${game.maxPerPerson === null ? '' : rp(game.maxPerPerson)}"></label>`}
+    <p class="hint" data-hint role="status"></p><button class="main" data-find>Find the fairest ${rules().noun}</button>`;
+  screen(`<header class="brand"><h1>Cari Tengah</h1>${kinds.length > 1 ? `<div class="kinds" role="group" aria-label="What are you planning">${kinds.map((k) => `<button data-kind="${k}" aria-pressed="${k === state.kind}">${settings.types[k].tab}</button>`).join('')}</div>` : ''}</header>`,
+    `${e === null ? logPanels() : ''}${faces}${e === null ? game_ : editor(e)}`,
+    e === null ? `${turnLine()}${groupsPanel()}${historyPanel()}` : '');
   hint();
+  if (e === null) usual = panel.peek();
+  void stageReady.then((s) => {
+    if (document.body.dataset.screen !== 'setup') return;
+    s.scene(players.flatMap((p, i) => (p.area ? [{ badge: b[i], area: p.area, at: areaByName(p.area)!.at, colour: p.colour }] : [])), [], [], frame(usual || panel.peek()));
+    s.setup();
+  });
+}
+const sameTeam = (a: Player[], b: Player[]) => a.length === b.length && a.every((p, i) => p.name === b[i].name && p.area === b[i].area && p.vehicle === b[i].vehicle);
+function editor(i: number) {
+  const p = state.players[i], next = nextEmpty(i);
+  return `<div class="editor" data-i="${i}">
+    <div class="pair"><label>Name<input data-name value="${esc(p.name)}" placeholder="Player ${i + 1}" maxlength="14" autocomplete="off"></label>
+      <div class="field">Starts from<button class="area${p.area ? '' : ' empty'}" data-area>${esc(p.area ?? 'Choose area')}</button></div></div>
+    <div class="ride" role="group" aria-label="Car or motorbike">${(['car', 'motorbike'] as const).map((v) => `<button data-ride="${v}" aria-pressed="${p.vehicle === v}">${icon[v]}${v === 'car' ? 'Car' : 'Motorbike'}</button>`).join('')}</div>
+    <div class="pair"><button class="quiet" data-colour>Change colour</button>${state.players.length > settings.game.minPlayers ? '<button class="quiet" data-drop>Remove player</button>' : ''}</div>
+    ${p.area && next !== null ? `<button class="main" data-next>Next: ${esc(nameOf(state.players[next], next))}</button><button class="quiet" data-done>Done</button>` : `<button class="${p.area ? 'main' : 'second'}" data-done>Done</button>`}</div>`;
+}
+function nextEmpty(i: number) {
+  const j = state.players.findIndex((p, k) => k !== i && !p.area);
+  return j < 0 ? null : j;
 }
 function hint() {
+  const find = app.querySelector<HTMLButtonElement>('[data-find]');
+  if (!find) return;
   const left = state.players.filter((p) => !p.area).length;
-  const text = left ? `Choose ${left === 1 ? 'one more starting area' : `${left} starting areas`}` : gameProblem();
+  const text = left ? `Choose ${left === 1 ? 'one more starting area' : `${left} starting areas`}. Tap a player to begin.` : gameProblem();
   app.querySelector('[data-hint]')!.textContent = text;
-  app.querySelector<HTMLButtonElement>('[data-find]')!.disabled = !!text;
+  find.disabled = !!text;
 }
 
 /** Outings whose start time has passed and still need real trip times. */
 const passed = (o: Outing) => Date.parse(`${o.date}T${o.start}:00+07:00`) <= Date.now();
 function logPanels() {
   return state.outings.filter((o) => !o.done && passed(o)).map((o) => `
-    <section class="panel log" data-outing="${esc(o.id)}"><h2>How was the trip to ${esc(o.place)}?</h2>
+    <details class="log" data-outing="${esc(o.id)}"><summary>How was the trip to ${esc(o.place)}?</summary>
       <p>Real minutes door to door. Leave blank if you don't know.</p>
       <div class="fields">${o.players.map((p, i) => `<label>${esc(p.name)}, estimated ${p.est} min<input data-real="${i}" inputmode="numeric" maxlength="3" placeholder="Minutes" value="${p.real ?? ''}"></label>`).join('')}</div>
       <p class="bad" role="alert" hidden>Use minutes between 1 and ${settings.learning.longestMinutes}.</p>
-      <div class="slot"><button data-went>Save trip</button><button data-cancelled>We didn't go</button></div></section>`).join('');
+      <div class="two"><button class="second" data-went>Save trip</button><button class="second" data-cancelled>We didn't go</button></div></details>`).join('');
 }
 function turnLine() {
   const { turn, balance } = turnNow();
@@ -101,9 +144,9 @@ function turnLine() {
   return `<p class="turn"><b>${turn ? `${esc(turn)}'s turn to travel furthest` : 'Travel is even so far'}</b><br>Minutes above or below the group average, all trips: ${each}</p>`;
 }
 function groupsPanel() {
-  return `<details class="groups"><summary>Saved groups <span>${state.groups.length || ''}</span></summary>
-    <ul class="rows">${state.groups.map((g, i) => `<li><div><b>${esc(g.name)}</b><br>${g.players.map((p, j) => esc(nameOf(p, j))).join(', ')}</div><div class="tools"><button class="ghost" data-load="${i}" aria-label="Use ${esc(g.name)}">Use</button><button class="ghost" data-forget="${i}" aria-label="Delete ${esc(g.name)}">Delete</button></div></li>`).join('')}</ul>
-    <div class="saveas"><input data-group maxlength="24" placeholder="Name this group" aria-label="Name this group" autocomplete="off"><button class="ghost" data-savegroup>Save</button></div></details>`;
+  return `<details class="groups"><summary>Saved groups <span>${state.groups.length || ''}</span></summary>${state.groups.length ? '' : '<p>Save these players, and next time it takes two taps.</p>'}
+    <ul class="rows">${state.groups.map((g, i) => `<li><div><b>${esc(g.name)}</b><br>${g.players.map((p, j) => esc(nameOf(p, j))).join(', ')}</div><button class="small" data-forget="${i}" aria-label="Delete ${esc(g.name)}">Delete</button></li>`).join('')}</ul>
+    <div class="saveas"><input data-group maxlength="24" placeholder="Name this group" aria-label="Name this group" autocomplete="off"><button class="small" data-savegroup>Save</button></div></details>`;
 }
 function historyPanel() {
   const done = state.outings.filter((o) => o.done);
@@ -114,8 +157,8 @@ function historyPanel() {
     return n < settings.learning.fromTrips ? `${label}: ${n} of ${settings.learning.fromTrips} real trips needed before estimates change.`
       : `${label}: estimates ${pct ? `${Math.abs(pct)}% ${pct > 0 ? 'longer' : 'shorter'}` : 'unchanged'} after ${n} real trips.`;
   });
-  return `<details class="panel history"><summary>Past trips <span>${done.length}</span></summary><p>${learned.join('<br>')}</p><ul class="rows">${[...done].sort((a, b) => b.date.localeCompare(a.date)).map((o) => `
-    <li data-outing="${esc(o.id)}"><div><b>${esc(o.place)}</b> ${o.date}<br>${o.players.map((p) => `${esc(p.name)} ${p.real ?? `${p.est} est.`}`).join(', ')} min</div><button class="ghost" data-cancelled>Delete</button></li>`).join('')}</ul></details>`;
+  return `<details class="history"><summary>Past trips <span>${done.length}</span></summary><p>${learned.join('<br>')}</p><ul class="rows">${[...done].sort((a, b) => b.date.localeCompare(a.date)).map((o) => `
+    <li data-outing="${esc(o.id)}"><div><b>${esc(o.place)}</b> ${o.date}<br>${o.players.map((p) => `${esc(p.name)} ${p.real ?? `${p.est} est.`}`).join(', ')} min</div><button class="small" data-cancelled>Delete</button></li>`).join('')}</ul></details>`;
 }
 /** Remembers the chosen place, so the app can ask for real trip times after the start. */
 async function remember(e: Entry) {
@@ -137,65 +180,88 @@ async function answer() {
   save(state);
   rain = null;
   onStage = '';
+  ask = false;
+  selected = 0;
+  const sweep = fresh;
+  fresh = false;
   const homes = state.players.map((p) => areaByName(p.area)!.at);
   trips = await travelMinutes(homes, shown().map((c) => c.location), state.players.map((p) => p.vehicle), state.game, correction(state.outings));
   if (mine !== search) return;
-  scrollTo(0, 0);
-  results();
-  const forecast = await getRain(state.game);
+  panel.close();
+  document.body.toggleAttribute('data-arriving', sweep && ranking().ranked.length > 0);
+  results(sweep);
+  // The forecast can redraw the drawer, so it waits until the opening move is over.
+  const [forecast] = await Promise.all([getRain(state.game), new Promise((r) => setTimeout(r, sweep ? SWEEP + 600 : 0))]);
   if (mine !== search) return;
+  document.body.removeAttribute('data-arriving');
   rain = forecast;
   results();
 }
 
 const ranking = () => rank({ places: shown(), trips, game: rules().price === 'none' ? { ...state.game, maxPerPerson: null } : state.game, rain: rain ?? { kind: 'failed' }, full: state.full });
 
-function card(e: Entry, title: string, reason: string, i: number, locked = false) {
+type Pick = [entry: Entry, title: string, reason: string];
+/** What always shows: who wins, how long for everyone, what to watch out for, and one main button. */
+function card(pair: Pick[], i: number, locked: boolean) {
+  const [e, title, reason] = pair[i];
   const b = badges(state.players);
-  const p = e.place;
-  const r = settings.types[p.type];
+  const p = e.place, r = settings.types[p.type];
   const { turn } = turnNow();
-  const furthest = state.players.filter((_, j) => e.trips[j] === e.longest);
-  const w = warnings(e, state.players, rain);
-  const notes = [['Quality', p.notes.quality ?? (p.rating && `Rated ${p.rating.stars} from ${p.rating.reviews.toLocaleString('en')} Google reviews when checked`)], ['Getting there', p.notes.access], ['Parking', p.notes.parking], ['Facilities', p.notes.facilities]];
-  return `<article class="card" data-card="${i}" data-id="${p.id}">
-    <button class="pick" data-play="${i}"><span class="kind">${title}</span><strong>${esc(p.name)}</strong><small>${esc(p.area)}, ${esc(p.city)}</small>${p.rating ? `<small class="stars">★ ${p.rating.stars} on Google (${p.rating.reviews.toLocaleString('en')})</small>` : ''}</button>
-    <p class="big"><strong>${e.longest}</strong><span>min est.<br>longest trip</span></p>
-    <ul class="trips" aria-label="Trip times, ${ESTIMATED}">${state.players.map((q, j) => `<li${e.longTrips.includes(j) ? ' class="far"' : ''}><b class="badge colour${q.colour}">${esc(b[j])}</b><span>${esc(nameOf(q, j))}</span><strong>${e.trips[j]}<i> min</i></strong></li>`).join('')}</ul>
+  const theirTurn = turn && state.players.some((q, j) => e.trips[j] === e.longest && same(q.name || nameOf(q, j), turn));
+  const lastFull = state.full.length && !locked ? places.find((x) => x.id === state.full.at(-1)) : null;
+  return `${lastFull ? undoLine(lastFull.id, lastFull.name) : ''}
+    ${pair.length > 1 ? `<div class="duel" role="group" aria-label="Compare">${pair.map(([x, t], j) => `<button data-play="${j}" data-id="${x.place.id}" aria-pressed="${j === i}"><span class="kind">${t}</span><strong>${x.longest}</strong><small>min est.<br>longest trip</small></button>`).join('')}</div>` : ''}
+    <article class="card" data-id="${p.id}">
+    ${pair.length > 1 ? '' : `<p class="kind">${title}</p>`}
+    <div class="who"><div><h2>${esc(p.name)}</h2><p>${esc(p.area)}, ${esc(p.city)}</p></div>${r.price === 'none' ? '' : `<p class="pay"><strong>${rp(e.perPerson!)}</strong><span>${r.price === 'perPerson' ? 'typical spend each' : 'each'}</span></p>`}</div>
+    ${pair.length > 1 ? '' : `<p class="big"><strong>${e.longest}</strong><span>min est.<br>longest trip</span></p>`}
+    <ul class="faces trips" aria-label="Trip times, ${ESTIMATED}">${state.players.map((q, j) => `<li${e.longTrips.includes(j) ? ' class="far"' : ''}><b class="badge colour${q.colour}">${esc(b[j])}</b><strong>${e.trips[j]}<i> min</i></strong><small>${esc(nameOf(q, j))}</small></li>`).join('')}</ul>
     <p class="est">${ESTIMATED}</p>
-    ${r.price === 'none' ? '' : `<p class="pay"><strong>${rp(e.perPerson!)}</strong><span>${r.price === 'perPerson' ? 'typical spend each' : 'each'}${e.perHour === null ? '' : `, ${rp(e.perHour)} an hour`}</span></p>`}
-    <p class="why">${reason}${turn && furthest.some((q) => same(q.name, turn)) ? ` ${esc(turn)} travels furthest, and it's their turn.` : ''}</p>
-    ${w.map((t) => `<p class="warn">${esc(t)}</p>`).join('')}
-    <details><summary>More about this ${r.noun}</summary><dl>
-      ${notes.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v ?? 'Not known')}</dd>`).join('')}
-      <dt>Roof</dt><dd>${p.roofed === null ? 'Not known' : p.roofed ? 'Indoor or roofed' : 'Outdoor'}</dd>
-      <dt>Address</dt><dd>${esc(p.address)}</dd>
-      <dt>Points, lower is better</dt><dd>Quickest overall ${e.quickest.toFixed(2)}, most even ${e.even.toFixed(2)}</dd>
-      <dt>Checked</dt><dd>${p.checked}, <a href="${p.source}" target="_blank" rel="noopener">source</a></dd></dl></details>
-    <div class="act">
-      ${locked ? `<a class="main" href="https://wa.me/?text=${encodeURIComponent(shareText(e, state.players, state.game))}" target="_blank" rel="noopener">Share on WhatsApp</a>` : ''}
-      ${!locked && !slotStep(e) ? `<button class="main" data-free="${p.id}">Choose this ${r.noun}</button>` : ''}
-      ${p.bookingLink ? `<a class="${locked || !slotStep(e) ? 'ghost' : 'main'}" href="${p.bookingLink}" target="_blank" rel="noopener">${locked && slotStep(e) ? r.price === 'perHourShared' ? 'Open booking page' : r.linkText : r.linkText}</a>` : ''}
-      ${slotStep(e) && !locked ? `<div class="slot"><button data-free="${p.id}">Free</button><button data-full="${p.id}">Full</button></div>` : ''}
-      <a class="link" href="${mapsLink(e)}" target="_blank" rel="noopener">Open in Google Maps</a>
-      ${locked ? `<button class="link" data-unlock>Pick another ${r.noun}</button>` : ''}
-    </div></article>`;
+    ${warnings(e, state.players, rain).map((t) => `<p class="warn">${icon.warn}<span>${esc(t)}</span></p>`).join('')}
+    ${theirTurn ? `<p class="turnnote">${esc(turn)} travels furthest, and it's their turn.</p>` : ''}
+    ${locked ? `<p class="turnnote">${reason}</p>` : ''}
+    ${actions(e, locked)}</article>`;
+}
+/** One main button at a time: check the slot, then say if it was free, then share. */
+function actions(e: Entry, locked: boolean) {
+  const p = e.place, r = settings.types[p.type];
+  const details = `<button class="quiet" data-grab>More about this ${r.noun}</button>`;
+  if (locked) return `<a class="main" href="https://wa.me/?text=${encodeURIComponent(shareText(e, state.players, state.game))}" target="_blank" rel="noopener">Share on WhatsApp</a>
+    <div class="pair">${p.bookingLink ? `<a class="second" href="${p.bookingLink}" target="_blank" rel="noopener">${r.price === 'perHourShared' ? 'Open booking page' : r.linkText}</a>` : ''}<button class="second" data-unlock>Pick another ${r.noun}</button></div>`;
+  if (!slotStep(e)) return `<button class="main" data-free="${p.id}">Choose this ${r.noun}</button>${details}`;
+  if (ask) return `<p class="asked">Was the slot free?</p><div class="pair slot"><button class="main" data-free="${p.id}">Free</button><button class="second" data-full="${p.id}">Full</button></div>`;
+  return `<a class="main" data-check href="${p.bookingLink}" target="_blank" rel="noopener">${r.linkText}</a><div class="pair"><button class="quiet" data-ask>Mark Free or Full</button>${details}</div>`;
+}
+const undoLine = (id: string, name: string) => `<p class="undo" role="status"><span>${esc(name)} is full</span><button data-undo="${id}">Undo</button></p>`;
+/** What the drawer shows when pulled up. */
+function about(e: Entry, reason: string, locked: boolean) {
+  const p = e.place, r = settings.types[p.type];
+  const facts: [string, string | undefined | null][] = [
+    ...(e.perHour === null ? [] : [['Price', `${rp(e.perHour)} an hour`] as [string, string]]),
+    ['Google rating', p.rating && `★ ${p.rating.stars} from ${p.rating.reviews.toLocaleString('en')} reviews when checked`],
+    ...(p.notes.quality ? [['Quality', p.notes.quality] as [string, string]] : []),
+    ['Getting there', p.notes.access], ['Parking', p.notes.parking], ['Facilities', p.notes.facilities],
+    ['Roof', p.roofed === null ? null : p.roofed ? 'Indoor or roofed' : 'Outdoor'], ['Address', p.address],
+    ['Points, lower is better', `Quickest overall ${e.quickest.toFixed(2)}, most even ${e.even.toFixed(2)}`],
+  ];
+  return `<section class="about">${locked ? '' : `<p class="why">${reason}</p>`}<div class="pair"><a class="second" href="${mapsLink(e)}" target="_blank" rel="noopener">Open in Google Maps</a>${!slotStep(e) && p.bookingLink && !locked ? `<a class="second" href="${p.bookingLink}" target="_blank" rel="noopener">${r.linkText}</a>` : ''}</div>
+    <dl>${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v || 'Not known')}</dd></div>`).join('')}<div><dt>Checked</dt><dd>${p.checked}, <a href="${p.source}" target="_blank" rel="noopener">source</a></dd></div></dl></section>`;
 }
 
 function rows(title: string, list: Entry[], say: (e: Entry) => string, open = false, button?: (e: Entry) => string) {
   if (!list.length) return '';
   // With a long list only the closest places help. The number beside the title stays the full count.
   const near = list.slice(0, settings.listLength);
-  return `<details class="panel"${open ? ' open' : ''}><summary>${title} <span>${list.length}</span></summary>${near.length < list.length ? `<p>The ${near.length} best matches of ${list.length}.</p>` : ''}<ul class="rows">${near
+  return `<details${open ? ' open' : ''}><summary>${title} <span>${list.length}</span></summary>${near.length < list.length ? `<p>The ${near.length} best matches of ${list.length}.</p>` : ''}<ul class="rows">${near
     .map((e) => `<li><div><b>${esc(e.place.name)}</b> ${esc(e.place.area)}<br>${say(e)}</div>${button ? button(e) : e.place.bookingLink ? `<a href="${e.place.bookingLink}" target="_blank" rel="noopener">${e.place.type === 'padel' ? 'Booking page' : settings.types[e.place.type].linkText}</a>` : ''}</li>`)
     .join('')}</ul></details>`;
 }
 
-function results() {
+function results(sweep = false) {
   document.body.dataset.screen = 'answer';
   const r: Ranking = ranking();
   const locked = r.ranked.find((e) => e.place.id === state.locked) ?? null;
-  let pair: [Entry, string, string][] = [];
+  let pair: Pick[] = [];
   if (locked) pair = [[locked, 'Locked in', `${slotStep(locked) ? 'You marked this slot as free. Book it before someone else does.' : 'This is the one.'} Open the app after you've been to log your real trip times.`]];
   else if (r.bestOnBoth) {
     pair = [[r.quickest!, 'Best on both', why('both', r.quickest!, r)]];
@@ -203,74 +269,74 @@ function results() {
   } else if (r.quickest && r.even)
     pair = [[r.quickest, 'Quickest overall', why('quickest', r.quickest, r)], [r.even, 'Most even', why('even', r.even, r)]];
 
+  const key = pair.map(([e]) => e.place.id).join();
+  const changed = key !== onStage;
+  onStage = key;
+  if (changed) selected = 0;
   const limit = state.game.maxPerPerson;
+  const missed = rows('Just missed', r.justMissed, (e) => `${rp(e.perPerson!)} each, ${rp(e.perPerson! - limit!)} over your limit. ${e.longest} min est. longest trip.`, true);
   const lastFull = r.full.find((e) => e.place.id === state.full.at(-1));
-  const none = r.justMissed.length ? 'Nothing fits your price limit' : `No ${rules().noun} left for this time`;
-  const beenOpen = [...app.querySelectorAll('details[open] > summary')].map((s) => s.firstChild!.textContent);
-  app.innerHTML = `
-    <header><div><h1>${whenText(state.game)}</h1><p>${lengthText(state.game)}</p><p data-rain>${rainText(rain)}</p></div>
-      <div class="tools"><button class="ghost" data-edit>Edit</button>${pair.length ? '<button class="ghost" data-replay>Replay</button>' : ''}</div></header>
-    <div class="sky"${pair.length ? '' : ' hidden'}></div>
-    ${!locked && lastFull ? `<p class="panel undo" role="status"><span>${esc(lastFull.place.name)} is full</span><button class="ghost" data-undo="${lastFull.place.id}">Undo</button></p>` : ''}
-    ${pair.length ? `<section class="cards${pair.length === 1 ? ' one' : ''}">${pair.map(([e, t, y], i) => card(e, t, y, i, !!locked)).join('')}</section>`
-      : `<section class="panel none"><h2>${none}</h2><p>${r.justMissed.length ? 'These are the nearest misses.' : 'Try another time, or undo one you marked full.'}</p></section>`}
-    <div class="more">
-      ${rows('Just missed', r.justMissed, (e) => `${rp(e.perPerson!)} each, ${rp(e.perPerson! - limit!)} over your limit. ${e.longest} min est. longest trip.`, true)}
-      ${rows('Full', r.full, () => 'You marked this full for this game.', false, (e) => `<button class="ghost" data-undo="${e.place.id}">Undo</button>`)}
-      ${rows('Price unknown', r.priceUnknown, (e) => `Not ranked. ${esc(e.place.priceDoubt ?? '')} ${e.longest} min est. longest trip.`)}
-      ${rows('Closed at that time', r.closed, (e) => `Not open for the whole time. ${e.longest} min est. longest trip.`)}
-    </div>
+  const beenOpen = [...app.querySelectorAll('details')].map((d) => [d.querySelector('summary')!.firstChild!.textContent, d.open]);
+  const cards = pair.map((_, i) => card(pair, i, !!locked));
+  const head = `<header class="trip"><button class="round" data-edit aria-label="Back to players">${icon.back}</button><p><b>${whenText(state.game)}, ${lengthText(state.game)}</b><br><span data-rain>${rainText(rain)}</span></p>${pair.length ? `<button class="round" data-replay aria-label="Replay the routes">${icon.again}</button>` : ''}</header>`;
+  const more = `${pair.length ? about(pair[selected][0], pair[selected][2], !!locked) + missed : ''}
+    ${rows('Full', r.full, () => 'You marked this full for this game.', false, (e) => `<button class="small" data-undo="${e.place.id}">Undo</button>`)}
+    ${rows('Price unknown', r.priceUnknown, (e) => `Not ranked. ${esc(e.place.priceDoubt ?? '')} ${e.longest} min est. longest trip.`)}
+    ${rows('Closed at that time', r.closed, (e) => `Not open for the whole time. ${e.longest} min est. longest trip.`)}
     <footer><p>Trip times: ${ESTIMATED.toLowerCase()}. Routes are drawn curves, not directions.</p>
       <p>Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors, OpenMapTiles, OpenFreeMap. Rain by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.</p></footer>`;
-  app.querySelectorAll('details').forEach((d) => { if (beenOpen.includes(d.querySelector('summary')!.firstChild!.textContent)) d.open = true; });
+  const none = `<div class="none">${lastFull ? undoLine(lastFull.place.id, lastFull.place.name) : ''}<h2>${r.justMissed.length ? 'Nothing fits your price limit' : `No ${rules().noun} left for this time`}</h2><p>${r.justMissed.length ? 'These are the nearest misses.' : 'Try another time, or undo one you marked full.'}</p>${missed}<button class="main" data-edit>Change the plan</button></div>`;
+  screen(head, cards[selected] ?? none, more);
+  for (const [name, open] of beenOpen) app.querySelectorAll('details').forEach((d) => { if (d.querySelector('summary')!.firstChild!.textContent === name) d.open = !!open; });
 
-  const key = pair.map(([e]) => e.place.id).join();
-  const same = key === onStage;
-  onStage = key;
-  mark(same ? selected : 0);
-  if (!same && pair.length) {
-    const b = badges(state.players);
-    const mine = search;
-    void stageReady.then(async (stage) => {
-      await document.fonts.ready;
-      if (mine !== search || key !== onStage) return;
-      stage.show({
-        players: state.players.map((p, i) => ({ badge: b[i], area: p.area!, at: areaByName(p.area)!.at, colour: p.colour })),
-        courts: pair.map(([e]) => ({ name: e.place.name, at: e.place.location, trips: e.trips })),
-      }, selected);
-    });
-  }
+  // Both cards get the taller one's height, so the drawer stays still while comparing.
+  const box = app.querySelector<HTMLElement>('[data-peek]')!;
+  const tall = Math.max(...(cards.length > 1 ? cards : [box.innerHTML]).map((c, i) => { if (i === selected || cards.length < 2) return box.offsetHeight; const now = box.innerHTML; box.innerHTML = c; const h = box.offsetHeight; box.innerHTML = now; return h; }));
+  box.style.minHeight = `${tall}px`;
+  panel.settle();
+  if (!changed) return;
+  const b = badges(state.players), mine = search, free = frame(panel.peek());
+  void stageReady.then(async (stage) => {
+    await document.fonts.ready;
+    if (mine !== search || key !== onStage) return;
+    stage.scene(state.players.map((p, i) => ({ badge: b[i], area: p.area!, at: areaByName(p.area)!.at, colour: p.colour })),
+      pair.map(([e]) => ({ name: e.place.name, at: e.place.location, trips: e.trips })), shown().map((x) => x.location), free);
+    if (!pair.length) stage.setup(); else if (sweep) stage.search(selected); else stage.play(selected);
+  });
 }
 let selected = 0;
-function mark(i: number) {
-  selected = i;
-  app.querySelectorAll<HTMLElement>('[data-card]').forEach((c) => c.toggleAttribute('data-on', +c.dataset.card! === i));
-}
 const play = (i: number) => {
-  mark(i);
+  if (i !== selected) { selected = i; ask = false; results(); }
   void stageReady.then((s) => s.play(i));
 };
 
 // ---------- Taps and typing ----------
 
 app.addEventListener('click', async (ev) => {
-  const t = (ev.target as HTMLElement).closest<HTMLElement>('button');
+  const t = (ev.target as HTMLElement).closest<HTMLElement>('button, a[data-check]');
   if (!t) return;
   const d = t.dataset;
   const i = Number(t.closest<HTMLElement>('[data-i]')?.dataset.i ?? -1);
   const p = state.players[i];
-  const redraw = () => { save(state); setup(); };
+  const redraw = () => { save(state); drawSetup(); };
 
-  if ('find' in d) location.hash = 'answer';
+  if ('find' in d) { fresh = true; location.hash = 'answer'; }
+  else if ('editPlayer' in d) { editing = editing === i ? null : i; panel.close(); redraw(); }
+  else if ('done' in d) { editing = null; redraw(); }
+  else if ('next' in d) { editing = nextEmpty(i); redraw(); }
+  // Waits a moment, so the booking page opens before the question takes the button's place.
+  else if ('check' in d) setTimeout(() => { if (document.body.dataset.screen === 'answer' && !state.locked) { ask = true; results(); } }, 400);
+  else if ('ask' in d) { ask = true; results(); }
   else if ('edit' in d) location.hash = '';
   else if ('replay' in d) play(selected);
-  else if (d.play) { play(+d.play); scrollTo({ top: 0, behavior: 'smooth' }); }
+  else if (d.play) play(+d.play);
   else if (d.free) {
     const e = ranking().ranked.find((x) => x.place.id === d.free)!;
     state.locked = d.free;
-    await remember(e); save(state); results(); scrollTo({ top: 0, behavior: 'smooth' }); }
+    ask = false; panel.close();
+    await remember(e); save(state); results(); }
   else if ('unlock' in d) { state.locked = null; state.outings = state.outings.filter((o) => o.done || o.id !== state.slotsFor); save(state); results(); }
-  else if (d.full) { state.full.push(d.full); save(state); results(); scrollTo({ top: 0, behavior: 'smooth' }); }
+  else if (d.full) { state.full.push(d.full); ask = false; panel.close(); save(state); results(); }
   else if (d.undo) { state.full = state.full.filter((x) => x !== d.undo); save(state); results(); }
   else if (d.kind) { state.kind = d.kind; redraw(); }
   else if (d.load) { state.players = structuredClone(state.groups[+d.load].players); redraw(); }
@@ -295,8 +361,9 @@ app.addEventListener('click', async (ev) => {
   else if ('add' in d) {
     const free = [0, 1, 2, 3].find((c) => !state.players.some((q) => q.colour === c))!;
     state.players.push(freshPlayer(Date.now(), free));
+    editing = state.players.length - 1;
     redraw();
-  } else if (p && 'drop' in d) { state.players.splice(i, 1); redraw(); }
+  } else if (p && 'drop' in d) { state.players.splice(i, 1); editing = null; redraw(); }
   else if (p && d.ride) { p.vehicle = d.ride as typeof p.vehicle; redraw(); }
   else if (p && 'colour' in d) {
     // Colours stay unique: whoever has the next one takes this one.
@@ -319,12 +386,19 @@ app.addEventListener('input', (ev) => {
   if ('name' in d) {
     state.players[Number(t.closest<HTMLElement>('[data-i]')!.dataset.i)].name = t.value;
     const b = badges(state.players);
-    app.querySelectorAll('.players .badge').forEach((el, j) => (el.textContent = b[j]));
+    app.querySelectorAll('.players .face:not([data-add])').forEach((el, j) => {
+      el.querySelector('.badge')!.textContent = b[j];
+      el.querySelector('.name')!.textContent = nameOf(state.players[j], j);
+    });
+    document.querySelectorAll('.pin > b').forEach((el, j) => (el.textContent = state.players.flatMap((q, k) => (q.area ? [b[k]] : []))[j]));
   } else if (d.real) {
     const o = state.outings.find((x) => x.id === t.closest<HTMLElement>('[data-outing]')!.dataset.outing)!;
     const typed = t.value.replace(/\D/g, '');
     o.players[+d.real].real = typed ? Number(typed) : null;
-  } else if ('date' in d) state.game.date = t.value;
+  } else if ('date' in d) {
+    state.game.date = t.value;
+    t.previousElementSibling!.textContent = t.value ? whenText(state.game).split(',')[0] : 'Date';
+  }
   else if ('start' in d) state.game.start = t.value;
   else if ('hours' in d) state.game.hours = Number(t.value);
   else if ('max' in d) state.game.maxPerPerson = readRupiah(t.value);
@@ -338,7 +412,16 @@ app.addEventListener('change', (ev) => {
 
 function go() {
   if (location.hash === '#answer' && ready() && !gameProblem()) void answer();
-  else { search++; setup(); scrollTo(0, 0); }
+  else { search++; editing = null; setup(); }
 }
 addEventListener('hashchange', go);
+let width = innerWidth;
+addEventListener('resize', () => {
+  // Phones fire this when the address bar slides away or the keyboard opens; only a new width needs a redraw.
+  if (innerWidth === width) return;
+  width = innerWidth;
+  onStage = '';
+  usual = 0;
+  if (document.body.dataset.screen === 'answer') results(); else drawSetup();
+});
 go();

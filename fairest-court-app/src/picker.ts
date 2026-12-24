@@ -11,7 +11,7 @@ export function pickArea(who: string, me: OtherPin, others: OtherPin[], current:
     const box = document.createElement('dialog');
     box.className = 'picker';
     box.innerHTML = `
-      <header><div><h2>Where does ${esc(who)} start?</h2><p>Just the area, never an address</p></div><button class="ghost" data-close autofocus>Close</button></header>
+      <header><div><h2>Where does ${esc(who)} start?</h2><p>Just the area, never an address</p></div><button class="small" data-close autofocus>Close</button></header>
       <input type="search" placeholder="Search an area, such as Ciledug" aria-label="Search an area" autocomplete="off">
       <div class="where"><div class="tapmap"></div><ul class="hits" hidden></ul></div>
       <footer><button class="main" data-use disabled>Tap the map to choose</button></footer>`;

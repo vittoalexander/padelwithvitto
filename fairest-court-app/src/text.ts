@@ -53,7 +53,8 @@ export function why(kind: 'quickest' | 'even' | 'both' | 'runnerUp', e: Entry, r
 }
 
 export function warnings(e: Entry, players: Player[], rain: Rain | null): string[] {
-  const w = e.longTrips.map((i) => `Long trip for ${nameOf(players[i], i)}: ${e.trips[i]} min`);
+  // Long trips share one line, so every name stays visible without stacking up.
+  const w = e.longTrips.length ? [`Long trip: ${e.longTrips.map((i) => `${nameOf(players[i], i)} ${e.trips[i]} min`).join(', ')}`] : [];
   if (e.rainPoints && rain?.kind === 'forecast') w.push(`Outdoor, and ${rain.chance}% chance of rain`);
   if (e.place.priceDoubt && e.perPerson !== null) w.push(`Check the price. ${e.place.priceDoubt}`);
   if (e.place.roofed === null && e.place.type === 'padel') w.push('Roof not confirmed');

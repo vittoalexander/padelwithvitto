@@ -6,7 +6,8 @@ Phone-first web app, Vite + TypeScript, no framework, no server. The owner is no
 - `src/settings.ts` every number and the rules per place type. `src/courts.ts` (with `src/courts-more.ts`), `src/malls.ts`, `src/restaurants.ts` the data, joined in `src/places.ts`; a kind with no places is hidden. `src/areas.ts` starting areas.
 - `src/rank.ts` pure ranking, no numbers and no place types hard-coded. `src/travel.ts` `travelMinutes()` is the only source of travel times.
 - `src/history.ts` past trips: whose turn it is, and the correction learned from real trip times (always learned from `raw`, the uncorrected estimate).
-- `src/stage.ts` the animated map (canvas). `src/picker.ts` tap map (MapLibre, loaded on demand). `src/main.ts` screens. `src/text.ts` all sentences.
+- `src/stage.ts` the animated map (canvas), always on screen: setup, the search sweep, then the routes. `src/drawer.ts` the panel over it that people pull up. `src/picker.ts` tap map (MapLibre, loaded on demand). `src/main.ts` screens, `src/icons.ts` line drawings.
+- The part of the drawer marked `data-peek` always shows: the winner, every trip time, all warnings and one main button. Everything else goes in `.more`. `looks/premium` holds the mock-ups the owner chose from (he picked Map). `src/text.ts` all sentences.
 - `src/map.json` simplified OpenStreetMap roads, in units of 1/1000 of a zoom 11 tile from tile 1630,1058.
 
 ## Website
