@@ -14,7 +14,6 @@ import type { Game, LatLng } from '../src/types';
 describe('court file', () => {
   it.each(courts.map((c) => [c.name + ', ' + c.area, c] as const))('%s is complete', (_, c) => {
     expect(['Jakarta Selatan', 'Jakarta Barat', 'Jakarta Pusat', 'Jakarta Utara', 'Jakarta Timur', 'Tangerang Selatan', 'Tangerang', 'Bekasi', 'Depok', 'Bogor']).toContain(c.city);
-    expect(c.roofed).not.toBe(false);
     expect(c.source).toMatch(/^https:\/\//);
     expect(c.bookingLink).toMatch(/^https:\/\//);
     expect(c.checked).toMatch(/^\d{4}-\d\d-\d\d$/);

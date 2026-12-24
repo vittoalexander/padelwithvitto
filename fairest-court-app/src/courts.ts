@@ -1,3 +1,4 @@
+import { courtsideCourts } from './courts-courtside';
 import { moreCourts } from './courts-more';
 import type { Place } from './types';
 
@@ -308,4 +309,5 @@ export const courts: Place[] = [
     source: 'https://courtside.id/clubs/basic-padel-reserve', checked: '2026-12-24',
   },
   ...moreCourts,
+  ...courtsideCourts,
 ];
