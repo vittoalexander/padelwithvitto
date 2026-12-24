@@ -6,6 +6,8 @@ import { settings } from '../src/settings';
 import { dayOf, moment, rowAt, todayInJakarta } from '../src/time';
 import { kinds, kindsWith, places } from '../src/places';
 import { malls } from '../src/malls';
+import { rank } from '../src/rank';
+import { restaurants } from '../src/restaurants';
 import { estimate, straightKm, travelMinutes } from '../src/travel';
 import type { Game, LatLng } from '../src/types';
 
@@ -38,15 +40,21 @@ describe('court file', () => {
     for (const city of ['Jakarta Selatan', 'Jakarta Barat']) expect(priced.filter((c) => c.city === city).length).toBeGreaterThanOrEqual(5);
   });
   it('offers only kinds that have places', () => {
-    expect(kinds).toEqual(['padel', 'mall']);
-    expect(kindsWith([...places, { ...courts[0], type: 'restaurant' }])).toEqual(['padel', 'mall', 'restaurant']);
+    expect(kinds).toEqual(['padel', 'mall', 'restaurant']);
+    expect(kindsWith(courts)).toEqual(['padel']);
   });
-  it.each(malls.map((m) => [m.name, m] as const))('mall %s is complete', (_, m) => {
-    expect(m.type).toBe('mall');
+  it.each([...malls, ...restaurants].map((m) => [m.name, m] as const))('%s is complete', (_, m) => {
+    expect(m.type).toBe(malls.includes(m) ? 'mall' : 'restaurant');
+    if (m.type === 'restaurant') expect(m.priceDoubt).toBeTruthy();
     expect(m.source).toMatch(/^https:/);
     expect(m.checked).toMatch(/^\d{4}-\d\d-\d\d$/);
     expect(m.bookingLink).toMatch(/^(https:.*)?$/);
     expect(straightKm(m.location, [-6.23, 106.8])).toBeLessThan(30);
+  });
+  it('charges South Padel its December price, then the normal one', () => {
+    const south = courts.find((c) => c.id === 'south-padel')!;
+    const each = (date: string) => rank({ places: [south], trips: [[20, 20, 20, 20]], game: { date, start: '19:00', hours: 2, maxPerPerson: null }, rain: { kind: 'failed' } }).ranked[0].perHour;
+    expect(['2026-12-26', '2026-12-31', '2027-01-01'].map(each)).toEqual([225_000, 225_000, 400_000]);
   });
   it('has no doubled ids', () => expect(new Set(places.map((p) => p.id)).size).toBe(places.length));
 });
@@ -55,8 +63,8 @@ describe('time', () => {
   it('knows Jakarta days', () => {
     expect(dayOf('2026-12-26')).toBe('Sat');
     expect(todayInJakarta(new Date('2026-12-24T17:30:00Z'))).toBe('2026-12-25');
-    expect(moment('2026-12-26', 1470)).toEqual({ day: 'Sun', min: 30 });
-    expect(moment('2026-12-26', -30)).toEqual({ day: 'Fri', min: 1410 });
+    expect(moment('2026-12-26', 1470)).toEqual({ date: '2026-12-27', day: 'Sun', min: 30 });
+    expect(moment('2026-12-26', -30)).toEqual({ date: '2026-12-25', day: 'Fri', min: 1410 });
   });
 });
 

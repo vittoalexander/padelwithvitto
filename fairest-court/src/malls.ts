@@ -1,8 +1,9 @@
 import type { Place } from './types';
 
 /*
- * THE MALL LIST. A draft: delete any block you never use, and the app follows.
- * Locations and hours come from OpenStreetMap. open: [] means the hours are not known; the app says so.
+ * THE MALL LIST. Delete any block you never use, and the app follows.
+ * Locations come from OpenStreetMap. Hours come from there too, or from mall guides (Blue Bird, Dekoruma).
+ * open: [] would mean the hours are not known; the app then says so.
  */
 const daily = [{ days: 'Mon-Sun', from: '10:00', to: '22:00' }];
 export const malls: Place[] = [
@@ -14,10 +15,10 @@ export const malls: Place[] = [
     source: 'https://www.openstreetmap.org/way/119540859', checked: '2026-12-24',
   },
   {
-    id: 'pondok-indah-mall', type: 'mall', name: 'Pondok Indah Mall',
+    id: 'pondok-indah-mall', type: 'mall', name: 'Pondok Indah Mall (1, 2, 3, 5)',
     area: 'Pondok Indah', city: 'Jakarta Selatan', address: 'Jl. Metro Pondok Indah',
     location: [-6.265327, 106.784656], locationIs: 'exact', roofed: true,
-    open: [], prices: [], bookingLink: '', notes: {},
+    open: daily, prices: [], bookingLink: '', notes: {},
     source: 'https://www.openstreetmap.org/way/83489551', checked: '2026-12-24',
   },
   {
@@ -31,14 +32,14 @@ export const malls: Place[] = [
     id: 'pacific-place', type: 'mall', name: 'Pacific Place',
     area: 'SCBD', city: 'Jakarta Selatan', address: 'Sudirman Central Business District',
     location: [-6.224767, 106.809851], locationIs: 'exact', roofed: true,
-    open: [], prices: [], bookingLink: 'https://www.pacificplace.co.id/', notes: {},
+    open: daily, prices: [], bookingLink: 'https://www.pacificplace.co.id/', notes: {},
     source: 'https://www.openstreetmap.org/way/125583159', checked: '2026-12-24',
   },
   {
     id: 'cilandak-town-square', type: 'mall', name: 'Cilandak Town Square',
     area: 'Cilandak', city: 'Jakarta Selatan', address: 'Cilandak',
     location: [-6.291469, 106.799949], locationIs: 'exact', roofed: true,
-    open: [], prices: [], bookingLink: 'https://www.townsquare.co.id/', notes: {},
+    open: daily, prices: [], bookingLink: 'https://www.townsquare.co.id/', notes: {},
     source: 'https://www.openstreetmap.org/way/121261411', checked: '2026-12-24',
   },
   {
@@ -73,7 +74,7 @@ export const malls: Place[] = [
     id: 'lippo-mall-puri', type: 'mall', name: 'Lippo Mall Puri',
     area: 'Kembangan', city: 'Jakarta Barat', address: 'Jl. Puri Harum 1',
     location: [-6.18897, 106.738909], locationIs: 'exact', roofed: true,
-    open: [], prices: [], bookingLink: '', notes: {},
+    open: daily, prices: [], bookingLink: '', notes: {},
     source: 'https://www.openstreetmap.org/way/625889356', checked: '2026-12-24',
   },
   {
@@ -94,7 +95,7 @@ export const malls: Place[] = [
     id: 'kelapa-gading', type: 'mall', name: 'Summarecon Mall Kelapa Gading',
     area: 'Kelapa Gading', city: 'Jakarta Utara', address: 'Kelapa Gading',
     location: [-6.157398, 106.908366], locationIs: 'exact', roofed: true,
-    open: [], prices: [], bookingLink: 'https://www.malkelapagading.com/', notes: {},
+    open: daily, prices: [], bookingLink: 'https://www.malkelapagading.com/', notes: {},
     source: 'https://www.openstreetmap.org/way/391510441', checked: '2026-12-24',
   },
   {
@@ -136,7 +137,35 @@ export const malls: Place[] = [
     id: 'margo-city', type: 'mall', name: 'Margo City',
     area: 'Beji', city: 'Depok', address: 'Beji',
     location: [-6.372885, 106.835099], locationIs: 'exact', roofed: true,
-    open: [], prices: [], bookingLink: '', notes: {},
+    open: daily, prices: [], bookingLink: '', notes: {},
     source: 'https://www.openstreetmap.org/way/291852356', checked: '2026-12-24',
+  },
+  {
+    id: 'puri-indah-mall', type: 'mall', name: 'Puri Indah Mall',
+    area: 'Puri Indah', city: 'Jakarta Barat', address: 'Jl. Puri Agung',
+    location: [-6.188257, 106.733888], locationIs: 'exact', roofed: true,
+    open: daily, prices: [], bookingLink: '', notes: {},
+    source: 'https://www.openstreetmap.org/way/493624223', checked: '2026-12-24',
+  },
+  {
+    id: 'lippo-mall-kemang', type: 'mall', name: 'Lippo Mall Kemang',
+    area: 'Kemang', city: 'Jakarta Selatan', address: 'Jl. Pangeran Antasari No. 36',
+    location: [-6.261211, 106.812697], locationIs: 'exact', roofed: true,
+    open: daily, prices: [], bookingLink: '', notes: {},
+    source: 'https://www.openstreetmap.org/way/1219363049', checked: '2026-12-24',
+  },
+  {
+    id: 'lippo-mall-karawaci', type: 'mall', name: 'Lippo Mall Karawaci',
+    area: 'Karawaci', city: 'Tangerang', address: 'Jl. Diponegoro',
+    location: [-6.22672, 106.60723], locationIs: 'exact', roofed: true,
+    open: [{ days: 'Mon-Sun', from: '09:00', to: '22:00' }], prices: [], bookingLink: '', notes: {},
+    source: 'https://www.openstreetmap.org/way/108480216', checked: '2026-12-24',
+  },
+  {
+    id: 'emporium-pluit', type: 'mall', name: 'Emporium Pluit',
+    area: 'Pluit', city: 'Jakarta Utara', address: 'Jl. Pluit Selatan Raya',
+    location: [-6.127578, 106.790964], locationIs: 'exact', roofed: true,
+    open: daily, prices: [], bookingLink: 'https://www.emporiumpluit.com/', notes: {},
+    source: 'https://www.openstreetmap.org/way/391476937', checked: '2026-12-24',
   },
 ];

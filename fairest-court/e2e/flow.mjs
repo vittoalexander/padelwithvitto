@@ -135,7 +135,7 @@ async function fullFlow() {
 
 async function phaseTwo() {
   const { page, shot, flat, landed, errors } = await open('two-phase', { state: team(FOUR) });
-  check('restaurants stay hidden while the list is empty', (await page.$$eval('[data-kind]', (b) => b.map((x) => x.textContent))).join() === 'Padel,Mall');
+  check('three kinds offered', (await page.$$eval('[data-kind]', (b) => b.map((x) => x.textContent))).join() === 'Padel,Mall,Food');
   await page.click('.groups summary');
   await page.fill('[data-group]', 'Saturday crew');
   await page.click('[data-savegroup]');
@@ -182,6 +182,20 @@ async function phaseTwo() {
   await page.click('.history [data-cancelled]');
   check('a past trip can be deleted', !(await page.$('.history')) && !(await page.$('.turn')));
   check('no page errors in phase 2', !errors.length, errors.join());
+}
+
+async function food() {
+  const { page, shot, flat, landed, errors } = await open('food', { state: { ...team(FOUR, { maxPerPerson: 500000 }), kind: 'restaurant' } });
+  await page.click('[data-find]');
+  await page.waitForSelector('.pin > b');
+  await landed();
+  await shot('1-answer', true);
+  await flat('food');
+  console.log('      food:', (await kinds(page)).join(' / '), (await ids(page)).join(' / '));
+  check('spend is marked as typical, with a price warning', (await page.$$eval('.card', (c) => c.every((x) => /typical spend each/.test(x.innerText) && /Check the price/.test(x.innerText)))));
+  check('restaurants have Free and Full', (await page.$$('.slot')).length === (await page.$$('.card')).length);
+  check('unknown spend is listed, not ranked', /Sudestada/.test(await page.evaluate(() => document.querySelector('.more').textContent)) && !(await ids(page)).includes('sudestada'));
+  check('no page errors for food', !errors.length, errors.join());
 }
 
 async function budget() {
@@ -239,7 +253,7 @@ async function pairOnly() {
 
 try {
   await smooth(); // Alone, so nothing else slows it down.
-  const runs = await Promise.allSettled([fullFlow(), phaseTwo(), budget(), offline(), crowd(), pairOnly()]);
+  const runs = await Promise.allSettled([fullFlow(), phaseTwo(), food(), budget(), offline(), crowd(), pairOnly()]);
   for (const r of runs) if (r.status === 'rejected') check('a run stopped early', false, String(r.reason).split('\n').slice(0, 3).join(' '));
 } finally {
   await browser.close();

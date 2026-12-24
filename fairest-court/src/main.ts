@@ -163,7 +163,7 @@ function card(e: Entry, title: string, reason: string, i: number, locked = false
     <p class="big"><strong>${e.longest}</strong><span>min est.<br>longest trip</span></p>
     <ul class="trips" aria-label="Trip times, ${ESTIMATED}">${state.players.map((q, j) => `<li${e.longTrips.includes(j) ? ' class="far"' : ''}><b class="badge colour${q.colour}">${esc(b[j])}</b><span>${esc(nameOf(q, j))}</span><strong>${e.trips[j]}<i> min</i></strong></li>`).join('')}</ul>
     <p class="est">${ESTIMATED}</p>
-    ${r.price === 'none' ? '' : `<p class="pay"><strong>${rp(e.perPerson!)}</strong><span>each${e.perHour === null ? '' : `, ${rp(e.perHour)} an hour`}</span></p>`}
+    ${r.price === 'none' ? '' : `<p class="pay"><strong>${rp(e.perPerson!)}</strong><span>${r.price === 'perPerson' ? 'typical spend each' : 'each'}${e.perHour === null ? '' : `, ${rp(e.perHour)} an hour`}</span></p>`}
     <p class="why">${reason}${turn && furthest.some((q) => same(q.name, turn)) ? ` ${esc(turn)} travels furthest, and it's their turn.` : ''}</p>
     ${w.map((t) => `<p class="warn">${esc(t)}</p>`).join('')}
     <details><summary>More about this ${r.noun}</summary><dl>
@@ -175,7 +175,7 @@ function card(e: Entry, title: string, reason: string, i: number, locked = false
     <div class="act">
       ${locked ? `<a class="main" href="https://wa.me/?text=${encodeURIComponent(shareText(e, state.players, state.game))}" target="_blank" rel="noopener">Share on WhatsApp</a>` : ''}
       ${!locked && !slotStep(e) ? `<button class="main" data-free="${p.id}">Choose this ${r.noun}</button>` : ''}
-      ${p.bookingLink ? `<a class="${locked || !slotStep(e) ? 'ghost' : 'main'}" href="${p.bookingLink}" target="_blank" rel="noopener">${locked && slotStep(e) ? 'Open booking page' : r.linkText}</a>` : ''}
+      ${p.bookingLink ? `<a class="${locked || !slotStep(e) ? 'ghost' : 'main'}" href="${p.bookingLink}" target="_blank" rel="noopener">${locked && slotStep(e) ? r.price === 'perHourShared' ? 'Open booking page' : r.linkText : r.linkText}</a>` : ''}
       ${slotStep(e) && !locked ? `<div class="slot"><button data-free="${p.id}">Free</button><button data-full="${p.id}">Full</button></div>` : ''}
       <a class="link" href="${mapsLink(e)}" target="_blank" rel="noopener">Open in Google Maps</a>
       ${locked ? '<button class="link" data-unlock>Pick another ${r.noun}</button>' : ''}
@@ -185,7 +185,7 @@ function card(e: Entry, title: string, reason: string, i: number, locked = false
 function rows(title: string, list: Entry[], say: (e: Entry) => string, open = false, button?: (e: Entry) => string) {
   if (!list.length) return '';
   return `<details class="panel"${open ? ' open' : ''}><summary>${title} <span>${list.length}</span></summary><ul class="rows">${list
-    .map((e) => `<li><div><b>${esc(e.place.name)}</b> ${esc(e.place.area)}<br>${say(e)}</div>${button ? button(e) : e.place.bookingLink ? `<a href="${e.place.bookingLink}" target="_blank" rel="noopener">${slotStep(e) ? 'Booking page' : 'Official site'}</a>` : ''}</li>`)
+    .map((e) => `<li><div><b>${esc(e.place.name)}</b> ${esc(e.place.area)}<br>${say(e)}</div>${button ? button(e) : e.place.bookingLink ? `<a href="${e.place.bookingLink}" target="_blank" rel="noopener">${e.place.type === 'padel' ? 'Booking page' : settings.types[e.place.type].linkText}</a>` : ''}</li>`)
     .join('')}</ul></details>`;
 }
 

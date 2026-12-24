@@ -11,6 +11,9 @@ export interface PriceRow {
   to: string;
   /** Rupiah per hour for a court, rupiah per person for a restaurant or bar */
   rp: number;
+  /** Optional first and last date, YYYY-MM-DD, for a price that changes */
+  since?: string;
+  until?: string;
 }
 export interface OpenRow { days: string; from: string; to: string }
 export interface Place {

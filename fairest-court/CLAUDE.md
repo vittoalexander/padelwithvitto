@@ -13,7 +13,7 @@ Phone-first web app, Vite + TypeScript, no framework, no server. The owner is no
 - Never invent a court, price, location or booking link. Every court needs a source and a checked date, in Jakarta Selatan or Barat.
 - Ayo blocks bots in robots.txt. Don't work around it.
 - Every trip time shown must be labelled as an estimate. Routes are never called directions.
-- Courts are indoor or roofed only for now. Phase 2 is built; its mall list is a draft the owner still has to trim, and restaurants wait for the owner's list. Don't start phase 3 until asked.
+- Courts are indoor or roofed only for now. Phase 2 is built; restaurant spend figures come from guides and stay marked with `priceDoubt` until the owner confirms them. Don't start phase 3 until asked.
 - No publishing, sign-ups or spending without asking.
 
 ## Checks

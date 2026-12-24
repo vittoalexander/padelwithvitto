@@ -48,6 +48,7 @@ export function warnings(e: Entry, players: Player[], rain: Rain | null): string
   const w = e.longTrips.map((i) => `Long trip for ${nameOf(players[i], i)}: ${e.trips[i]} min`);
   if (e.rainPoints && rain?.kind === 'forecast') w.push(`Outdoor, and ${rain.chance}% chance of rain`);
   if (e.place.priceDoubt && e.perPerson !== null) w.push(`Check the price. ${e.place.priceDoubt}`);
+  if (e.place.roofed === null && e.place.type === 'padel') w.push('Roof not confirmed');
   if (!e.place.open.length) w.push('Opening hours not known. Check before you go');
   if (e.place.locationIs === 'approximate') w.push('Map location is approximate');
   return w;
@@ -70,7 +71,7 @@ export function shareText(e: Entry, players: Player[], game: Game) {
     `Trip times (${ESTIMATED.toLowerCase()}):`,
     ...players.map((p, i) => `${nameOf(p, i)}: ${e.trips[i]} min by ${p.vehicle}`),
   ];
-  if (e.perPerson) lines.push('', `Cost: ${rp(e.perPerson)} each${e.place.priceDoubt ? ' (price to be confirmed)' : ''}`);
-  lines.push('', settings.types[e.place.type].slotStep ? `Book: ${e.place.bookingLink}` : `Map: ${mapsLink(e)}`);
+  if (e.perPerson) lines.push('', `Cost: ${e.place.type === 'padel' ? '' : 'about '}${rp(e.perPerson)} each${e.place.priceDoubt ? ' (price to be confirmed)' : ''}`);
+  lines.push('', settings.types[e.place.type].slotStep ? `${e.place.type === 'padel' ? 'Book' : 'Details'}: ${e.place.bookingLink}` : `Map: ${mapsLink(e)}`);
   return lines.join('\n');
 }

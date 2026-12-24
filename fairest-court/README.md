@@ -18,8 +18,8 @@ Helps two to four friends in Jakarta pick the court or mall that is fair for eve
 New court: copy a block and edit every line. It must be in Jakarta Selatan or Jakarta Barat and have a source link. No price you trust? Write `prices: [],` and it shows under "Price unknown".
 
 ## Malls and restaurants
-- `src/malls.ts` is a draft. Delete any block you never use.
-- `src/restaurants.ts` is empty. Fill in the example at the top, and a "Food" choice appears in the app.
+- `src/malls.ts` and `src/restaurants.ts` work like the court file. Delete any block you never use.
+- Restaurant prices are typical spend per person from public guides, so each one shows a price warning until you confirm it.
 
 ## After a game
 Mark a court Free, or choose a mall. Once the start time has passed, the app asks for real trip times. After three real trips by car (or by motorbike), those estimates adjust. The app also shows whose turn it is to travel furthest. Use the same names each time.

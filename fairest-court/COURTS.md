@@ -1,6 +1,6 @@
 # Court list, checked 24 December 2026
 
-**16 courts can be ranked: 10 in Jakarta Barat, 6 in Jakarta Selatan.** Ten have a price for every day ("Good"). Six are "Shaky": please check those in the app.
+**17 courts can be ranked: 10 in Jakarta Barat, 7 in Jakarta Selatan.** Ten have a price for every day ("Good"). Six are "Shaky": please check those in the app.
 
 **How far to trust this.** Ayo refuses automated visitors, so I did not open its pages. Ayo prices come from padeli.com, a directory that lists them, on pages last updated in October and November 2026. "Good" means a complete price table with no serious clash, not that the court confirmed it. I also haven't opened the Ayo booking links. I checked every location against OpenStreetMap, and all 16 are inside the right district. All are roofed. The list the app uses is `src/courts.ts`.
 
@@ -25,6 +25,8 @@ Prices are rupiah per court per hour.
 | **Padel Pro Kemang** | Selatan, Kemang | 450,000 | Weekday off-peak 315,000; weekend 450,000 | 06:00-24:00 | Shaky | Articles agree on 450,000, except one that says 440,000. Map pin is approximate | [book](https://padelpro.id/book), [source](https://padeli.com/clubs/id/jakarta/padel-pro-kemang/) |
 | **Milo's Padel** | Selatan, Kemang | 450,000 | From 300,000, busy times about 450,000 | 06:00-24:00 | Shaky | The busy price is a [directory estimate](https://padeli.com/clubs/id/jakarta/milos-padel/) | [book](https://courtside.id/clubs/milos-padel), [source](https://courtside.id/clubs/milos-padel) |
 
+**Usual range, from Vitto:** Selatan 250,000 to 600,000, Barat 100,000 to 400,000. Outside it, so worth a check: Angke and Go 2 (below), Maison de Padel (above).
+
 ## Your leads that are not ready to rank
 They would appear as "Price unknown" until you or the court confirm a price.
 
@@ -35,7 +37,7 @@ They would appear as "Price unknown" until you or the court confirm a price.
 | The Field (Pejaten) | Its Gelora calendar stops at 31 August 2025 and shows no price | Whether it is still open |
 | The Dome (Permata Hijau) | [Its own site](https://thedome.id/) confirms 8 courts, 06:00-22:00 | Price: only shown in its app, and it moves with demand |
 | Futton | About 230,000 in older articles. Opening hours disagree | Current and peak price |
-| South Padel, Pondok Indah | [Courtside](https://courtside.id/clubs/south-padel): from 225,000. In the app under "Price unknown" | Peak price, and whether it is roofed |
+| South Padel, Pondok Indah | Now ranked. Vitto gave the price: 225,000 through December 2026, normally 400,000 | Whether it is roofed |
 | Padel Pro Signature, Pondok Indah | [Courtside](https://courtside.id/clubs/padel-pro-signature-1): from 700,000, air-conditioned. In the app under "Price unknown" | Peak price |
 | Boss Padel, Kedoya | [Ayo](https://ayo.co.id/v/boss-padel-kedoya), seen in search only: from 100,000. Not in the app | Street address, map location, peak price |
 | Basic Padel Senayan | [Courtside](https://courtside.id/clubs/basic-padel-reserve): from 350,000, closes 21:00. Roofed | Peak price |

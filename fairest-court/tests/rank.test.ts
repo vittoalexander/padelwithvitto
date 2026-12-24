@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { rank } from '../src/rank';
 import { settings } from '../src/settings';
 import { malls } from '../src/malls';
-import { restaurants } from '../src/restaurants';
 import type { Game, Place, Rain } from '../src/types';
 
 const game: Game = { date: '2026-12-26', start: '19:00', hours: 2, maxPerPerson: null };
@@ -107,7 +106,6 @@ describe('free or full', () => {
 
 describe('other kinds of place', () => {
   it('ranks real malls on travel alone, and restaurants on typical spend', () => {
-    expect(restaurants).toEqual([]);
     const m = rank({ places: [malls[0]], trips: [A], game, rain: { kind: 'forecast', chance: 90 } }).ranked[0];
     expect([m.quickest, m.even]).toEqual([31.25, 61.25]);
     const f = rank({ places: [place('r', { type: 'restaurant', roofed: false, prices: [{ days: 'Sat', from: '10:00', to: '22:00', rp: 200_000 }] })], trips: [A], game, rain: { kind: 'forecast', chance: 90 } }).ranked[0];

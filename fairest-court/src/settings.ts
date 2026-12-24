@@ -19,7 +19,7 @@ export const settings = {
   types: {
     padel: { label: 'Padel court', noun: 'court', tab: 'Padel', linkText: 'Check the slot', price: 'perHourShared', rain: 'outdoorOnly', slotStep: true, shown: true },
     mall: { label: 'Mall', noun: 'mall', tab: 'Mall', linkText: 'Official site', price: 'none', rain: 'none', slotStep: false, shown: true },
-    restaurant: { label: 'Restaurant or bar', noun: 'restaurant', tab: 'Food', linkText: 'Reserve a table', price: 'perPerson', rain: 'outdoorOnly', slotStep: true, shown: true },
+    restaurant: { label: 'Restaurant or bar', noun: 'restaurant', tab: 'Food', linkText: 'See details', price: 'perPerson', rain: 'outdoorOnly', slotStep: true, shown: true },
   } as Record<string, TypeRules>,
 
   /**
