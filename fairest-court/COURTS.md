@@ -2,7 +2,7 @@
 
 **16 courts can be ranked: 10 in Jakarta Barat, 6 in Jakarta Selatan.** Ten have a price for every day ("Good"). Six are "Shaky": please check those in the app.
 
-**How far to trust this.** Ayo refuses automated visitors, so I did not open its pages. Ayo prices come from padeli.com, a directory that lists them, on pages last updated in October and November 2026. "Good" means a complete price table with no serious clash, not that the court confirmed it. I also haven't opened the Ayo booking links. I checked every location against OpenStreetMap, and all 16 are inside the right district. All are roofed.
+**How far to trust this.** Ayo refuses automated visitors, so I did not open its pages. Ayo prices come from padeli.com, a directory that lists them, on pages last updated in October and November 2026. "Good" means a complete price table with no serious clash, not that the court confirmed it. I also haven't opened the Ayo booking links. I checked every location against OpenStreetMap, and all 16 are inside the right district. All are roofed. The list the app uses is `src/courts.ts`.
 
 Prices are rupiah per court per hour.
 
@@ -35,6 +35,9 @@ They would appear as "Price unknown" until you or the court confirm a price.
 | The Field (Pejaten) | Its Gelora calendar stops at 31 August 2025 and shows no price | Whether it is still open |
 | The Dome (Permata Hijau) | [Its own site](https://thedome.id/) confirms 8 courts, 06:00-22:00 | Price: only shown in its app, and it moves with demand |
 | Futton | About 230,000 in older articles. Opening hours disagree | Current and peak price |
+| South Padel, Pondok Indah | [Courtside](https://courtside.id/clubs/south-padel): from 225,000. In the app under "Price unknown" | Peak price, and whether it is roofed |
+| Padel Pro Signature, Pondok Indah | [Courtside](https://courtside.id/clubs/padel-pro-signature-1): from 700,000, air-conditioned. In the app under "Price unknown" | Peak price |
+| Boss Padel, Kedoya | [Ayo](https://ayo.co.id/v/boss-padel-kedoya), seen in search only: from 100,000. Not in the app | Street address, map location, peak price |
 | Basic Padel Senayan | [Courtside](https://courtside.id/clubs/basic-padel-reserve): from 350,000, closes 21:00. Roofed | Peak price |
 | Gandaria City Padel | [Courtside](https://courtside.id/clubs/gandaria-city-padel): from 100,000. An article says from 500,000 | Peak price, and whether it is roofed |
 | Homeground Padel Kedoya (the original) | Three roofed courts and one outdoor. From about 270,000 | Peak price |

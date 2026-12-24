@@ -1,6 +1,6 @@
 # Fairest Court: plan for Phase 1
 
-Status: waiting for your approval. Nothing is built yet except the three looks.
+Status: approved on 24 Dec 2026 with Look A (Night Flight) and bigger numbers. Phase 1 is built.
 
 ## Screens
 1. **Players and areas.** Up to four players: name, colour, car or motorbike. Tap an area on the map or search for it.
@@ -30,7 +30,7 @@ Your choices stay on your phone. No accounts, no database.
 ## Rules I filled in (tell me if any are wrong)
 - A game that crosses from off-peak to peak pays each hour at its own price.
 - A court that is closed for any part of the game can't win.
-- A court with a roof and open sides counts as roofed.
+- A court with a roof and open sides counts as roofed (you confirmed). Phase 1 lists indoor or roofed courts only.
 - "Best on both" picks its runner-up by the Quickest overall points.
 
 ## Biggest risks
