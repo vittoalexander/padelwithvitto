@@ -1,6 +1,6 @@
 # Handoff: padelwithvitto
 
-Updated 11 Dec 2026 (second unattended run, see "Log 11 Dec 2026, run 2").
+Updated 25 Dec 2026 (Guide 07 published, see "Log 25 Dec 2026").
 
 ## Goal
 - Keep the padelwithvitto sites (landing, Padel 101, Why a padel shot breaks, Road to Pro, Guide 3) correct and live.
@@ -105,6 +105,18 @@ Drafts (unlinked, noindex):
 - Update 17 Dec: Vitto gave set 25's result (X3 R16 set 2: 7-5 win for the first pair, 17 W / 24 UE vs 16 / 13). It breaks the "under 1.15 always loses" floor (rate 0.09; won with 10 fewer charted points). Guide 4 revised: more errors won 8 of 24; at >= 1.4 still 7 of 7 won; under 1.15 9 of 10 lost; more W & more UE won 8 of 9; W-E picked 25 of 26; new 26 averages 15.9/14.0 vs 9.6/16.7; December 18.9/15.3 vs 12.9/16.8, fewer errors won 6 of 8; fit new 25 sets 0.75 (0.65-0.90), all 48 0.97 (0.93-1.05). The score is not written on the sheet tab; only the guide has it.
 - Sheet changes: none this run.
 - Checks: all four pages 0 page errors at 1280 and 390 px, no overflow (home's league fetch is blocked by CORS only on localhost); name grep over the three guides: none.
+
+## Log 25 Dec 2026 (Guide 07 published)
+- Vitto approved building and publishing in one go. New page: poin-pbpi/index.html, "Turnamen ini dapat poin nasional nggak?", in casual Indonesian (aku-kamu) for first-time competitors. One file, no build step, no outside data.
+- Sections: 5 checks with a made-up poster, five terms, two wallets (local vs national), points ladder, calculator, compare two events, expiry calendar, season planner (saved only in the viewer's browser, key pbpi-kalkulator-v1), tier changes with a copyable message, sources.
+- Landing page: Guide 07 card (Signature navy) takes the full row because it is the seventh card.
+- Points table: array E in the page script. A number typed as text ('9') is an estimate and gets the "estimasi" label; null means the round is not used. PBPI has published no table; values come from public profiles on pbpi.skorapp.id read on 25 Dec 2026 and match the totals of nine players.
+  - Tier 1 = 240 132 84 48 30 18 12 (winner to round of 64). Tier 2 = half, Tier 3 = one sixth. Sirnas Semarang and Medan = 1.25x, Grand Master Bali = 1.5x, Sirnas Jakarta = 1x. FIP main draw = FIP points x 10.
+  - Estimates to confirm with an official: Tier 2 and Tier 3 names, most qualifying values, the 12-month life, 2027 values, APPT = 0.
+- When PBPI confirms or changes a value: edit E, remove the quotes from confirmed numbers, change the "Terakhir diperbarui" date and article:modified_time.
+- Personal tracker: tabs "PBPI Points" and "PBPI Points Table" in the Vitto Master Padel sheet use the same table. Change both.
+- Plan and done-when checks: Claude doc "Guide 07 plan: PBPI points for beginners".
+- Still open: test with 5 people (4 of 5 judge a poster correctly in under a minute), official answers from PBPI.
 
 ## Left
 - Vitto: on the Mac, sync the local source folders so publish.sh does not overwrite the live edits:
