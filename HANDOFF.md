@@ -106,6 +106,13 @@ Drafts (unlinked, noindex):
 - Sheet changes: none this run.
 - Checks: all four pages 0 page errors at 1280 and 390 px, no overflow (home's league fetch is blocked by CORS only on localhost); name grep over the three guides: none.
 
+## Log 25 Dec 2026, evening (Guide 07 rewritten)
+- Vitto found version 1 too casual next to the other guides. The page now uses the same shell as Guides 03 and 04 (hero, stat strip, chapters 00-06, recap, disclosure) and neutral Indonesian: no aku-kamu, no slang, no made-up poster. Keep that tone in later edits. Analogies come from golf, tennis and buying a house.
+- Title: "Apakah turnamen ini memberi poin nasional?". The five checks are now switches with a verdict.
+- Worked example (array X): Graha Surabaya R16 30, Sirnas qualifying round 2 = 6 (estimate), TAO Batam QF 48, Allegra Malang SF 84 = 168 if all Tier 1; 102 or 58 if Batam and Malang are Tier 2 or 3. The big 168/102/58 figures in chapter 03 and the recap are typed in the HTML: change them if X or the table changes. Tiers of Graha, TAO and Allegra are assumptions; confirm and update.
+- Season board (chapter 05): months 2026-2028, drag a card (mouse: whole card; touch: left handle) or tap to edit; scenario chips for one round better or worse and for the tier; undo. Saved in the browser under pbpi-musim-v2. It works by month, not by exact date.
+- The section list and storage key in the entry below describe version 1. The points table (array E) is unchanged apart from a new row, Sirnas Jakarta = Tier 1 scale.
+
 ## Log 25 Dec 2026 (Guide 07 published)
 - Vitto approved building and publishing in one go. New page: poin-pbpi/index.html, "Turnamen ini dapat poin nasional nggak?", in casual Indonesian (aku-kamu) for first-time competitors. One file, no build step, no outside data.
 - Sections: 5 checks with a made-up poster, five terms, two wallets (local vs national), points ladder, calculator, compare two events, expiry calendar, season planner (saved only in the viewer's browser, key pbpi-kalkulator-v1), tier changes with a copyable message, sources.
